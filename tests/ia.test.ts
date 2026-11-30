@@ -4,6 +4,7 @@ import postgres from 'npm:postgres@3.4.5';
 import { assert, assertEquals } from 'jsr:@std/assert@1.0.8';
 import { traiter, type Base } from '../supabase/functions/ia/logique.ts';
 import { creerFal, simule, type Fournisseur, ErreurFournisseur } from '../supabase/functions/ia/fournisseur.ts';
+import { SortieInvalide, valider } from '../supabase/functions/ia/valider.ts';
 
 const sql = postgres(Deno.env.get('DB_URL')!, { max: 10, prepare: false, onnotice: () => {} });
 const LEA = '00000000-0000-4000-8000-00000000000a', TOM = '00000000-0000-4000-8000-00000000000b', SANS = '00000000-0000-4000-8000-00000000000c';
@@ -209,6 +210,25 @@ test('fal commun au Cahier et à Zvi, Worker vérifié avant tout appel et image
   assertEquals((await appel('jeton-sans', { ...chat, travail: tentative }, outils(invalide))).statut, 502);
   const [secret] = await sql`select erreur, depense_centimes::float as d from public.ia_travaux where id = ${tentative}`;
   assertEquals([secret.erreur, secret.d], ['FAL_KEY mal formée', 0]);
+});
+
+test('Zvi garde le texte multiligne, la référence à la réponse précédente et l’ordre des actions', async () => {
+  const contenu = 'Idées de révision\n\n1. Faire des fiches.\n2. Tester le rappel.';
+  const actions = [
+    { type: 'note', source: 'derniere_reponse' },
+    { type: 'tache', valeur: 'Brancher Whop', apres: 0 },
+    { type: 'tache', valeur: 'Corriger la couverture Spotify' },
+    { type: 'note', valeur: contenu },
+  ];
+  assertEquals(valider('zvi', { texte: 'D’accord.', actions }, '') as unknown, { texte: 'D’accord.', action: null, actions });
+  const question = 'Quel cours du Cahier veux-tu ouvrir ?';
+  assertEquals(valider('zvi', { texte: 'D’accord.', actions, question }, '') as unknown, { texte: 'D’accord.', action: null, actions, question });
+  assertEquals(valider('zvi', { texte: 'D’accord.', actions }, '', true) as unknown, { texte: 'D’accord.', action: null, actions: [] });
+  for (const action of [{ type: 'supprimer', valeur: 'Notes' }, { type: 'tache', valeur: 'Réviser', apres: 0 }]) {
+    let erreur: unknown;
+    try { valider('zvi', { texte: 'D’accord.', actions: [action] }, ''); } catch (e) { erreur = e; }
+    assert(erreur instanceof SortieInvalide);
+  }
 });
 
 addEventListener('unload', () => sql.end());

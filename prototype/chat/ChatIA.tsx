@@ -6,12 +6,14 @@ import { LiveOrb, WEBGL_COLORS, type LiveOrbExpression } from "@/components/ui/l
 import { MessageLoading } from "@/components/ui/message-loading";
 
 type Historique = { role: "user" | "assistant"; content: string }[];
-type Envoi = { texte: string; fichiers?: File[]; historique?: Historique };
+type Suite = (signal: AbortSignal) => Promise<Retour>;
+type Retour = { texte: string; reessayer?: Suite; annuler?: Suite };
+type Envoi = { texte: string; fichiers?: File[]; historique?: Historique; suite?: Suite };
 type Message = { id: number; texte: string } & (
-  { role: "moi" | "note" | "zvi" | "attente" } | { role: "erreur"; envoi: Envoi }
+  { role: "moi" } | { role: "note" } | { role: "attente" } | ({ role: "zvi" } & Retour) | { role: "erreur"; envoi: Envoi }
 );
 // Le service résout la promesse quand la réponse entière est prête.
-export type Repondre = (envoi: Envoi, signal: AbortSignal, historique: Historique) => Promise<string>;
+export type Repondre = (envoi: Envoi, signal: AbortSignal, historique: Historique) => Promise<string | Retour>;
 
 // Réglages du chat, choisis dans « Personnaliser le chat » et gardés sur cet appareil.
 // shortcut: localStorage seulement (pas suivi d'un appareil à l'autre) ; passer par le compte (LOOK du dashboard) si Damien le veut partout.
@@ -143,9 +145,11 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
       setMsgs(m => m.filter(x => x.id !== retryId));
     }
     try {
-      const texte = await repondre(envoi, controller.signal, envoi.historique ?? []);
+      const resultat = envoi.suite
+        ? await envoi.suite(controller.signal)
+        : await repondre(envoi, controller.signal, envoi.historique ?? []);
       if (request.current !== controller) return;
-      const reply: Message = { id: replyId, role: "zvi", texte };
+      const reply: Message = { id: replyId, role: "zvi", ...(typeof resultat === "string" ? { texte: resultat } : resultat) };
       setMsgs(m => [...m, reply]);
       setRevealId(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? null : replyId);
       reagir("replied");
@@ -170,7 +174,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     const sent: Message = { id: ++id.current, role: "moi", texte: message + extra };
     if (repondre) {
       const historique: Historique = msgs.filter(m => m.role === "moi" || m.role === "zvi")
-        .slice(-6).map(m => ({ role: m.role === "moi" ? "user" : "assistant", content: m.texte.slice(0, 1500) }));
+        .slice(-6).map(m => ({ role: m.role === "moi" ? "user" : "assistant", content: m.texte.slice(0, 4000) }));
       setMsgs(m => [...m, sent]);
       void demander({ texte: message, fichiers: files, historique });
     } else {
@@ -280,8 +284,16 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                   {m.role === "attente" ? (
                     <span className="chat-ia-thought"><MessageLoading /></span>
                   ) : (
-                    <p className="chat-ia-answer min-w-0 whitespace-pre-wrap break-words py-1 text-[15px] leading-normal"
-                      onAnimationEnd={() => setRevealId(current => current === m.id ? null : current)}>{m.texte}</p>
+                    <div className="min-w-0">
+                      <p className="chat-ia-answer whitespace-pre-wrap break-words py-1 text-[15px] leading-normal"
+                        onAnimationEnd={() => setRevealId(current => current === m.id ? null : current)}>{m.texte}</p>
+                      {(m.reessayer || m.annuler) && (
+                        <div className="flex flex-wrap gap-3 text-[13px] text-[var(--chat-muted)]">
+                          {m.reessayer && <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.reessayer }, m.id)}>Réessayer</button>}
+                          {m.annuler && <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.annuler }, m.id)}>Annuler les ajouts</button>}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </li>
               ) : m.role === "erreur" ? (

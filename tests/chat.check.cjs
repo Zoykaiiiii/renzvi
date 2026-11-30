@@ -149,37 +149,132 @@ const { dispose } = require('./menu.cjs');
     await context.close();
   }
 
-  // Le dashboard Worker utilise la session et n'ajoute que les tâches acceptées.
+  // Les actions Worker passent par le vrai dashboard, avec fournisseur et stockage simulés.
   {
     const bac = srv.bac('plein', 'workerzvi');
     bac.abonnement = { plan: 'worker', statut: 'actif' };
-    const requetes = [];
+    const avant = bac.rows.notes.text;
+    const titre = 'Idées de fonctionnalités pour l’assistant du dashboard';
+    const idees = titre + '\n\n' + Array.from({ length: 8 }, (_, i) =>
+      `${i + 1}. Idée ${i + 1} : partir des objectifs de la semaine et proposer des étapes faciles à réaliser. Garder les choix dans Notes pour les retrouver après avoir rechargé la page. Préciser le contexte et la prochaine étape.`
+    ).join('\n');
+    const suiteIdees = 'Priorités du tableau\n\n- Tester le paiement en bac à sable.\n- Vérifier le visuel de la playlist.';
+    const demandes = [];
+    const dialogues = [];
+    const whop = 'Brancher Whop';
+    const spotify = 'Corriger la couverture Spotify';
+    const cartes = 'Préparer les cartes de révision';
+    const chapitre = 'Relire le chapitre';
+    let refuserCartes = true;
+    let perdreAccuse = true;
     const { page, context } = await open({ width: 1440, height: 900 }, 'workerzvi', {
-      labo: 0,
-      prepare: page => page.route('**/functions/v1/ia', async route => {
-        const req = route.request();
-        assert.match(req.headers().authorization, /^Bearer /);
-        assert.equal(req.headers().authorization.includes('FAL_KEY'), false);
-        const corps = req.postDataJSON();
-        requetes.push(corps);
-        await route.fulfill({ json: { ok: true, resultat: { texte: 'Je peux préparer ta révision.', action: { type: 'tache', valeur: 'Réviser avec Zvi' } } } });
-      }),
+      labo: 0, reduced: true,
+      prepare: async page => {
+        page.on('dialog', async dialog => { dialogues.push(dialog.message()); await dialog.dismiss(); });
+        await page.route('**/functions/v1/ia', async route => {
+          const req = route.request();
+          assert.match(req.headers().authorization, /^Bearer /);
+          const corps = req.postDataJSON();
+          demandes.push(corps);
+          let resultat = { texte: 'J’ai tout enregistré.' };
+          if (corps.texte === 'Donne-moi des idées.') resultat = { texte: idees };
+          else if (corps.texte === 'note tout dans mets note stp') {
+            // Ancien format. Le modèle n’a donné que le titre.
+            resultat.action = { type: 'note', valeur: titre };
+          } else if (corps.texte === 'Donne-moi deux nouvelles idées.') resultat = { texte: suiteIdees };
+          else if (corps.texte.includes('Brancher Whop')) {
+            resultat.actions = [
+              { type: 'note', source: 'derniere_reponse' },
+              { type: 'tache', valeur: whop },
+              { type: 'tache', valeur: spotify },
+            ];
+          } else {
+            resultat.question = 'Quel cours du Cahier veux-tu ouvrir ?';
+            resultat.actions = [
+              { type: 'note', valeur: 'Révision du soir\n- Préparer les cartes.' },
+              { type: 'tache', valeur: cartes },
+              { type: 'tache', valeur: chapitre, apres: 1 },
+            ];
+          }
+          await route.fulfill({ json: { ok: true, resultat } });
+        });
+        await page.route('**/rest/v1/widget_state?*', async route => {
+          const req = route.request();
+          if (req.method() !== 'PATCH') return route.continue();
+          const { data } = req.postDataJSON();
+          if (refuserCartes && data.items?.some(t => t.text === cartes)) {
+            refuserCartes = false;
+            return route.fulfill({ status: 500, json: { message: 'Panne simulée' } });
+          }
+          if (perdreAccuse && data.text?.includes('Priorités du tableau')) {
+            perdreAccuse = false;
+            assert.equal((await route.fetch()).ok(), true);
+            return route.fulfill({ status: 500, json: { message: 'Accusé perdu après écriture' } });
+          }
+          return route.continue();
+        });
+      },
     });
+    const send = async texte => {
+      await field(page).fill(texte);
+      await panel(page).getByRole('button', { name: 'Envoyer' }).click();
+    };
+    const notes = page.locator('#board [data-widget=notes] textarea');
+    const tache = nom => page.getByRole('checkbox', { name: nom, exact: true });
+    const derniere = () => panel(page).locator('.chat-ia-reply').last();
+    const rouvrir = async () => {
+      await page.reload();
+      await launch(page).click();
+      await field(page).waitFor();
+    };
     await launch(page).click();
-    page.once('dialog', dialog => dialog.dismiss());
-    await field(page).fill('Ajoute Réviser avec Zvi.');
-    await panel(page).getByRole('button', { name: 'Envoyer' }).click();
-    await panel(page).getByText(/Ajout annulé/).waitFor();
-    assert.equal(await page.getByRole('checkbox', { name: 'Réviser avec Zvi', exact: true }).count(), 0);
-    page.once('dialog', dialog => dialog.accept());
-    await field(page).fill('Ajoute-la maintenant.');
-    await panel(page).getByRole('button', { name: 'Envoyer' }).click();
-    await panel(page).getByText(/Tâche ajoutée/).waitFor();
-    assert.equal(requetes.length, 2);
-    assert.equal(requetes[1].type, 'zvi');
-    assert.equal(requetes[1].historique[0].content, 'Ajoute Réviser avec Zvi.');
-    assert.equal(await page.getByRole('checkbox', { name: 'Réviser avec Zvi', exact: true }).count(), 1);
-    assert.equal(bac.rows.taches.items[0].text, 'Réviser avec Zvi');
+    await send('Donne-moi des idées.');
+    await panel(page).getByText(titre, { exact: false }).last().waitFor();
+    await send('note tout dans mets note stp');
+    await panel(page).getByText('Note ajoutée.', { exact: true }).waitFor();
+    assert.ok(idees.length > 1500);
+    assert.equal(demandes[1].historique.at(-1).content, idees);
+    assert.equal(bac.rows.notes.text, avant + '\n\n' + idees);
+    assert.equal(await notes.inputValue(), bac.rows.notes.text);
+    await rouvrir();
+    assert.equal(await notes.inputValue(), avant + '\n\n' + idees);
+
+    await send('Donne-moi deux nouvelles idées.');
+    await panel(page).getByText(/Priorités du tableau/).waitFor();
+    await send('Mets ces idées dans mes notes et crée deux tâches : Brancher Whop et Corriger la couverture Spotify');
+    await derniere().getByText(/Tâche « Corriger la couverture Spotify » ajoutée/).waitFor();
+    assert.equal(bac.rows.notes.text, avant + '\n\n' + idees + '\n\n' + suiteIdees);
+    assert.equal(await notes.inputValue(), bac.rows.notes.text);
+    assert.equal(await tache(whop).count(), 1);
+    assert.equal(await tache(spotify).count(), 1);
+    await rouvrir();
+    assert.equal(await notes.inputValue(), bac.rows.notes.text);
+    assert.equal(await tache(whop).count(), 1);
+    assert.equal(await tache(spotify).count(), 1);
+
+    const avantPanne = bac.rows.notes.text;
+    await send('Ajoute ma note de révision, crée les tâches du soir et ouvre le cours.');
+    await derniere().getByText(/Préparer les cartes de révision » : échec/).waitFor();
+    assert.match(await derniere().innerText(), /Note ajoutée[\s\S]*Relire le chapitre » : en attente/);
+    assert.doesNotMatch(await derniere().innerText(), /J’ai tout enregistré/);
+    assert.match(await derniere().innerText(), /Quel cours du Cahier veux-tu ouvrir \?/);
+    assert.equal(await tache(cartes).count(), 0);
+    assert.equal(await tache(chapitre).count(), 0);
+    const nombreDemandes = demandes.length;
+    await derniere().getByRole('button', { name: 'Réessayer', exact: true }).click();
+    await derniere().getByText(/Tâche « Relire le chapitre » ajoutée/).waitFor();
+    assert.equal(demandes.length, nombreDemandes, 'la reprise ne relance pas le modèle');
+    assert.equal(await notes.inputValue(), avantPanne + '\n\nRévision du soir\n- Préparer les cartes.');
+    assert.equal(await tache(cartes).count(), 1);
+    assert.equal(await tache(chapitre).count(), 1);
+
+    await derniere().getByRole('button', { name: 'Annuler les ajouts' }).click();
+    await derniere().getByText(/Note retirée/).waitFor();
+    assert.equal(bac.rows.notes.text, avantPanne);
+    assert.equal(await tache(cartes).count(), 0);
+    assert.equal(await tache(chapitre).count(), 0);
+    assert.equal(await tache(spotify).count(), 1);
+    assert.deepEqual(dialogues, []);
     await context.close();
   }
 
@@ -424,8 +519,11 @@ const { dispose } = require('./menu.cjs');
       launch(page).dispatchEvent('click'),
     ]);
     const orb = face(page, '#renzvi-chat-panel header');
+    // La pose d’ouverture est temporaire. Comparer le regard au repos pour isoler l’effet de la souris.
+    await pose(page, '#renzvi-chat-panel header', 'idle');
+    await waitForEyes(page, 0, .99, 1.01);
     const still = await eyes(orb);
-    assert.ok(still.pose[0] > 1.15 && still.blink === 0, 'le geste est une pose fixe');
+    assert.equal(still.blink, 0, 'pas de clignement en mouvement réduit');
     await page.mouse.move(50, 50);
     assert.deepEqual(await eyes(orb), still);
     assert.equal(await panel(page).evaluate(n => getComputedStyle(n).transitionDuration.split(',').every(d => d.trim() === '0s')), true);

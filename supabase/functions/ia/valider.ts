@@ -26,7 +26,23 @@ export function retrouver(texte: string, citation: unknown): { debut: number; lo
 
 export class SortieInvalide extends Error {}
 
-const ACTIONS_ZVI = new Map([['tache', 140], ['note', 1500], ['cours', 200], ['mode', 200]]);
+const ACTIONS_ZVI = new Map([['tache', 140], ['note', 4000], ['cours', 200], ['mode', 200]]);
+type ActionZvi = { type: string; valeur?: string; source?: 'derniere_reponse'; apres?: number };
+
+function actionsZvi(s: Record<string, unknown>): ActionZvi[] {
+  const actions = s.actions ?? (s.action ? [s.action] : []);
+  if (!Array.isArray(actions) || actions.length > 10) throw new SortieInvalide('plan d’actions invalide');
+  return actions.map((a, index) => {
+    const max = ACTIONS_ZVI.get(a?.type);
+    if (!max) throw new SortieInvalide('action inconnue');
+    const valeur = typeof a.valeur === 'string' ? a.valeur.trim() : '';
+    const source = a.type === 'note' && a.source === 'derniere_reponse';
+    if (!source && (!valeur || valeur.length > max)) throw new SortieInvalide('contenu d’action invalide');
+    const apres = a.apres;
+    if (apres !== undefined && (!Number.isInteger(apres) || apres < 0 || apres >= index)) throw new SortieInvalide('ordre d’actions invalide');
+    return { type: a.type, ...(source ? { source: 'derniere_reponse' as const } : { valeur }), ...(apres !== undefined && { apres }) };
+  });
+}
 
 export function valider(type: string, brute: unknown, texte: string, avecImage = false) {
   let s: Record<string, unknown>;
@@ -35,11 +51,11 @@ export function valider(type: string, brute: unknown, texte: string, avecImage =
   if (type === 'zvi') {
     const texte = typeof s.texte === 'string' ? s.texte.trim().slice(0, 4000) : '';
     if (!texte) throw new SortieInvalide('message absent');
-    const choix = s.action as { type?: string; valeur?: string } | null;
-    const max = choix?.type ? ACTIONS_ZVI.get(choix.type) : undefined;
-    const valeur = typeof choix?.valeur === 'string' ? choix.valeur.trim() : '';
-    const action = !avecImage && max && valeur && valeur.length <= max ? { type: choix!.type, valeur } : null;
-    return { texte, action };
+    const actions = avecImage ? [] : actionsZvi(s);
+    const question = typeof s.question === 'string' ? s.question.trim() : '';
+    // Compatibilité avec les onglets chargés avant le changement du format.
+    const action = actions.length === 1 && actions[0].valeur ? actions[0] : null;
+    return { texte, actions, action, ...(/^[^.!?\r\n]{1,499}\?$/.test(question) && { question }) };
   }
   const source = (citation: unknown) => { const r = retrouver(texte, citation); return r ? { citation: court(citation, 200), ...r } : null; };
   if (type === 'cartes') {

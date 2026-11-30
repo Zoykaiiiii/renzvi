@@ -1078,6 +1078,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     openCourse(trouves[0].id);
     expand(true);
     grow.focus({ preventScroll: true });
+    detail.ok = true;
     detail.message = `Cours « ${trouves[0].title} » ouvert.`;
   };
   if (!apercu) document.addEventListener('renzvi:zvi-cours', onZvi);

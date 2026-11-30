@@ -11,7 +11,7 @@ export type Base = {
 export type Outils = { utilisateur(jeton: string): Promise<string | null>; base: Base; fournisseur: Fournisseur; delaiMs?: number; pauseMs?: number };
 
 const TYPES = new Set(['cartes', 'resume', 'expliquer', 'quiz', 'zvi']);
-const TAILLE_MAX = 4 * 1024 * 1024 + 24_000;
+const TAILLE_MAX = 4 * 1024 * 1024 + 180_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TENTATIVES = 3;
 export const reponse = (statut: number, corps: unknown) => new Response(JSON.stringify(corps), { status: statut, headers: { 'content-type': 'application/json', ...ENTETES } });
@@ -41,7 +41,7 @@ export async function traiter(req: Request, o: Outils): Promise<Response> {
   if (zvi && (texte.length > 4000 || (image != null && (typeof image !== 'string' || image.length > 4 * 1024 * 1024 + 30
     || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)))
     || (historique != null && (!Array.isArray(historique) || historique.length > 6 || !historique.every(m =>
-      m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 1500))))) {
+      m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 4000))))) {
     return reponse(400, { ok: false, raison: 'entree' });
   }
   const messages = zvi && Array.isArray(historique)

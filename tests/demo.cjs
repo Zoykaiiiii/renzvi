@@ -87,11 +87,24 @@ function start(port = 0) {
         const table = route.slice(9);
         const b = bac(subOf(req));
         if (table === 'widget_state') {
-          if (req.method === 'GET') return json(res, 200, Object.entries(b.rows).map(([widget, data]) => ({ widget, data })));
+          b.widgetVersions ??= {};
+          const widget = url.searchParams.get('widget')?.slice(3);
+          const version = w => b.widgetVersions[w] ?? '2026-11-03T00:00:00Z';
+          if (req.method === 'GET') return json(res, 200, Object.entries(b.rows)
+            .filter(([w]) => !widget || widget === w)
+            .map(([widget, data]) => ({ widget, data, updated_at: version(widget) })));
           b.saves++;
           if (b.panne) return json(res, 500, { message: 'panne simulée' });
-          for (const row of JSON.parse(await body(req))) b.rows[row.widget] = row.data;
-          return json(res, 201, []);
+          const donnees = JSON.parse(await body(req));
+          if (req.method === 'PATCH' && (!b.rows[widget] || url.searchParams.get('updated_at') !== `eq.${version(widget)}`)) {
+            return json(res, 200, []);
+          }
+          const rows = req.method === 'PATCH' ? [{ widget, ...donnees }] : [].concat(donnees);
+          for (const row of rows) {
+            b.rows[row.widget] = row.data;
+            if (row.updated_at) b.widgetVersions[row.widget] = row.updated_at;
+          }
+          return json(res, req.method === 'PATCH' ? 200 : 201, url.searchParams.has('select') ? rows.map(r => ({ widget: r.widget })) : []);
         }
         // Mes dépenses (supabase/migrations/20261116000100_quotidien.sql) : filtres gte/lte/eq/not.is.null, tri par jour,
         // identifiant unique et une seule dépense par échéance d'abonnement (comme l'index unique de la vraie table).

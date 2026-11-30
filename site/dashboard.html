@@ -2514,7 +2514,7 @@ const WIDGETS = [
       } catch {}
       const notes = Object.assign(el('textarea', 'notes'), { placeholder: 'Une idée, une liste, un numéro…', maxLength: MAX_NOTES_LENGTH, value: text });
       notes.setAttribute('aria-labelledby', 'title-notes');
-      notes.oninput = () => save({ text: notes.value });
+      notes.oninput = () => save({ ...peer?.('notes'), text: notes.value });
       body.append(notes);
       if (!apercu && peer) return qEcouter('notes', 'notes', () => { notes.value = peer('notes')?.text ?? ''; });
     },
@@ -3227,6 +3227,7 @@ if (!sb) {
   const pending = new Map();
   const mounted = new Map();
   let userId, saveTimer, saving = null, loaded = false, stored = {}, photoUrl = null, videoUrl = null, referral = null;
+  let ecritureZvi = null;
   let videoXL = false;
   // Polices personnelles : l'aperçu en cours (rien d'enregistré), les fichiers déjà chargés, ceux qui ont échoué.
   let fontPreview = null, fontToken = 0, fontImportFor = null; // fontImportFor : carte « + » des titres ou du texte
@@ -3259,20 +3260,24 @@ if (!sb) {
       $(id).classList.toggle('bad', bad);
     }
   }
-  function queueSave(widget, data, from = widget) {
+  function publierWidget(widget, data, from) {
     // Tenu à jour : un widget remis sur l'écran doit retrouver son dernier contenu, pas celui du chargement.
     stored[widget] = data;
     // Les widgets qui montrent les mêmes données se redessinent : Aujourd'hui coche une tâche → Tâches ; Tâches change → Aujourd'hui.
     document.dispatchEvent(new CustomEvent('renzvi:donnees', { detail: { widget, from } }));
-    pending.set(widget, data);
     if (widget === 'vol' || widget === 'minuteur') document.dispatchEvent(new Event('renzvi:focus'));
     if (loaded && ['vol', 'minuteur', 'taches', 'ecran'].includes(widget)) drawToday();
+  }
+  function queueSave(widget, data, from = widget) {
+    pending.set(widget, data);
+    publierWidget(widget, data, from);
     showSaved('Enregistrement…');
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, SAVE_DELAY);
   }
   function flush() {
     clearTimeout(saveTimer);
+    if (ecritureZvi) return ecritureZvi.then(() => flush());
     if (saving) return saving;
     if (!pending.size) return Promise.resolve(true);
     saving = (async () => {
@@ -3295,7 +3300,7 @@ if (!sb) {
     return saving;
   }
   addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
-  addEventListener('beforeunload', e => { if (pending.size || saving) e.preventDefault(); });
+  addEventListener('beforeunload', e => { if (pending.size || saving || ecritureZvi) e.preventDefault(); });
 
   // Retirer un widget de la page (corbeille en mode édition) : il quitte l'écran en se fondant, son contenu reste
   // enregistré (widget_state n'est pas touché), et « Annuler » le remet à sa place. Plusieurs retraits s'annulent un par un.
@@ -4661,34 +4666,166 @@ if (!sb) {
       return { ok: true, slot };
     })();
   });
-  async function actionZvi({ type, valeur }) {
-    if (typeof valeur !== 'string' || !valeur.trim()) return '';
+  async function ouvrirAvecZvi({ type, valeur }) {
     if (type === 'mode') {
       const cible = screen.pages.filter(p => plain(p.name) === plain(valeur) || p.id === plain(valeur));
-      if (cible.length !== 1) return 'Précise le nom d’un mode déjà présent dans ton tableau.';
-      showPage(cible[0].id);
-      return `Mode « ${cible[0].name} » ouvert.`;
+      if (cible.length !== 1) return { message: 'Précise le nom d’un mode déjà présent dans ton tableau.' };
+      await showPage(cible[0].id);
+      return { ok: true, message: `Mode « ${cible[0].name} » ouvert.` };
     }
-    if (type === 'cours') {
-      if (!mounted.has('cahier')) return 'Ajoute le widget Cahier pour ouvrir un cours.';
-      if (pageOf('cahier') !== currentPage) await showPage(pageOf('cahier'));
-      const detail = { titre: valeur, message: 'Le Cahier est encore en cours de chargement.' };
-      document.dispatchEvent(new CustomEvent('renzvi:zvi-cours', { detail }));
-      return detail.message;
-    }
+    if (!mounted.has('cahier')) return { message: 'Ajoute le widget Cahier pour ouvrir un cours.' };
+    if (pageOf('cahier') !== currentPage) await showPage(pageOf('cahier'));
+    const detail = { titre: valeur, ok: false, message: 'Le Cahier est encore en cours de chargement.' };
+    document.dispatchEvent(new CustomEvent('renzvi:zvi-cours', { detail }));
+    return detail;
+  }
+
+  // Utilise la même table et les mêmes droits que flush. La version empêche d’écraser une modification d’un autre onglet.
+  async function enregistrerZvi(widget, modifier, signal) {
+    if (pending.has(widget)) await flush();
+    while (saving || ecritureZvi) await (saving ?? ecritureZvi);
+    if (pending.has(widget)) return 'les modifications précédentes attendent encore leur enregistrement';
+    signal.throwIfAborted();
+    let echec = 'l’enregistrement n’a pas pu être confirmé';
+    ecritureZvi = (async () => {
+      const ligne = () => sb.from('widget_state').select('data,updated_at').eq('user_id', userId).eq('widget', widget).maybeSingle();
+      const avant = await ligne();
+      if (avant.error) return false;
+      signal.throwIfAborted();
+      if (pending.has(widget)) { echec = 'le widget vient d’être modifié'; return false; }
+      let base = avant.data?.data ?? stored[widget];
+      if (base === undefined && widget === 'notes') {
+        try { base = { text: localStorage.getItem(`renzvi:notes:${userId}`) ?? '' }; } catch {}
+      }
+      const changement = modifier(base);
+      if (changement.erreur) { echec = changement.erreur; return false; }
+      let confirme = changement.data;
+      if (confirme !== base) {
+        const updated_at = new Date(Math.max(Date.now(), (Date.parse(avant.data?.updated_at ?? '') || 0) + 1)).toISOString();
+        const ecriture = await (avant.data
+          ? sb.from('widget_state').update({ data: changement.data, updated_at }).eq('user_id', userId).eq('widget', widget).eq('updated_at', avant.data.updated_at).select('widget')
+          : sb.from('widget_state').insert({ user_id: userId, widget, data: changement.data, updated_at }).select('widget'));
+        if (ecriture.error || !ecriture.data?.length) {
+          // Une réponse perdue peut suivre une vraie écriture. Relire avant de déclarer l’échec.
+          const actuel = await ligne();
+          const verifie = !actuel.error && actuel.data && modifier(actuel.data.data);
+          if (!verifie || verifie.erreur || verifie.data !== actuel.data.data) return false;
+          confirme = actuel.data.data;
+        }
+      }
+      if (pending.has(widget)) {
+        const fusion = modifier(stored[widget]);
+        if (fusion.erreur) { echec = fusion.erreur; return false; }
+        queueSave(widget, fusion.data, 'zvi');
+      } else if (confirme !== undefined) {
+        publierWidget(widget, confirme, 'zvi');
+      }
+      return true;
+    })().catch(erreur => {
+      if (!signal.aborted) console.error(erreur);
+      return false;
+    }).finally(() => {
+      ecritureZvi = null;
+      if (pending.size) {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flush, SAVE_DELAY);
+      }
+    });
+    return await ecritureZvi ? '' : echec;
+  }
+
+  function modifierContenuZvi({ type, valeur, id }, donnees, annuler) {
     if (type === 'tache') {
-      const items = listOf(stored.taches?.items);
-      if (valeur.length > MAX_TASK_LENGTH || items.length >= MAX_TASKS) return 'La tâche ou la liste dépasse sa limite.';
-      if (!confirm(`Ajouter cette tâche ?\n\n${valeur}`)) return 'Ajout annulé.';
-      queueSave('taches', { ...stored.taches, items: [{ id: crypto.randomUUID(), text: valeur, done: false }, ...items] }, 'zvi');
-    } else if (type === 'note') {
-      const avant = stored.notes?.text ?? localStorage.getItem(`renzvi:notes:${userId}`) ?? '';
-      const text = avant ? `${avant}\n\n${valeur}` : valeur;
-      if (text.length > MAX_NOTES_LENGTH) return 'Cette note dépasse la place disponible dans Notes.';
-      if (!confirm(`Ajouter ce texte dans Notes ?\n\n${valeur}`)) return 'Ajout annulé.';
-      queueSave('notes', { ...stored.notes, text }, 'zvi');
-    } else return '';
-    return await flush() ? (type === 'note' ? 'Note ajoutée.' : 'Tâche ajoutée.') : 'Ajout effectué ici. L’enregistrement sera retenté.';
+      const items = listOf(donnees?.items);
+      const tache = items.find(t => t.id === id);
+      if (annuler) {
+        if (!tache) return { data: donnees };
+        if (tache.text !== valeur || tache.done || tache.due) return { erreur: 'la tâche a été modifiée' };
+        return { data: { ...donnees, items: items.filter(t => t.id !== id) } };
+      }
+      if (tache) return { data: donnees };
+      if (valeur.length > MAX_TASK_LENGTH || items.length >= MAX_TASKS) return { erreur: 'la tâche ou la liste dépasse sa limite' };
+      return { data: { ...donnees, items: [{ id, text: valeur, done: false }, ...items] } };
+    }
+    const avant = donnees?.text ?? '';
+    const ajouts = listOf(donnees?.zviAjouts);
+    const ajout = ajouts.find(a => a.id === id);
+    if (annuler) {
+      if (!ajout) return { erreur: 'l’ajout n’est plus identifiable dans Notes' };
+      if (ajout.annule) return { data: donnees };
+      if (avant.slice(ajout.debut) !== (ajout.debut ? '\n\n' : '') + valeur) return { erreur: 'le texte de Notes a changé' };
+      return { data: { ...donnees, text: avant.slice(0, ajout.debut), zviAjouts: ajouts.map(a => a.id === id ? { ...a, annule: true } : a) } };
+    }
+    if (ajout) return { data: donnees };
+    const text = avant + (avant ? '\n\n' : '') + valeur;
+    if (text.length > MAX_NOTES_LENGTH) return { erreur: 'il n’y a pas assez de place dans Notes' };
+    // shortcut: les 100 derniers ajouts bornent les données de Notes ; séparer les reçus si la reprise doit durer plus longtemps.
+    return { data: { ...donnees, text, zviAjouts: [...ajouts, { id, debut: avant.length }].slice(-100) } };
+  }
+
+  function preparerActionsZvi(resultat, demande, historique) {
+    const precedant = [...historique].reverse().find(m => m.role === 'assistant')?.content;
+    const mots = plain(demande).replace(/[^a-z0-9]+/g, ' ').trim();
+    const tout = /\bnote (?:moi )?tout(?: dans (?:mes|mets|les) notes?)?(?: stp)?$/.test(mots)
+      || /\b(?:mets|ajoute|copie|enregistre) (?:tout|ces idees|les idees|toutes les idees) dans (?:mes|mets|les) notes?\b/.test(mots);
+    const plan = resultat.actions ?? (resultat.action ? [resultat.action] : []);
+    if (!Array.isArray(plan) || plan.length > 10) return [];
+    return plan.map((a, index) => {
+      const valeur = a?.type === 'note' && (a.source === 'derniere_reponse' || tout) ? precedant : a?.valeur;
+      if (!['note', 'tache', 'cours', 'mode'].includes(a?.type) ||
+          (a.apres !== undefined && (!Number.isInteger(a.apres) || a.apres < 0 || a.apres >= index))) {
+        return { message: 'Cette action n’est pas disponible dans Zvi.' };
+      }
+      if (typeof valeur !== 'string' || !valeur.trim()) return { message: 'Quel texte veux-tu ajouter dans Notes ?' };
+      return { type: a.type, valeur, apres: a.apres, id: crypto.randomUUID() };
+    });
+  }
+
+  function executerActionsZvi(actions, question) {
+    const widget = a => a.type === 'note' ? 'notes' : 'taches';
+    const editable = a => a.type === 'note' || a.type === 'tache';
+    const plusieursNotes = actions.filter(a => a.type === 'note').length > 1;
+    const nom = a => {
+      if (a.type === 'tache') return `Tâche « ${a.valeur} »`;
+      return plusieursNotes ? `Note « ${a.valeur.trim().split('\n', 1)[0].slice(0, 70)} »` : 'Note';
+    };
+
+    async function executer(signal) {
+      if (planActuel !== 'worker') throw Object.assign(new Error('Zvi est inclus dans Worker.'), { name: 'ZviErreur' });
+      for (const a of actions) {
+        signal.throwIfAborted();
+        if (a.ok || !a.type) continue;
+        if (a.apres !== undefined && !actions[a.apres].ok) {
+          a.message = `${editable(a) ? nom(a) : a.valeur} : en attente de l’action précédente.`;
+        } else if (editable(a)) {
+          const erreur = await enregistrerZvi(widget(a), data => modifierContenuZvi(a, data, false), signal);
+          a.ok = !erreur;
+          a.message = erreur ? `${nom(a)} : échec, ${erreur}.` : `${nom(a)} ajoutée.`;
+        } else {
+          try { Object.assign(a, await ouvrirAvecZvi(a)); }
+          catch { a.message = `Impossible d’ouvrir « ${a.valeur} ».`; }
+        }
+      }
+      return {
+        texte: [actions.map(a => a.message).join('\n'), question].filter(Boolean).join('\n\n'),
+        reessayer: actions.some(a => a.type && !a.ok) ? executer : undefined,
+        annuler: actions.some(a => a.ok && editable(a)) ? annuler : undefined,
+      };
+    }
+
+    async function annuler(signal) {
+      for (const a of [...actions].reverse()) {
+        if (!a.ok || !editable(a) || a.annule) continue;
+        const erreur = await enregistrerZvi(widget(a), data => modifierContenuZvi(a, data, true), signal);
+        a.annule = !erreur;
+        a.annulation = erreur ? `${nom(a)} : annulation impossible, ${erreur}.` : `${nom(a)} retirée.`;
+      }
+      return {
+        texte: actions.map(a => a.annulation || a.message).join('\n'),
+        reessayer: actions.some(a => a.annulation && !a.annule) ? annuler : undefined,
+      };
+    }
+    return executer;
   }
   async function repondreZvi({ texte, fichiers }, signal, historique) {
     const erreur = message => Object.assign(new Error(message), { name: 'ZviErreur' });
@@ -4718,8 +4855,10 @@ if (!sb) {
     if (planActuel !== 'worker') throw erreur('Zvi est inclus dans Worker.');
     const resultat = r.resultat;
     if (typeof resultat?.texte !== 'string') throw erreur('La réponse de Zvi est illisible.');
-    const action = !image && resultat.action ? await actionZvi(resultat.action) : '';
-    return [resultat.texte, action].filter(Boolean).join('\n\n');
+    const actions = image ? [] : preparerActionsZvi(resultat, demande, historique);
+    if (!actions.length) return resultat.texte;
+    const question = typeof resultat.question === 'string' ? resultat.question.trim() : '';
+    return executerActionsZvi(actions, /^[^.!?\r\n]{1,499}\?$/.test(question) ? question : '')(signal);
   }
   function configurerZvi() {
     window.renzviZvi = planActuel === 'worker' ? repondreZvi : undefined;
