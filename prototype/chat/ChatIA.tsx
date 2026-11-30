@@ -8,12 +8,13 @@ import { MessageLoading } from "@/components/ui/message-loading";
 type Historique = { role: "user" | "assistant"; content: string }[];
 type Suite = (signal: AbortSignal) => Promise<Retour>;
 type Retour = { texte: string; reessayer?: Suite; annuler?: Suite };
+type Plan = { executer: Suite };
 type Envoi = { texte: string; fichiers?: File[]; historique?: Historique; suite?: Suite };
 type Message = { id: number; texte: string } & (
   { role: "moi" } | { role: "note" } | { role: "attente" } | ({ role: "zvi" } & Retour) | { role: "erreur"; envoi: Envoi }
 );
 // Le service résout la promesse quand la réponse entière est prête.
-export type Repondre = (envoi: Envoi, signal: AbortSignal, historique: Historique) => Promise<string | Retour>;
+export type Repondre = (envoi: Envoi, signal: AbortSignal, historique: Historique) => Promise<string | Retour | Plan>;
 
 // Réglages du chat, choisis dans « Personnaliser le chat » et gardés sur cet appareil.
 // shortcut: localStorage seulement (pas suivi d'un appareil à l'autre) ; passer par le compte (LOOK du dashboard) si Damien le veut partout.
@@ -53,15 +54,33 @@ function Personnage({ size, orbe, accent, expression, dansLeFil = false }: { siz
   return <span aria-hidden="true" className="pointer-events-none grid shrink-0"><LiveOrb interactive={false} useWebGL={!dansLeFil} size={size} expression={expression} {...props} /></span>;
 }
 
+const ACCUEILS = [
+  "On commence ?",
+  "On s’y met ?",
+  "Tu veux qu’on bosse sur quoi ?",
+  "On fait le point ?",
+  "Une idée à creuser ?",
+  "Par quoi on commence ?",
+  "Tu veux un coup de main ?",
+  "Qu’est-ce qu’on fait aujourd’hui ?",
+  "On révise un truc ensemble ?",
+  "Une question en tête ?",
+  "On organise ta journée ?",
+  "Tu veux qu’on note une idée ?",
+];
+
 export function ChatIA({ repondre }: { repondre?: Repondre }) {
   const [open, setOpen] = React.useState(false);
+  const [accueil, setAccueil] = React.useState(() => Math.floor(Math.random() * ACCUEILS.length));
   const [msgs, setMsgs] = React.useState<Message[]>([]);
   const [attenteId, setAttenteId] = React.useState<number | null>(null);
   const [revealId, setRevealId] = React.useState<number | null>(null);
+  const [actionsEnCours, setActionsEnCours] = React.useState(false);
   const pending = attenteId !== null;
   const [reaction, setReaction] = React.useState<LiveOrbExpression>("idle");
   const reactionTimer = React.useRef(0);
   const request = React.useRef<AbortController | null>(null);
+  const actionRequest = React.useRef<AbortController | null>(null);
   const launch = React.useRef<HTMLButtonElement>(null);
   const panel = React.useRef<HTMLDivElement>(null);
   const log = React.useRef<HTMLDivElement>(null);
@@ -77,6 +96,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     if (expression !== "idle") reactionTimer.current = window.setTimeout(() => setReaction("idle"), 650);
   }, []);
   const annuler = React.useCallback(() => {
+    if (actionRequest.current) return;
     request.current?.abort();
     request.current = null;
     setAttenteId(null);
@@ -93,7 +113,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     return next;
   });
 
-  // Ouvrir : le focus va dans la zone de saisie. Fermer : il revient au personnage.
+  // Sur téléphone, le clavier s’ouvre au toucher du champ pour laisser le fil visible à l’ouverture.
   const toggle = React.useCallback((next: boolean, refocus = true) => {
     if (!next && log.current) reading.current = log.current.scrollTop;
     if (!next) {
@@ -102,9 +122,17 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     }
     reagir(next ? "opened" : "idle");
     setOpen(next);
-    if (next) setAccent(accentDuTheme());
+    if (next) {
+      setAccent(accentDuTheme());
+      const saut = 1 + Math.floor(Math.random() * (ACCUEILS.length - 1));
+      setAccueil(i => (i + saut) % ACCUEILS.length);
+    }
     document.documentElement.classList.toggle("chat-ouvert", next);
-    if (next) requestAnimationFrame(() => panel.current?.querySelector("textarea")?.focus({ preventScroll: true }));
+    if (next) requestAnimationFrame(() => {
+      const cible = matchMedia("(max-width: 727px) and (pointer: coarse)").matches
+        ? panel.current : panel.current?.querySelector("textarea");
+      cible?.focus({ preventScroll: true });
+    });
     else if (refocus) launch.current?.focus();
   }, [annuler, reagir]);
 
@@ -115,6 +143,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     const fit = () => {
       panel.current?.style.setProperty("--chat-h", `${vv.height}px`);
       panel.current?.style.setProperty("--chat-top", `${vv.offsetTop}px`);
+      panel.current?.style.setProperty("--chat-keyboard", `${Math.max(0, window.innerHeight - vv.height - vv.offsetTop)}px`);
     };
     fit();
     vv.addEventListener("resize", fit);
@@ -145,9 +174,19 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
       setMsgs(m => m.filter(x => x.id !== retryId));
     }
     try {
-      const resultat = envoi.suite
-        ? await envoi.suite(controller.signal)
+      const retour = envoi.suite
+        ? { executer: envoi.suite }
         : await repondre(envoi, controller.signal, envoi.historique ?? []);
+      if (request.current !== controller) return;
+      let resultat: string | Retour;
+      if (typeof retour !== "string" && "executer" in retour) {
+        // La réponse doit rester accessible même si le panneau est fermé pendant l’écriture.
+        actionRequest.current = controller;
+        setActionsEnCours(true);
+        resultat = await retour.executer(controller.signal);
+      } else {
+        resultat = retour;
+      }
       if (request.current !== controller) return;
       const reply: Message = { id: replyId, role: "zvi", ...(typeof resultat === "string" ? { texte: resultat } : resultat) };
       setMsgs(m => [...m, reply]);
@@ -162,6 +201,8 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     } finally {
       if (request.current === controller) {
         request.current = null;
+        actionRequest.current = null;
+        setActionsEnCours(false);
         setAttenteId(null);
       }
     }
@@ -203,13 +244,14 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         id="renzvi-chat-panel"
         role="dialog"
         aria-labelledby="renzvi-chat-titre"
+        tabIndex={-1}
         hidden={!open}
         onKeyDown={onKeyDown}
         data-style={reglages.style}
         className="chat-ia-panel flex flex-col overflow-hidden rounded-3xl border border-[var(--chat-edge)] bg-[var(--chat-bg)] text-[var(--chat-ink)]"
       >
-        <header className="flex items-center gap-3 px-4 pt-4 pb-3">
-          <Personnage size={36} {...personnage} />
+        <header className="chat-ia-head flex items-center">
+          <Personnage size={32} {...personnage} />
           <div className="min-w-0 flex-1">
             <h2 id="renzvi-chat-titre" className="text-[15px] font-semibold leading-5">Zvi</h2>
             <p id="renzvi-chat-statut" role="status" className="text-[13px] leading-[18px] text-[var(--chat-muted)]">
@@ -269,9 +311,9 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3"
         >
           {msgs.length === 0 ? (
-            <div className="grid h-full content-center justify-items-center gap-2 px-4 text-center">
-              <Personnage size={64} {...personnage} />
-              <p className="text-[15px] font-semibold">Aucun message pour l’instant.</p>
+            <div className="chat-ia-empty grid min-h-full justify-items-center px-2 text-center">
+              <Personnage size={44} {...personnage} />
+              <p className="text-[15px] font-semibold">{ACCUEILS[accueil]}</p>
               {!repondre && <p className="text-sm leading-relaxed text-[var(--chat-muted)]">Zvi n'est pas encore branché : tu peux écrire, mais personne ne répondra pour le moment.</p>}
             </div>
           ) : (
@@ -311,8 +353,8 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
           )}
         </div>
 
-        <div className="chat-ia-compose px-3 pb-3">
-          <PromptInputBox onSend={onSend} isLoading={pending} onCancel={annuler} placeholder="Écris ton message…" />
+        <div className="chat-ia-compose">
+          <PromptInputBox className="chat-ia-input" onSend={onSend} isLoading={pending} onCancel={actionsEnCours ? undefined : annuler} placeholder="Écris ton message…" />
         </div>
       </div>
 

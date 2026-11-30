@@ -11,8 +11,9 @@ sleep 1
 psql() { docker exec -i "$name" psql -q -v ON_ERROR_STOP=1 -U postgres "$@"; }
 psql <<'SQL'
 create role anon; create role authenticated; create role service_role;
-create schema auth; create schema storage;
+create schema auth; create schema storage; create schema extensions;
 create table auth.users (id uuid primary key, aud text, role text, email text, email_confirmed_at timestamptz, created_at timestamptz default now());
+create table auth.sessions (id uuid primary key, user_id uuid references auth.users(id), created_at timestamptz not null);
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$
@@ -29,6 +30,8 @@ alter default privileges in schema public grant execute on functions to anon, au
 alter default privileges in schema public grant usage, select on sequences to anon, authenticated, service_role;
 SQL
 for f in supabase/migrations/*.sql; do psql < "$f"; done
+psql < tests/verrou-compte.check.sql
+echo 'Verrou du compte : OK'
 out=$(psql < tests/rls.check.sql 2>&1 || true)
 echo "$out" | tr '|' '\n'
 grep -q 'RAPPORT OK' <<<"$out"

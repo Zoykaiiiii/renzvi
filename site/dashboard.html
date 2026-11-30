@@ -2503,16 +2503,16 @@ const WIDGETS = [
   },
   {
     id: 'notes', title: 'Notes', desc: 'Une idée, une liste, un numéro.',
-    render({ body, data, save, user, peer, apercu }) {
+    render({ body, data, save, user, peer, apercu, lectureSeule = false }) {
       // Reprend les notes écrites quand elles étaient gardées dans le navigateur, puis efface cette copie.
       const oldKey = `renzvi:notes:${user.id}`;
       let text = typeof data?.text === 'string' ? data.text : '';
       try {
         const old = localStorage.getItem(oldKey);
-        if (data === undefined && old) { text = old; save({ text }); }
+        if (data === undefined && old) { text = old; if (!lectureSeule) save({ text }); }
         else if (data !== undefined) localStorage.removeItem(oldKey);
       } catch {}
-      const notes = Object.assign(el('textarea', 'notes'), { placeholder: 'Une idée, une liste, un numéro…', maxLength: MAX_NOTES_LENGTH, value: text });
+      const notes = Object.assign(el('textarea', 'notes'), { placeholder: 'Une idée, une liste, un numéro…', maxLength: MAX_NOTES_LENGTH, value: text, readOnly: lectureSeule });
       notes.setAttribute('aria-labelledby', 'title-notes');
       notes.oninput = () => save({ ...peer?.('notes'), text: notes.value });
       body.append(notes);
@@ -3228,6 +3228,7 @@ if (!sb) {
   const mounted = new Map();
   let userId, saveTimer, saving = null, loaded = false, stored = {}, photoUrl = null, videoUrl = null, referral = null;
   let ecritureZvi = null;
+  let notesZvi = false;
   let videoXL = false;
   // Polices personnelles : l'aperçu en cours (rien d'enregistré), les fichiers déjà chargés, ceux qui ont échoué.
   let fontPreview = null, fontToken = 0, fontImportFor = null; // fontImportFor : carte « + » des titres ou du texte
@@ -3392,7 +3393,7 @@ if (!sb) {
       head.append(entry.zoomBtn, entry.backBtn);
     }
     // Un widget qui plante ne doit pas emporter tout l'écran.
-    try { entry.cleanup = w.render({ body, meta, user, sb, flush, data: stored[w.id], save: data => queueSave(w.id, data), peer: id => stored[id], savePeer: (id, data) => queueSave(id, data, w.id), focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)] }); }
+    try { entry.cleanup = w.render({ body, meta, user, sb, flush, data: stored[w.id], save: data => queueSave(w.id, data), peer: id => stored[id], savePeer: (id, data) => queueSave(id, data, w.id), focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)], lectureSeule: w.id === 'notes' && notesZvi }); }
     catch (e) { console.error(w.id, e); body.replaceChildren(el('p', 'msg', "Ce widget n'a pas pu se charger.")); }
     $('board').append(box);
     mounted.set(w.id, entry);
@@ -4686,9 +4687,18 @@ if (!sb) {
     while (saving || ecritureZvi) await (saving ?? ecritureZvi);
     if (pending.has(widget)) return 'les modifications précédentes attendent encore leur enregistrement';
     signal.throwIfAborted();
+    const verrouillerNotes = verrou => {
+      if (widget !== 'notes') return;
+      notesZvi = verrou;
+      const champ = mounted.get('notes')?.box.querySelector('textarea.notes');
+      if (champ) champ.readOnly = verrou;
+    };
+    // L’autosauvegarde de Notes envoie tout le texte. Attendre la version confirmée avant d’autoriser la saisie.
+    verrouillerNotes(true);
     let echec = 'l’enregistrement n’a pas pu être confirmé';
     ecritureZvi = (async () => {
-      const ligne = () => sb.from('widget_state').select('data,updated_at').eq('user_id', userId).eq('widget', widget).maybeSingle();
+      const delai = () => AbortSignal.timeout(15_000);
+      const ligne = () => sb.from('widget_state').select('data,updated_at').eq('user_id', userId).eq('widget', widget).abortSignal(delai()).maybeSingle();
       const avant = await ligne();
       if (avant.error) return false;
       signal.throwIfAborted();
@@ -4698,18 +4708,27 @@ if (!sb) {
         try { base = { text: localStorage.getItem(`renzvi:notes:${userId}`) ?? '' }; } catch {}
       }
       const changement = modifier(base);
-      if (changement.erreur) { echec = changement.erreur; return false; }
+      if (changement.erreur) {
+        if (notesZvi && avant.data) publierWidget(widget, base, 'zvi');
+        echec = changement.erreur;
+        return false;
+      }
       let confirme = changement.data;
       if (confirme !== base) {
         const updated_at = new Date(Math.max(Date.now(), (Date.parse(avant.data?.updated_at ?? '') || 0) + 1)).toISOString();
-        const ecriture = await (avant.data
+        const operation = avant.data
           ? sb.from('widget_state').update({ data: changement.data, updated_at }).eq('user_id', userId).eq('widget', widget).eq('updated_at', avant.data.updated_at).select('widget')
-          : sb.from('widget_state').insert({ user_id: userId, widget, data: changement.data, updated_at }).select('widget'));
+          : sb.from('widget_state').insert({ user_id: userId, widget, data: changement.data, updated_at }).select('widget');
+        const ecriture = await operation.abortSignal(delai());
         if (ecriture.error || !ecriture.data?.length) {
           // Une réponse perdue peut suivre une vraie écriture. Relire avant de déclarer l’échec.
           const actuel = await ligne();
           const verifie = !actuel.error && actuel.data && modifier(actuel.data.data);
-          if (!verifie || verifie.erreur || verifie.data !== actuel.data.data) return false;
+          if (!verifie || verifie.erreur || verifie.data !== actuel.data.data) {
+            const derniere = actuel.data ?? avant.data;
+            if (notesZvi && derniere) publierWidget(widget, derniere.data, 'zvi');
+            return false;
+          }
           confirme = actuel.data.data;
         }
       }
@@ -4725,6 +4744,7 @@ if (!sb) {
       if (!signal.aborted) console.error(erreur);
       return false;
     }).finally(() => {
+      verrouillerNotes(false);
       ecritureZvi = null;
       if (pending.size) {
         clearTimeout(saveTimer);
@@ -4856,9 +4876,10 @@ if (!sb) {
     const resultat = r.resultat;
     if (typeof resultat?.texte !== 'string') throw erreur('La réponse de Zvi est illisible.');
     const actions = image ? [] : preparerActionsZvi(resultat, demande, historique);
-    if (!actions.length) return resultat.texte;
     const question = typeof resultat.question === 'string' ? resultat.question.trim() : '';
-    return executerActionsZvi(actions, /^[^.!?\r\n]{1,499}\?$/.test(question) ? question : '')(signal);
+    const precision = /^[^.!?\r\n]{1,499}\?$/.test(question) ? question : '';
+    if (!actions.length) return [resultat.texte, precision].filter(Boolean).join('\n\n');
+    return { executer: executerActionsZvi(actions, precision) };
   }
   function configurerZvi() {
     window.renzviZvi = planActuel === 'worker' ? repondreZvi : undefined;
@@ -5720,17 +5741,32 @@ if (!sb) {
     } catch { $('ref-link').select(); }
   };
 
-  function enter(user) {
+  let entree = null, salutTimer;
+  function saluer(prenom) {
+    clearTimeout(salutTimer);
+    const maintenant = new Date(), heure = maintenant.getHours();
+    const salut = heure < 5 || heure >= 18 ? 'Bonsoir' : heure >= 12 ? 'Bon après-midi' : 'Bonjour';
+    $('hello').textContent = prenom ? `${salut} ${prenom}.` : `${salut}.`;
+    maintenant.setHours(heure + 1, 0, 0, 0);
+    salutTimer = setTimeout(() => saluer(prenom), Math.max(1000, maintenant.getTime() - Date.now()));
+  }
+
+  async function enter(user) {
     userId = user.id;
     videoXL = user.app_metadata?.fonds_video_xl === true;
-    // Le verrou de l'appareil passe avant tout affichage du contenu.
+    // Vérifie le verrou du compte avant d'afficher le contenu, même sur un nouvel appareil.
     if (!lock) {
       lock = window.renzviLock({
         userId,
+        sync: async (action, params) => {
+          const { data, error } = await sb.rpc('verrou_compte', { p_action: action, ...params }).abortSignal(AbortSignal.timeout(12_000));
+          if (error || typeof data?.ok !== 'boolean') throw new Error('Impossible de joindre le verrou du compte. Réessaie.');
+          return data;
+        },
         signOut: async before => {
-          if (!await flush()) return false;
-          before();
-          await sb.auth.signOut();
+          if (!await flush() || !await before()) return false;
+          const { error } = await sb.auth.signOut({ scope: 'local' });
+          if (error) return false;
           toLogin();
           return true;
         },
@@ -5746,7 +5782,12 @@ if (!sb) {
       $('acct-lock').append(lock.settingsSection({ onState: on => { $('lock-state').textContent = on ? 'Activé' : 'Désactivé'; } }));
     }
     const first = firstName(user);
-    $('hello').textContent = first ? `Bonjour ${first}.` : 'Bonjour.';
+    try { await lock.refresh(); }
+    catch { return block('Impossible de vérifier le verrou du compte. Recharge la page.'); }
+    $('blocked').hidden = true;
+    try { sessionStorage.setItem('renzvi:espace', '1'); } catch {}
+    $('hello').dataset.prenom = first;
+    saluer(first);
     $('who').textContent = user.email ?? '';
     // Carte du compte : le vrai nom s'il existe, sinon « Mon compte » (rien d'inventé) ; photo du compte Google, sinon initiales.
     const meta = user.user_metadata ?? {}, full = (meta.full_name || meta.name || '').trim();
@@ -5765,16 +5806,23 @@ if (!sb) {
     if (!loaded) { loadBoard(user); claimReferral(); }
   }
 
-  const toLogin = () => location.replace('login.html');
+  const toLogin = () => {
+    try { sessionStorage.removeItem('renzvi:espace'); } catch {}
+    location.replace('login.html');
+  };
 
   async function check() {
     const { data, error } = await sb.auth.getSession();
     if (error && !data.session) return block('Impossible de vérifier ta connexion. Recharge la page.');
-    if (data.session) enter(data.session.user); else toLogin();
+    if (!data.session) return toLogin();
+    if (!entree) entree = enter(data.session.user).finally(() => { entree = null; });
+    await entree;
   }
   check();
   // Après une déconnexion, le bouton Retour ne doit pas réafficher l'écran gardé en mémoire.
+  addEventListener('pagehide', e => { if (e.persisted) $('app').hidden = true; });
   addEventListener('pageshow', e => { if (e.persisted) check(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && userId) saluer($('hello').dataset.prenom ?? ''); });
   sb.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') toLogin(); });
 
   $('logout').onclick = async () => {

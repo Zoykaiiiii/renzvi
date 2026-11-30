@@ -324,8 +324,16 @@ const { custom, dispose, openMe, acctSection, goMode, modeNow, options, showMenu
     await typeCode('482915');
     await typeCode('482915');
     await page.waitForFunction(() => !document.querySelector('dialog.lock-setup[open]'));
-    const stored = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('renzvi:verrou')).map(([, v]) => v).join(''));
-    assert.ok(stored.includes('"hash"') && !stored.includes('482915'), 'empreinte seulement, jamais le code');
+    const stored = await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('renzvi:verrou')));
+    assert.equal(stored, false, 'le code du compte reste côté serveur');
+    const autreAppareil = await browser.newContext({ reducedMotion: 'reduce' });
+    const autrePage = await autreAppareil.newPage();
+    await autrePage.goto(page.url());
+    await autrePage.locator('.lock-screen:not([hidden])').waitFor();
+    assert.equal(await autrePage.locator('#app').evaluate(app => app.inert), true);
+    await autrePage.keyboard.type('482915');
+    await autrePage.locator('.lock-screen').waitFor({ state: 'hidden' });
+    await autreAppareil.close();
     if (!await page.locator('#menu').evaluate(n => n.matches(':popover-open'))) await openMe(page);
     await acctSection(page, 'Verrouillage');
     await page.locator('.lock-set').screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/verrou-reglages.png` : '/dev/null' }).catch(() => {});
@@ -367,12 +375,31 @@ const { custom, dispose, openMe, acctSection, goMode, modeNow, options, showMenu
     }
     await page.waitForFunction(() => /Trop d’essais\. Réessaie dans \d+ s/.test(document.getElementById('lock-msg').textContent));
     assert.equal(await page.locator('.lock-screen .code-slots__input').isDisabled(), true, 'saisie bloquée pendant l\'attente');
-    // Code oublié : déconnexion, le verrou de l'appareil est retiré, aucun contenu touché.
+    // Code oublié : déconnexion avant la réauthentification.
     await page.getByRole('button', { name: 'Code oublié ?' }).click();
     await page.getByRole('button', { name: 'Me déconnecter' }).click();
     await page.waitForURL(/login/);
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('renzvi:verrou'))), false);
     await context.close();
+  }
+
+  // Le code local d’avant la migration reste utilisable une fois puis appartient au compte.
+  {
+    const contexte = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await contexte.newPage();
+    const { randomBytes, pbkdf2Sync } = require('node:crypto');
+    const salt = randomBytes(16), hash = pbkdf2Sync('482915', salt, 210000, 32, 'sha256');
+    const cle = 'renzvi:verrou:demo-plein-verrouancien';
+    await page.addInitScript(({ cle, ancien }) => localStorage.setItem(cle, JSON.stringify(ancien)), {
+      cle, ancien: { v: 1, salt: salt.toString('base64'), hash: hash.toString('base64'), auto: 15 },
+    });
+    await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=verrouancien`);
+    await page.locator('.lock-screen:not([hidden])').waitFor();
+    await page.keyboard.type('482915');
+    await page.locator('.lock-screen').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(cle => localStorage.getItem(cle), cle), null);
+    assert.equal(srv.bac('plein', 'verrouancien').verrou.auto, 15);
+    await contexte.close();
   }
 
   // 7. Téléphone : menu en tiroir, pas de poignée de taille, roue utilisable, pas de débordement.

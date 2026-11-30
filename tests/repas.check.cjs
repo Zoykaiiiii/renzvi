@@ -38,7 +38,7 @@ async function openBoard(browser, base, { options = {}, rows = {}, query = '?lab
     for (const row of req.postDataJSON()) db.rows[row.widget] = row.data;
     return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' } });
   });
-  await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, []));
+  await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, route.request().url().endsWith('/verrou_compte') ? { ok: true, revision: null } : []));
   await context.route(`${SUPABASE}/rest/v1/study_*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, []));
   await context.route(`${SUPABASE}/storage/v1/object/**`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 404, { message: 'absent' }));
   await context.route('**/nutrition/recettes.json', route => db.catalogueKo ? route.fulfill({ status: 500, body: '' }) : route.continue());

@@ -75,7 +75,10 @@ async function openBoard(browser, base, db, { labo = true, grid = true, ...setti
     for (const row of req.postDataJSON()) db.rows[row.widget] = row.data;
     return route.fulfill({ status: 201, headers: CORS });
   });
-  await table('rpc/', (route, req) => req.url().endsWith('/study_answer') ? json(route, 200, studyAnswer(db, req.postDataJSON())) : json(route, 200, []));
+  await table('rpc/', (route, req) => {
+    if (req.url().endsWith('/verrou_compte')) return json(route, 200, { ok: true, revision: null });
+    return req.url().endsWith('/study_answer') ? json(route, 200, studyAnswer(db, req.postDataJSON())) : json(route, 200, []);
+  });
   await table('study_courses', (route, req) => {
     if (req.method() === 'GET') return json(route, 200, db.courses);
     if (req.method() === 'DELETE') { const id = eq(req, 'id'); db.courses = db.courses.filter(c => c.id !== id); db.links = db.links.filter(l => l.course_id !== id); return route.fulfill({ status: 204, headers: CORS }); }

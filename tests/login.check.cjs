@@ -51,6 +51,7 @@ async function mockDb(context, rows = { ecran: ALL_WIDGETS }) {
   await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return preflight(route);
+    if (req.url().endsWith('/verrou_compte')) return json(route, 200, { ok: true, revision: null });
     if (req.url().endsWith('get_my_referral')) return db.failRpc ? json(route, 500, { message: 'panne' }) : json(route, 200, [{ referral_code: 'ABCD1234', referral_count: 1 }]);
     if (req.url().endsWith('renzvi_plan')) return json(route, 200, 'gratuit');
     if (db.failClaim) return json(route, 500, { message: 'panne' });
@@ -181,16 +182,30 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.deepEqual(errors, []);
   }
 
+  // La connexion remplace la vitrine dans l’historique sans bloquer le bouton Retour.
+  {
+    const { context, page } = await openDashboard(browser, base, {}, {});
+    await page.goto(`${base}/legal.html`);
+    await page.goto(`${base}/index.html`);
+    await page.getByRole('link', { name: 'Connexion', exact: true }).first().click();
+    await page.waitForURL('**/dashboard.html');
+    await page.locator('#hello').waitFor();
+    await page.goBack();
+    await page.waitForURL('**/legal.html');
+    await context.close();
+  }
+
   // Dashboard : prénom Google, aucun débordement du grand écran au petit téléphone, Échap ferme le menu.
   const LONG = 'x'.repeat(140);
-  for (const width of [1440, 768, 390, 320]) {
+  for (const [width, heure, salut] of [[1440, 9, 'Bonjour'], [768, 14, 'Bon après-midi'], [390, 20, 'Bonsoir'], [320, 3, 'Bonsoir']]) {
     const { context, page, errors } = await openDashboard(browser, base, { viewport: { width, height: 800 } }, {
       taches: { items: [{ id: 'a', text: LONG, done: false }, { id: 'b', text: 'Relire le contrat', done: true }] },
       habitudes: { items: [{ id: 'h', name: 'y'.repeat(60), days: [] }] },
     });
+    await page.clock.setFixedTime(new Date(2026, 10, 30, heure));
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('.notes');
-    assert.equal(await page.textContent('#hello'), 'Bonjour Léa.');
+    assert.equal(await page.textContent('#hello'), `${salut} Léa.`);
     assert.equal(await page.textContent('#me-letter'), 'L');
     assert.match(await page.textContent('.time'), /^\d\d:\d\d$/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `débordement à ${width}`);
@@ -417,7 +432,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('.widget');
     await custom(page);
-    const input = page.locator('#wall-slot input[type=file]');
+    const input = page.getByLabel('Ta photo de fond', { exact: true });
     const note = page.locator('#wall-slot .pick-note');
     await input.setInputFiles({ name: 'faux.png', mimeType: 'image/png', buffer: Buffer.from('pas une image') });
     await page.waitForFunction(() => /n'a pas pu être lue/.test(document.querySelector('#wall-slot .pick-note').textContent));

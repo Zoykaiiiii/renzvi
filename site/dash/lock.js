@@ -1,21 +1,14 @@
-// Écran de confidentialité : un code à 6 chiffres (saisi avec CodeSlots, code-slots.js) qui cache le dashboard sur CET appareil.
-// Ce que c'est : un cache contre un regard ou un geste par-dessus l'épaule. Ce que ce n'est pas : une protection du compte.
-// Les données restent accessibles à qui contrôle le navigateur (outils de développement, autre onglet) : elles ne sont ni
-// chiffrées ni bloquées côté serveur. La connexion Supabase et la sécurité par ligne restent la vraie protection.
-// Stockage (localStorage, par compte) : jamais le code, seulement un sel et une empreinte PBKDF2-SHA-256 (210 000 tours),
-// plus le compteur d'essais. Un code à 6 chiffres reste devinable par qui copie cette empreinte : d'où le mot « cache ».
-// Récupération : « Code oublié » déconnecte ; la reconnexion (Google ou code email) retire le verrou de l'appareil. Aucun widget
-// ni contenu n'est touché.
+// Verrou de confidentialité de l’écran. L’authentification et la sécurité par ligne protègent le compte.
 (() => {
   const LEN = 6, ITER = 210000, FREE_TRIES = 5, BASE_WAIT = 30000, MAX_WAIT = 15 * 60000;
   const AUTO = [[0, 'Jamais'], [5, 'Après 5 min sans activité'], [15, 'Après 15 min sans activité'], [30, 'Après 30 min sans activité']];
-  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const node = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' });
   const btn = (cls, text, onclick) => Object.assign(node('button', cls, text), { type: 'button', onclick });
   async function derive(code, salt) {
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
-    return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, key, 256));
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, key, 256);
+    return btoa(String.fromCharCode(...new Uint8Array(bits)));
   }
   // Un code trop évident ne cache rien : mêmes chiffres, suite, ou les classiques.
   function weak(code) {
@@ -27,18 +20,41 @@
   }
 
   window.renzviLock = function (ctx) {
-    // ctx : userId, signOut(avantDeQuitter) → false si l'enregistrement a échoué, closeAll(), say(texte)
     const KEY = `renzvi:verrou:${ctx.userId}`;
-    const read = () => { try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); return r?.v === 1 && r.salt && r.hash ? r : null; } catch { return null; } };
-    const write = r => { try { if (r) localStorage.setItem(KEY, JSON.stringify(r)); else localStorage.removeItem(KEY); return true; } catch { return false; } };
-    let rec = read(), locked = false, back = null, lastActive = Date.now(), hiddenAt = 0, waitTimer = 0, onChangeUi = () => {};
-
-    async function verify(code) {
-      rec = read();
-      if (!rec) return true;
-      return (await derive(code, unb64(rec.salt))) === rec.hash;
+    let ancien = null;
+    try {
+      const r = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (r?.v === 1 && r.salt && r.hash) ancien = r;
+    } catch {}
+    function retirerAncien() {
+      ancien = null;
+      try { localStorage.removeItem(KEY); } catch {}
     }
-    const waitLeft = () => Math.max(0, (read()?.until ?? 0) - Date.now());
+    let rec = ancien, locked = false, back = null, lastActive = Date.now(), hiddenAt = 0, waitTimer = 0, onChangeUi = () => {};
+    let file = Promise.resolve();
+    function envoyer(action, params = {}) {
+      const prochain = file.then(async () => {
+        const avant = rec;
+        const resultat = await ctx.sync(action, params);
+        if (resultat.revision && ancien) retirerAncien();
+        rec = resultat.revision ? resultat : ancien;
+        if (avant?.revision !== rec?.revision || avant?.auto !== rec?.auto || !!avant !== !!rec) onChangeUi();
+        return resultat;
+      });
+      file = prochain.catch(() => {});
+      return prochain;
+    }
+    const waitLeft = () => Math.max(0, (rec?.until ?? 0) - Date.now());
+
+    async function refresh() {
+      const revision = rec?.revision;
+      await envoyer('etat');
+      if (rec && (rec.revision !== revision || !initialise)) lock();
+      if (!rec && locked) unlock();
+      if (locked && !checking) showWait();
+      initialise = true;
+    }
+    let initialise = false;
 
     // ---------- L'écran verrouillé ----------
     const veil = node('div', 'lock-screen');
@@ -65,14 +81,21 @@
 
     function askForgot() {
       forgotBox.replaceChildren(
-        node('p', '', 'Tu vas être déconnecté. Reconnecte-toi avec Google ou ton code email : le verrou de cet appareil sera retiré. Tes widgets et leur contenu restent sur ton compte.'),
+        node('p', '', 'Reconnecte-toi avec Google ou un code reçu par email pour réinitialiser le verrou du compte.'),
         (() => {
           const a = node('div', 'actions');
           const out = btn('primary', 'Me déconnecter', async () => {
             out.disabled = true;
-            // D'abord enregistrer : une modification en attente ne doit pas se perdre. Le verrou n'est retiré qu'ensuite.
-            const ok = await ctx.signOut(() => { write(null); rec = null; });
-            if (!ok) { out.disabled = false; msg.textContent = 'Tes derniers changements ne sont pas encore enregistrés. Vérifie ta connexion et réessaie.'; }
+            try {
+              const ok = await ctx.signOut(async () => {
+                if (rec?.revision && !(await envoyer('recuperer')).ok) return false;
+                retirerAncien();
+                return true;
+              });
+              if (ok) return;
+            } catch {}
+            out.disabled = false;
+            msg.textContent = 'La réinitialisation n’a pas pu démarrer. Réessaie.';
           });
           a.append(btn('ghost', 'Annuler', () => { forgotBox.hidden = true; forgot.hidden = false; slots.focus(); }), out);
           return a;
@@ -97,27 +120,47 @@
       // La vérification prend un instant (PBKDF2) : pas de deuxième essai pendant ce temps.
       checking = true;
       slots.disable(true);
-      const ok = await verify(code);
-      checking = false;
+      let ok;
+      try {
+        if (ancien && rec === ancien) {
+          ok = await derive(code, unb64(ancien.salt)) === ancien.hash;
+          if (ok) ok = (await envoyer('definir', { p_nouveau: code, p_auto: ancien.auto })).ok;
+          else {
+            const fails = (ancien.fails ?? 0) + 1;
+            ancien.fails = fails;
+            ancien.until = fails >= FREE_TRIES ? Date.now() + Math.min(MAX_WAIT, BASE_WAIT * 2 ** (fails - FREE_TRIES)) : 0;
+            try { localStorage.setItem(KEY, JSON.stringify(ancien)); } catch {}
+          }
+        } else {
+          ok = (await envoyer('verifier', { p_code: code })).ok;
+          if (!rec) ok = true;
+        }
+      } catch {
+        msg.textContent = 'Impossible de vérifier le code. Réessaie.';
+        slots.clear();
+        slots.disable(false);
+        slots.focus();
+        return;
+      } finally {
+        checking = false;
+      }
       slots.disable(false);
       if (ok) {
-        const r = read();
-        if (r) write({ ...r, fails: 0, until: 0 });
+        const revision = rec?.revision;
         slots.setStatus('success');
         msg.textContent = '';
-        setTimeout(unlock, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420);
+        setTimeout(() => {
+          if (locked && rec?.revision === revision) unlock();
+          else slots.clear();
+        }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420);
         return;
       }
-      const r = read();
-      const fails = (r?.fails ?? 0) + 1;
-      const until = fails >= FREE_TRIES ? Date.now() + Math.min(MAX_WAIT, BASE_WAIT * 2 ** (fails - FREE_TRIES)) : 0;
-      if (r) write({ ...r, fails, until });
+      const fails = rec?.fails ?? 0;
       slots.setStatus('error');
-      msg.textContent = fails >= FREE_TRIES ? '' : `Code incorrect. ${FREE_TRIES - fails > 1 ? `Encore ${FREE_TRIES - fails} essais` : 'Encore 1 essai'} avant une attente.`;
+      msg.textContent = fails === 0 ? 'Entre le code actuel de ton compte.' : fails >= FREE_TRIES ? '' : `Code incorrect. ${FREE_TRIES - fails > 1 ? `Encore ${FREE_TRIES - fails} essais` : 'Encore 1 essai'} avant une attente.`;
       setTimeout(() => { slots.setStatus('idle'); showWait(); if (waitLeft() === 0) slots.focus(); }, 420);
     }
     function lock() {
-      rec = read();
       if (!rec || locked) return;
       locked = true;
       back = document.activeElement;
@@ -135,6 +178,7 @@
       ctx.say('Écran verrouillé');
     }
     function unlock() {
+      clearTimeout(waitTimer);
       locked = false;
       veil.hidden = true;
       document.body.classList.remove('locked');
@@ -147,11 +191,12 @@
 
     // ---------- Verrouillage automatique ----------
     for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { if (!locked) lastActive = Date.now(); }, { passive: true, capture: true });
-    const autoMs = () => (read()?.auto ?? 0) * 60000;
+    const autoMs = () => (rec?.auto ?? 0) * 60000;
     setInterval(() => { if (!locked && autoMs() && Date.now() - lastActive >= autoMs()) lock(); }, 15000);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) hiddenAt = Date.now();
-      else if (!locked && autoMs() && hiddenAt && Date.now() - hiddenAt >= autoMs()) lock();
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (!locked && autoMs() && hiddenAt && Date.now() - hiddenAt >= autoMs()) lock();
+      refresh().catch(() => {});
     });
 
     // ---------- Réglages ----------
@@ -161,9 +206,9 @@
     // steps : 'verify' (code actuel), 'new', 'confirm'. then : 'set' | 'off'
     function flow(then) {
       const back2 = document.activeElement;
-      const steps = [...(read() ? ['verify'] : []), ...(then === 'set' ? ['new', 'confirm'] : [])];
-      let i = 0, first = '';
-      const title = node('h2', '', then === 'off' ? 'Désactiver le verrou' : read() ? 'Changer le code' : 'Choisir un code');
+      const steps = [...(rec ? ['verify'] : []), ...(then === 'set' ? ['new', 'confirm'] : [])];
+      let i = 0, first = '', actuel = null;
+      const title = node('h2', '', then === 'off' ? 'Désactiver le verrou' : rec ? 'Changer le code' : 'Choisir un code');
       title.id = 'lock-setup-title';
       const lead = node('p', 'desc');
       const err = node('p', 'lock-msg');
@@ -176,34 +221,38 @@
       let cs = null;
       async function done(code) {
         const step = steps[i];
-        if (step === 'verify') {
-          if (waitLeft() > 0) { err.textContent = 'Trop d’essais. Attends un peu avant de réessayer.'; cs.setStatus('error'); return; }
-          if (!(await verify(code))) {
-            const r = read(), fails = (r?.fails ?? 0) + 1;
-            if (r) write({ ...r, fails, until: fails >= FREE_TRIES ? Date.now() + Math.min(MAX_WAIT, BASE_WAIT * 2 ** (fails - FREE_TRIES)) : 0 });
-            err.textContent = 'Code incorrect.';
-            cs.setStatus('error');
-            setTimeout(() => cs.setStatus('idle'), 420);
+        cs.disable(true);
+        try {
+          if (step === 'verify') {
+            if (waitLeft() > 0) throw new Error('Trop d’essais. Attends un peu avant de réessayer.');
+            const r = await envoyer(then === 'off' ? 'desactiver' : 'verifier', { p_code: code });
+            if (!r.ok) throw new Error('Code incorrect.');
+            if (then === 'off') { dlg.close(); ctx.say('Verrou désactivé sur le compte'); return; }
+            actuel = code;
+          } else if (step === 'new') {
+            if (weak(code)) throw new Error('Ce code est trop facile à deviner. Évite les suites et les chiffres répétés.');
+            first = code;
+          } else {
+            if (code !== first) {
+              i = steps.indexOf('new');
+              first = '';
+              show();
+              err.textContent = 'Les deux codes ne sont pas identiques. Recommence.';
+              return;
+            }
+            const r = await envoyer('definir', { p_code: actuel, p_nouveau: code });
+            if (!r.ok) throw new Error('Le code a changé sur un autre appareil. Ferme cette fenêtre et réessaie.');
+            cs.setStatus('success');
+            setTimeout(() => { dlg.close(); ctx.say('Verrou activé sur le compte'); }, 420);
             return;
           }
-          const r = read();
-          if (r) write({ ...r, fails: 0, until: 0 });
-          if (then === 'off') { write(null); rec = null; dlg.close(); onChangeUi(); ctx.say('Verrou désactivé sur cet appareil'); return; }
-        } else if (step === 'new') {
-          if (weak(code)) { err.textContent = 'Ce code est trop facile à deviner. Évite les suites et les chiffres répétés.'; cs.setStatus('error'); setTimeout(() => cs.setStatus('idle'), 420); return; }
-          first = code;
-        } else if (step === 'confirm') {
-          if (code !== first) { i = steps.indexOf('new'); first = ''; show(); err.textContent = 'Les deux codes ne sont pas identiques. Recommence.'; return; }
-          const salt = crypto.getRandomValues(new Uint8Array(16));
-          const hash = await derive(code, salt);
-          if (!write({ v: 1, salt: b64(salt), hash, iter: ITER, auto: read()?.auto ?? 0, fails: 0, until: 0 })) { err.textContent = 'Ce navigateur refuse d’enregistrer le verrou (navigation privée ?).'; return; }
-          rec = read();
-          cs.setStatus('success');
-          setTimeout(() => { dlg.close(); onChangeUi(); ctx.say('Verrou activé sur cet appareil'); }, 420);
-          return;
+          i++;
+          show();
+        } catch (erreur) {
+          err.textContent = erreur.message;
+          cs.setStatus('error');
+          setTimeout(() => { if (dlg.open) { cs.setStatus('idle'); cs.disable(false); cs.focus(); } }, 420);
         }
-        i++;
-        show();
       }
       function show() {
         cs?.destroy();
@@ -233,20 +282,28 @@
       const auto = node('select');
       auto.id = 'lock-auto';
       for (const [v, t] of AUTO) auto.append(Object.assign(node('option', '', t), { value: String(v) }));
-      auto.onchange = () => { const r = read(); if (r) { write({ ...r, auto: Number(auto.value) }); lastActive = Date.now(); } };
+      auto.onchange = async () => {
+        try {
+          if (!(await envoyer('auto', { p_auto: Number(auto.value) })).ok) throw new Error();
+          lastActive = Date.now();
+        } catch {
+          draw();
+          state.textContent = 'Le délai n’a pas pu être enregistré. Réessaie.';
+        }
+      };
       autoRow.append(autoLabel, auto);
       // L'essentiel en une phrase ; les limites et le code oublié restent à un clic.
-      const help = node('p', 'desc lock-help', 'Cache l’écran sur cet appareil seulement. Ce n’est pas une protection du compte.');
+      const help = node('p', 'desc lock-help', 'Le même code verrouille l’écran sur tous les appareils connectés à ton compte.');
       const more = node('details', 'lock-more');
-      more.append(node('summary', '', 'Limites et code oublié'), node('p', 'desc', 'Tes données ne sont pas chiffrées, et quelqu’un qui contrôle ce navigateur peut contourner le verrou. Le minuteur et les sons continuent derrière. Code oublié : il suffit de te reconnecter.'));
+      more.append(node('summary', '', 'Limites et code oublié'), node('p', 'desc', 'Ce verrou masque l’écran. La connexion Renzvi protège ton compte. Pour réinitialiser un code oublié, reconnecte-toi dans les 15 minutes suivant la demande.'));
       function draw() {
-        const on = !!read();
-        state.textContent = on ? 'Activé sur cet appareil.' : 'Désactivé.';
+        const on = !!rec;
+        state.textContent = on ? 'Activé sur ton compte.' : 'Désactivé.';
         tools.replaceChildren(...(on
           ? [btn('primary', 'Verrouiller maintenant', () => lock()), btn('ghost', 'Changer le code', () => flow('set')), btn('ghost', 'Désactiver', () => flow('off'))]
           : [btn('primary', 'Choisir un code', () => flow('set'))]));
         autoRow.hidden = !on;
-        auto.value = String(read()?.auto ?? 0);
+        auto.value = String(rec?.auto ?? 0);
         onState?.(on);
       }
       onChangeUi = draw;
@@ -255,7 +312,6 @@
       return sec;
     }
 
-    if (rec) lock();
-    return { lock, isLocked: () => locked, enabled: () => !!read(), settingsSection };
+    return { lock, refresh, isLocked: () => locked, enabled: () => !!rec, settingsSection };
   };
 })();

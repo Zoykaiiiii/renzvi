@@ -135,6 +135,22 @@ function start(port = 0) {
           if (req.method === 'DELETE') { b.depenses = b.depenses.filter(r => !garde(r)); return json(res, 204, []); }
         }
         if (table === 'rpc/get_my_referral') return json(res, 200, [{ referral_code: 'K7M2PQ9D', referral_count: 0 }]);
+        if (table === 'rpc/verrou_compte') {
+          const { p_action, p_code, p_nouveau, p_auto } = JSON.parse(await body(req));
+          let verrou = b.verrou;
+          let ok = ['etat', 'recuperer'].includes(p_action);
+          if (p_action === 'auto' && verrou) { verrou.auto = p_auto; ok = true; }
+          if (['verifier', 'definir', 'desactiver'].includes(p_action)) {
+            ok = verrou ? verrou.until <= Date.now() && p_code === verrou.code : p_action === 'definir';
+            if (verrou && verrou.until <= Date.now()) {
+              verrou.fails = ok ? 0 : verrou.fails + 1;
+              verrou.until = verrou.fails >= 5 ? Date.now() + 30000 : 0;
+            }
+            if (ok && p_action === 'definir') b.verrou = verrou = { code: p_nouveau, revision: require('node:crypto').randomUUID(), auto: verrou?.auto ?? p_auto ?? 0, fails: 0, until: 0 };
+            if (ok && p_action === 'desactiver') b.verrou = verrou = null;
+          }
+          return json(res, 200, { ok, revision: verrou?.revision ?? null, auto: verrou?.auto, fails: verrou?.fails ?? 0, until: verrou?.until ?? 0 });
+        }
         // Plans et abonnement (supabase/migrations/20261115000000_abonnements.sql). Un test règle b.abonnement ;
         // la règle « en vigueur » est simplifiée ici : la vraie est testée par tests/rls.check.sql.
         if (table.startsWith('plans')) return json(res, 200, [{ id: 'gratuit', nom: 'Gratuit', prix_mensuel_ttc_centimes: 0 }, { id: 'pro', nom: 'Pro', prix_mensuel_ttc_centimes: 999 }, { id: 'worker', nom: 'Worker', prix_mensuel_ttc_centimes: 1799 }]);

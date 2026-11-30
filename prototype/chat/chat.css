@@ -34,10 +34,44 @@
   0%, 96%, 100% { transform: scaleY(1); }
   98% { transform: scaleY(.29); }
 }
-.chat-ia-panel { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 45; width: min(400px, 100vw - 32px); height: min(600px, 100dvh - 112px); transform-origin: bottom right; transition: opacity .18s cubic-bezier(.2,.8,.2,1), transform .18s cubic-bezier(.2,.8,.2,1); }
+.chat-ia-panel {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  z-index: 45;
+  width: min(350px, 100vw - 32px);
+  height: min(460px, 100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  transform-origin: bottom right;
+  transition: opacity .18s cubic-bezier(.2,.8,.2,1), transform .18s cubic-bezier(.2,.8,.2,1);
+}
 .chat-ia-panel[hidden] { display: none; }
 @starting-style { .chat-ia-panel { opacity: 0; transform: translateY(8px) scale(.98); } }
-.chat-ia-compose textarea { max-height: 160px; }
+.chat-ia-head { flex: none; gap: 8px; padding: 6px 10px 6px 12px; }
+.chat-ia-head .chat-ia-icon { width: 44px; height: 44px; }
+#renzvi-chat-perso { min-height: 0; max-height: 42%; overflow-y: auto; }
+.chat-ia-empty { align-content: safe center; gap: 4px; padding-block: 8px; }
+.chat-ia-compose { flex: none; padding: 4px 10px 10px; }
+.chat-ia-compose .chat-ia-input {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas: "attach message send";
+  align-items: end;
+  padding: 4px;
+}
+.chat-ia-compose .chat-ia-input:has(.chat-ia-images) { grid-template-areas: "images images images" "attach message send"; }
+.chat-ia-compose .chat-ia-images { grid-area: images; padding-inline: 4px; }
+.chat-ia-compose .chat-ia-images > div > div { width: 44px; height: 44px; }
+.chat-ia-compose .chat-ia-input-actions { display: contents; }
+.chat-ia-compose .chat-ia-input-actions button { width: 44px; height: 44px; }
+.chat-ia-compose .chat-ia-input-actions button:first-child { grid-area: attach; }
+.chat-ia-compose .chat-ia-input-actions button:last-child { grid-area: send; padding: 4px; background-clip: content-box; }
+.chat-ia-compose textarea {
+  grid-area: message;
+  max-height: clamp(44px, var(--chat-h, 100dvh) * .19, 96px);
+  padding: 10px 4px;
+  font-size: 16px; /* Empêche le zoom au focus sur iPhone. */
+  line-height: 24px;
+}
 .chat-ia-reply { max-width: 100%; }
 .chat-ia-thought { display: flex; align-items: center; height: 30px; color: var(--chat-muted); }
 .chat-ia-reply [data-expression=waiting] > div > span { translate: 40% -30%; }
@@ -94,12 +128,20 @@
 /* De la place sous le dernier widget pour que le personnage ne le cache pas en fin de défilement. */
 body:has(#renzvi-chat) #app { padding-bottom: 76px; }
 
-/* Téléphone : une feuille sur presque toute la hauteur visible, qui suit le clavier ; le fond ne défile plus. */
+/* Le panneau suit la fenêtre visible, que le clavier redimensionne ou décale. */
 @media (max-width: 727px) {
-  .chat-ia-panel { top: calc(var(--chat-top, 0px) + 8px + env(safe-area-inset-top)); right: 0; bottom: auto; left: 0; width: auto; height: calc(var(--chat-h, 100dvh) - 8px - env(safe-area-inset-top)); border-radius: 24px 24px 0 0; }
-  .chat-ia-compose { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .chat-ia-panel {
+    --chat-top-gap: max(12px, env(safe-area-inset-top) - var(--chat-top, 0px));
+    --chat-bottom-gap: max(12px, env(safe-area-inset-bottom) + 4px - var(--chat-keyboard, 0px));
+    --chat-height: min(460px, var(--chat-h, 100dvh) - var(--chat-top-gap) - var(--chat-bottom-gap));
+    top: calc(var(--chat-top, 0px) + var(--chat-h, 100dvh) - var(--chat-height) - var(--chat-bottom-gap));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: auto;
+    left: max(12px, env(safe-area-inset-left));
+    width: auto;
+    height: var(--chat-height);
+  }
   .chat-ouvert, .chat-ouvert body { overflow: hidden; }
   .chat-ouvert .chat-ia-launch { display: none; }
-  .chat-ia-compose textarea { font-size: 16px; } /* iOS ne zoome pas la page en tapant */
 }
 @media (prefers-reduced-motion: reduce) { .chat-ia-panel, .chat-ia-launch { transition: none; } }

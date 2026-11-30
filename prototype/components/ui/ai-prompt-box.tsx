@@ -415,7 +415,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
         onDrop={handleDrop}
       >
         {files.length > 0 && (
-          <div className="flex flex-wrap gap-2 p-0 pb-1 transition-all duration-300">
+          <div className="chat-ia-images flex flex-wrap gap-2 p-0 pb-1 transition-all duration-300">
             {files.map((file, index) => (
               <div key={index} className="relative group">
                 {file.type.startsWith("image/") && filePreviews[file.name] && (
@@ -444,7 +444,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
 
         <PromptInputTextarea placeholder={placeholder} className="text-base" readOnly={isLoading} />
 
-        <PromptInputActions className="flex items-center justify-between gap-2 p-0 pt-2">
+        <PromptInputActions className="chat-ia-input-actions flex items-center justify-between gap-2 p-0 pt-2">
           <button
             type="button"
             aria-label="Joindre une image"
@@ -467,10 +467,10 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
 
           <button
             type="button"
-            aria-label={isLoading ? "Arrêter" : "Envoyer"}
+            aria-label={isLoading ? (onCancel ? "Arrêter" : "Traitement en cours") : "Envoyer"}
             className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--chat-send,#fff)] text-[var(--chat-on-send,#1F2023)] transition-opacity duration-200 hover:opacity-85 disabled:opacity-35"
             onClick={handleSubmit}
-            disabled={!hasContent && !isLoading}
+            disabled={isLoading ? !onCancel : !hasContent}
           >
             {isLoading ? <Square className="h-4 w-4 fill-current motion-safe:animate-pulse" /> : <ArrowUp className="h-4 w-4" />}
           </button>

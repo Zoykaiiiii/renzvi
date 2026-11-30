@@ -822,3 +822,15 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 
 - Un sélecteur partagé entre l’accueil, la connexion, le tableau et les pages légales mémorise la langue dans le navigateur. Il utilise l’API Translator du navigateur, avec 39 choix selon les modèles disponibles. Le français reste la langue source. Sur un navigateur sans cette API, le sélecteur indique la traduction de page du navigateur.
 - Les valeurs saisies et le texte des cours dans le lecteur restent en place. Les tests navigateur utilisent un modèle simulé et vérifient aussi les libellés ajoutés dynamiquement au tableau.
+
+## 45. Corrections des actions de Zvi — Codex, 30 novembre 2026
+
+- Pendant une écriture de Zvi, Notes passe temporairement en lecture seule dans l’onglet qui lance l’action. Si un autre onglet a enregistré entre-temps, Zvi affiche la dernière version disponible et propose de réessayer.
+- Fermer le chat pendant une action garde son résultat et ses commandes de reprise ou d’annulation dans le fil. Une question de clarification s’affiche aussi quand aucune action n’est possible.
+- Le chat mesure jusqu’à 350 × 460 px sur ordinateur et suit la fenêtre visible sur mobile. Tant que le fil est vide, Zvi tire une phrase d’accueil différente à chaque ouverture.
+
+## 46. Accueil du dashboard et verrou du compte — Codex, 30 novembre 2026
+
+- Le dashboard salue selon l’heure locale. En entrant depuis la vitrine, la navigation remplace l’entrée de vitrine et laisse le bouton Retour fonctionner vers la page précédente.
+- Le verrou de l’écran et son délai d’inactivité suivent le compte. Le premier déverrouillage avec un ancien code local le transfère vers Supabase si le compte n’a pas encore de code. Pour un code oublié, la réinitialisation exige une nouvelle connexion dans les 15 minutes.
+- La migration `20261130102443_verrou_compte.sql` est appliquée en production. Le verrou protège l’affichage, tandis que l’authentification et les règles Supabase protègent les données.

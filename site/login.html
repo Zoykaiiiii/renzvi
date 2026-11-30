@@ -201,7 +201,12 @@ if (!window.supabase) {
 } else {
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } });
 
-  const toDashboard = () => location.replace('dashboard.html');
+  let versTableau = false;
+  const toDashboard = () => {
+    if (versTableau) return;
+    versTableau = true;
+    location.replace('dashboard.html');
+  };
   sb.auth.getSession().then(({ data }) => { if (data.session) toDashboard(); });
   sb.auth.onAuthStateChange((event, session) => { if (session) toDashboard(); });
 

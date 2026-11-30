@@ -136,7 +136,7 @@ begin
   j := ia_reserver(a, tr, 'cartes', 100, 'cours:'||cb);
   perform ia_terminer(tr, 'reussi', '{"cartes":[]}'::jsonb, 0.5);
   set local role authenticated;
-  select count(*) into n from ia_prix; r := array_append(r, ('A lit la grille de prix: '||(n=4)::int)::text);
+  select count(*) into n from ia_prix; r := array_append(r, ('A lit la grille de prix: '||(n=5)::int)::text);
   select count(*) into n from ia_portefeuilles where solde > 0; r := array_append(r, ('A lit son solde: '||n)::text);
   select count(*) into n from (select id,resultat,created_at from ia_travaux where type='cartes' and cle='cours:'||cb and etat='reussi' order by created_at desc limit 1) x; r := array_append(r, ('A retrouve son travail IA: '||n)::text);
   select count(*) into n from ia_journal; r := array_append(r, ('A lit son journal: '||(n>0)::int)::text);

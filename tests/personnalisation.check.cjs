@@ -61,7 +61,7 @@ async function openBoard(browser, base, options, rows, prepare) {
     for (const row of req.postDataJSON()) db.rows[row.widget] = row.data;
     return route.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' } });
   });
-  await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, []));
+  await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => route.request().method() === 'OPTIONS' ? preflight(route) : json(route, 200, route.request().url().endsWith('/verrou_compte') ? { ok: true, revision: null } : []));
   await context.route(`${SUPABASE}/storage/v1/object/**`, route => {
     if (route.request().method() === 'OPTIONS') return preflight(route);
     return db.photo ? route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: db.photo }) : json(route, 404, { message: 'absent' });

@@ -107,8 +107,9 @@ const { dispose } = require('./menu.cjs');
     await page.waitForFunction(() => document.activeElement?.matches('#renzvi-chat-panel textarea'), null, { timeout: 2000 }).catch(() => assert.fail('le focus va dans la saisie'));
     await page.waitForFunction(() => !document.getElementById('renzvi-chat-panel').getAnimations().length); // fin de l'animation d'ouverture
     const p = await box(panel(page));
-    assert.ok(p.width >= 380 && p.width <= 420, `largeur ${p.width}`);
-    assert.ok(p.y >= 0 && p.y + p.height <= b.y, 'au-dessus du personnage, dans l’écran');
+    assert.equal(p.width, 350);
+    assert.equal(p.height, 460);
+    assert.equal(b.y - (p.y + p.height), 12, 'écart avec le personnage');
     assert.deepEqual(await widgets(), before, 'aucun widget ne bouge');
     assert.match(await panel(page).textContent(), /Pas encore branché/, 'l’état du branchement est dit');
     await shot(page, 'bureau-ouvert');
@@ -165,6 +166,9 @@ const { dispose } = require('./menu.cjs');
     const spotify = 'Corriger la couverture Spotify';
     const cartes = 'Préparer les cartes de révision';
     const chapitre = 'Relire le chapitre';
+    const noteConcurrente = 'Ajout depuis Zvi pendant la sauvegarde';
+    const questionCours = 'Quel cours du Cahier veux-tu ouvrir ?';
+    let suspendreNote;
     let refuserCartes = true;
     let perdreAccuse = true;
     const { page, context } = await open({ width: 1440, height: 900 }, 'workerzvi', {
@@ -182,6 +186,8 @@ const { dispose } = require('./menu.cjs');
             // Ancien format. Le modèle n’a donné que le titre.
             resultat.action = { type: 'note', valeur: titre };
           } else if (corps.texte === 'Donne-moi deux nouvelles idées.') resultat = { texte: suiteIdees };
+          else if (corps.texte === 'Ouvre mon cours.') resultat = { texte: 'Je peux t’aider.', actions: [], question: questionCours };
+          else if (corps.texte === 'Ajoute la note de test.') resultat.actions = [{ type: 'note', valeur: noteConcurrente }];
           else if (corps.texte.includes('Brancher Whop')) {
             resultat.actions = [
               { type: 'note', source: 'derniere_reponse' },
@@ -189,7 +195,7 @@ const { dispose } = require('./menu.cjs');
               { type: 'tache', valeur: spotify },
             ];
           } else {
-            resultat.question = 'Quel cours du Cahier veux-tu ouvrir ?';
+            resultat.question = questionCours;
             resultat.actions = [
               { type: 'note', valeur: 'Révision du soir\n- Préparer les cartes.' },
               { type: 'tache', valeur: cartes },
@@ -202,6 +208,7 @@ const { dispose } = require('./menu.cjs');
           const req = route.request();
           if (req.method() !== 'PATCH') return route.continue();
           const { data } = req.postDataJSON();
+          if (data.text?.endsWith(noteConcurrente) && suspendreNote) await suspendreNote();
           if (refuserCartes && data.items?.some(t => t.text === cartes)) {
             refuserCartes = false;
             return route.fulfill({ status: 500, json: { message: 'Panne simulée' } });
@@ -275,6 +282,47 @@ const { dispose } = require('./menu.cjs');
     assert.equal(await tache(chapitre).count(), 0);
     assert.equal(await tache(spotify).count(), 1);
     assert.deepEqual(dialogues, []);
+
+    await send('Ouvre mon cours.');
+    await derniere().getByText(/Quel cours du Cahier veux-tu ouvrir \?/).waitFor();
+
+    const texteDistant = `${avantPanne}\n\nSaisie depuis le deuxième onglet`;
+    const retenirNote = async declencher => {
+      let reprendre;
+      const pause = new Promise(resolve => { reprendre = resolve; });
+      suspendreNote = () => pause;
+      const attend = page.waitForRequest(r => r.url().includes('/rest/v1/widget_state') && r.method() === 'PATCH' && !!r.postData()?.includes(noteConcurrente));
+      await declencher();
+      await attend;
+      return () => { suspendreNote = undefined; reprendre(); };
+    };
+    let reprendre = await retenirNote(() => send('Ajoute la note de test.'));
+    try {
+      assert.equal(await notes.isEditable(), false, 'la saisie attend la version confirmée');
+      // Un autre onglet a enregistré après la lecture de Zvi, avant son PATCH.
+      bac.rows.notes = { ...bac.rows.notes, text: texteDistant };
+      bac.widgetVersions.notes = new Date(Date.parse(bac.widgetVersions.notes) + 1).toISOString();
+    } finally { reprendre(); }
+    await derniere().getByText(/Note : échec/).waitFor();
+    assert.equal(await notes.inputValue(), texteDistant);
+    assert.equal(await notes.isEditable(), true);
+
+    reprendre = await retenirNote(() => derniere().getByRole('button', { name: 'Réessayer', exact: true }).click());
+    try {
+      assert.equal(await panel(page).getByRole('button', { name: 'Traitement en cours' }).isDisabled(), true);
+      await field(page).press('Escape');
+      await panel(page).waitFor({ state: 'hidden' });
+    } finally { reprendre(); }
+    await launch(page).click();
+    await derniere().getByRole('button', { name: 'Annuler les ajouts' }).click();
+    await derniere().getByText('Note retirée.', { exact: true }).waitFor();
+    assert.equal(await notes.inputValue(), texteDistant);
+    assert.equal(bac.rows.notes.text, texteDistant);
+    const texteLocal = `${texteDistant}\n\nSaisie reprise dans le premier onglet`;
+    const sauvegarde = page.waitForResponse(r => r.url().includes('/rest/v1/widget_state') && r.request().method() === 'POST' && r.request().postDataJSON().some(ligne => ligne.widget === 'notes' && ligne.data.text === texteLocal));
+    await notes.fill(texteLocal);
+    assert.ok((await sauvegarde).ok());
+    assert.equal(bac.rows.notes.text, texteLocal);
     await context.close();
   }
 
@@ -479,7 +527,49 @@ const { dispose } = require('./menu.cjs');
     await context.close();
   }
 
-  // 5. Téléphone : une feuille sur toute la largeur, la saisie reste visible quand le clavier réduit l'écran.
+  // 5. Bureau peu haut et téléphone : panneau compact, commandes fixes et fil défilant.
+  for (const [bac, viewport, touch] of [
+    ['compactbureau', { width: 1152, height: 520 }, false],
+    ['compactmobile', { width: 390, height: 844 }, true],
+  ]) {
+    srv.bac('plein', bac).abonnement = { plan: 'worker', statut: 'actif' };
+    const reponse = Array.from({ length: 16 }, (_, i) => `${i + 1}. Relis une idée du cours et essaie de l’expliquer avec tes propres mots.`).join('\n\n');
+    const { page, context } = await open(viewport, bac, {
+      labo: 0, touch, reduced: true,
+      prepare: page => page.route('**/functions/v1/ia', route => route.fulfill({ json: { ok: true, resultat: { texte: reponse } } })),
+    });
+    await launch(page).click();
+    const p = await box(panel(page));
+    assert.ok(inside(p, viewport.width, viewport.height));
+    assert.equal(p.width, touch ? 366 : 350);
+    assert.equal(p.height, touch ? 460 : 424);
+    const log = panel(page).getByRole('log');
+    assert.equal((await box(log.locator('[data-slot=live-orb]'))).width, 44);
+    const accueil = log.locator('.chat-ia-empty p').first();
+    const premierAccueil = await accueil.textContent();
+    assert.match(premierAccueil, /\?$/);
+    await panel(page).getByRole('button', { name: 'Réduire le chat' }).click();
+    await launch(page).click();
+    const nouvelAccueil = await accueil.textContent();
+    assert.match(nouvelAccueil, /\?$/);
+    assert.notEqual(nouvelAccueil, premierAccueil, 'une autre phrase à chaque ouverture');
+    await shot(page, `${bac}-vide`);
+    await field(page).fill('Comment réviser un cours ?');
+    assert.equal(await accueil.textContent(), nouvelAccueil, 'la phrase reste stable pendant la saisie');
+    await panel(page).getByRole('button', { name: 'Envoyer' }).click();
+    await log.getByText(reponse).waitFor();
+    assert.equal(await accueil.count(), 0, 'le fil prend la place de la phrase');
+    const controls = [panel(page).locator('header'), panel(page).getByRole('button', { name: 'Joindre une image' }), field(page), panel(page).getByRole('button', { name: 'Envoyer' })];
+    const avant = await Promise.all(controls.map(box));
+    assert.ok(avant.every(a => inside(a, viewport.width, viewport.height)));
+    assert.ok(await log.evaluate(n => n.scrollHeight > n.clientHeight));
+    await log.evaluate(n => { n.scrollTop = 0; });
+    assert.deepEqual(await Promise.all(controls.map(box)), avant, 'les commandes restent fixes');
+    await shot(page, `${bac}-reponse`);
+    await context.close();
+  }
+
+  // La saisie suit le clavier, y compris si la fenêtre visible de la PWA se décale.
   {
     const { page, context } = await open({ width: 390, height: 844 }, 'tel', { touch: true });
     const b = await box(launch(page));
@@ -489,7 +579,8 @@ const { dispose } = require('./menu.cjs');
     assert.equal(await isOpen(page), true);
     await page.waitForFunction(() => !document.getElementById('renzvi-chat-panel').getAnimations().length); // fin de l'animation d'ouverture
     const p = await box(panel(page));
-    assert.ok(p.x <= 1 && p.width >= 388, `toute la largeur (${JSON.stringify(p)})`);
+    assert.equal(p.x, 12);
+    assert.equal(p.width, 366);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'pas de défilement de côté');
     assert.equal(await launch(page).isVisible(), false, 'le personnage s’efface sous la feuille');
     await field(page).fill('Une question au téléphone');
@@ -499,10 +590,20 @@ const { dispose } = require('./menu.cjs');
     // Clavier virtuel : la partie visible passe à 450 px de haut.
     await page.setViewportSize({ width: 390, height: 450 });
     await page.waitForTimeout(300);
-    const f = await box(field(page));
-    assert.ok(f.y + f.height <= 450, `saisie visible au-dessus du clavier (${Math.round(f.y + f.height)})`);
+    const send = panel(page).getByRole('button', { name: 'Envoyer' });
+    assert.ok(inside(await box(field(page)), 390, 450), 'saisie visible au-dessus du clavier');
+    assert.ok(inside(await box(send), 390, 450), 'envoi visible au-dessus du clavier');
     await shot(page, 'telephone-clavier');
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      Object.defineProperties(visualViewport, { height: { value: 296, configurable: true }, offsetTop: { value: 52, configurable: true } });
+      visualViewport.dispatchEvent(new Event('resize'));
+      visualViewport.dispatchEvent(new Event('scroll'));
+    });
+    const clavier = await box(panel(page));
+    assert.ok(clavier.y >= 52 && clavier.y + clavier.height <= 348);
+    assert.ok((await box(send)).y + (await box(send)).height <= 348, 'envoi accessible dans la fenêtre visible décalée');
+    assert.equal(await field(page).evaluate(el => getComputedStyle(el).fontSize), '16px');
     await panel(page).getByRole('button', { name: 'Réduire le chat' }).tap();
     assert.equal(await isOpen(page), false);
     assert.equal(await launch(page).isVisible(), true);

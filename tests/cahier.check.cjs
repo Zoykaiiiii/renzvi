@@ -50,6 +50,7 @@ async function openBoard(browser, base, db, options = { viewport: { width: 1440,
   await context.route(`${SUPABASE}/rest/v1/rpc/*`, route => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return preflight(route);
+    if (req.url().endsWith('/verrou_compte')) return json(route, 200, { ok: true, revision: null });
     if (!req.url().endsWith('/renzvi_plan')) return json(route, 200, []);
     return Promise.resolve(db.planGate).then(() => json(route, 200, db.plan ?? 'pro'));
   });
