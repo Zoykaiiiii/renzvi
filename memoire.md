@@ -1,4 +1,4 @@
-# Mémoire du projet Renzvi
+# Mémoire du projet Flowzvi
 
 **Passation pour le prochain Claude. Remis à jour le 14 novembre 2026 (sections 1, 4, 5, 6, 16 à 18). Les sections 2 à 12 gardent leur date d'origine quand elles en ont une.**
 
@@ -10,7 +10,7 @@ Lis ce fichier en entier avant de travailler, puis `CLAUDE.md` (règles) et `IDE
 
 ## 1. En 30 secondes
 
-- **Le produit :** Renzvi, une seule app qui réunit tous les widgets du quotidien (study, chill, plus tard sport) sur un dashboard personnel qu'on compose comme un moodboard.
+- **Le produit :** Flowzvi (anciennement Renzvi), une seule app qui réunit tous les widgets du quotidien (study, chill, plus tard sport) sur un dashboard personnel qu'on compose comme un moodboard.
 - **Le fondateur :** Damien, non technique, pilote tout en français, en langage naturel.
 - **Où on en est (14 nov.) :** le dashboard est en ligne et **gratuit**. Public : 15 widgets, modes (pages), roue des modes, menu latéral repliable avec favoris, panneau Personnaliser unique, minuteur à cadran, taille fine et repli des widgets, verrou de l'appareil, menus déroulants stylés, Study S1 à S3 (Cahier, Flashcards, Révisions). Caché : Study S6 à S8 et Nutrition (`?labo=1`), 8 widgets Chill (`?chill=1`), présentations (`?vues=1`), IA S4-S5 avec un fournisseur simulé, **Mon espace Study** en arbre (`?labo=1`, section 19). **Quotidien** (Aujourd'hui, Agenda, Liste de courses, Mes dépenses, Mes abonnements) en labo depuis le 16 nov., migration à passer (section 33). Une **nouvelle landing en Next.js** existe dans `prototype/` (section 18), pas encore en ligne. Les pages légales existent avec des champs à remplir.
 - **Ce qui bloque les premiers euros :** le prix n'est pas tranché (« on verra fin building »), **Whop n'est pas branché** (aucun code), les champs `[À remplir]` de `site/legal.html` sont vides, et la nouvelle landing n'est pas en ligne.
@@ -834,3 +834,26 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 - Le dashboard salue selon l’heure locale. En entrant depuis la vitrine, la navigation remplace l’entrée de vitrine et laisse le bouton Retour fonctionner vers la page précédente.
 - Le verrou de l’écran et son délai d’inactivité suivent le compte. Le premier déverrouillage avec un ancien code local le transfère vers Supabase si le compte n’a pas encore de code. Pour un code oublié, la réinitialisation exige une nouvelle connexion dans les 15 minutes.
 - La migration `20261130102443_verrou_compte.sql` est appliquée en production. Le verrou protège l’affichage, tandis que l’authentification et les règles Supabase protègent les données.
+
+## 47. Nom public Flowzvi — Codex, 30 novembre 2026
+
+- Flowzvi remplace Renzvi dans les interfaces, la landing, les tarifs, les pages légales et le manifeste. Zvi garde son nom d’assistant.
+- L’URL, le projet Supabase, les clés de stockage, les événements internes et l’identifiant de l’app installée restent les mêmes pour préserver les liens, les sessions et les préférences.
+
+## 48. Pagination du dashboard — 30 novembre 2026
+
+- La capture de référence est `maquette/Image ChatGPT 30 nov. 2026, 12_54_59.png` sur `origin/main`. Pendant le passage, le Tableau d’inspiration et le Compte à rebours étaient coupés au bord gauche de la grille, Mon espace Study au bord droit. La grille `.board[data-vue=pages]` portait elle-même le défilement et masquait le rendu au-delà de sa largeur centrale. Le §39 décrit l’ancien problème d’alignement au repos.
+- Correction dans le dépôt local. Une fenêtre de défilement dédiée, `.pg-viewport`, atteint les bords de l’écran. La grille garde ses marges et ses colonnes. La distance entre deux pages tient compte des deux marges et correspond à une largeur d’écran. Les cartes et leurs ombres traversent les marges. À l’arrêt, seule la page active occupe la grille, sans débordement horizontal du document. [Structure du dashboard](site/dashboard.html) · [Styles des pages](site/vues/pages.css) · [Calcul et interactions](site/vues/pages.js)
+- Vers la page suivante, les cartes sortent à gauche et entrent par la droite. Le sens s’inverse au retour. Un clic sur un point anime le passage en 230 ms. Le swipe suit le doigt et s’aligne sur la page. Le fond, l’en-tête et la pagination restent en place. Le widget tenu reste sous le pointeur, au-dessus des cartes, et son dépôt s’enregistre sur la page d’arrivée. La réduction des animations aligne directement la page.
+- Vérifications du correctif dans Chromium, sur ordinateur et en émulation tactile mobile, barre latérale ouverte et repliée, aller et retour. La suite couvre aussi deux changements rapides, le redimensionnement, la réduction des animations et le dépôt entre pages à la souris. Les suites pages, pages-mode, pages-touch, sidebar-openings, vues et dashboard-mobile ont aussi été exécutées. La variable `VIDEO` de la suite dédiée enregistre l’aller-retour dans `renzvi-slide-widgets.webm`. [Test du slide](tests/pages-slide.check.cjs)
+
+## 49. Catégories des widgets et piste américaine — 30 novembre 2026
+
+- Damien souhaite réunir études, travail et vie quotidienne dans un espace où une information saisie une fois sert à la prochaine action. Dans le premier parcours proposé, un étudiant dont l’horaire de travail change déplace sa révision et retrouve l’exercice au moment prévu.
+- Dans le classement proposé, **Quotidien** regroupe « Ma semaine a changé », « Dossier prêt à envoyer », « Avant la prochaine paie » et « Préparer le départ ». **Study** accueille « Reprendre ici », réutilisable au travail. Trois nouvelles rubriques sont envisagées pour le catalogue. **Travail & projets** accueillerait « En attente de », **Nutrition** les « Dîners de la semaine » et **Sport** « Ma séance de sport ». Les huit usages restent au stade des idées.
+- Le positionnement envisagé est international, avec un premier pilote en anglais auprès d’étudiants salariés aux États-Unis. Les critères proposés sont le temps gagné face à l’outil habituel, le retour spontané et le paiement réel. La recherche, les usages existants en labo, la comparaison avec Notion et les seuils du pilote sont consignés dans le [carnet d’idées](IDEES.md#huit-usages-à-tester).
+
+## 50. Maquettes par mode et retour sur les cours illustrés — 30 novembre 2026
+
+- Damien veut que changer de mode ouvre une activité, sur le modèle des Constellations où une étoile mène à un chapitre. Le [brief de maquette](maquette/FONCTIONNALITES-ET-MODES.md) inventorie les 37 widgets du dépôt, leurs accès, les fonctions communes et six parcours à dessiner.
+- Damien et un ami rapportent que l’import de cours fonctionne bien et signalent les images intégrées aux documents comme difficulté. Le fichier essayé n’a pas été fourni. Le Cahier conserve l’original du PDF et lit son texte. Schémas sait déjà rendre une page complète. L’accès à la page illustrée pendant la lecture et l’import DOCX sont deux pistes distinctes, documentées dans le brief.

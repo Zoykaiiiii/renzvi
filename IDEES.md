@@ -1,4 +1,4 @@
-# Idées Renzvi
+# Idées Flowzvi
 
 Notées le 3 nov. 2026. Rien ici n'est décidé tant qu'il n'est pas dans CLAUDE.md.
 
@@ -71,7 +71,7 @@ Source principale : catalogue `WIDGETS`, `MODES`, configuration `screen` et fonc
 Restent notamment absents : cahier de cours, flashcards, quiz, répétition espacée, génération IA, portefeuille de crédits IA et paiement. Les suites `tests/login.check.cjs`, `tests/personnalisation.check.cjs`, `tests/install.check.cjs` et `tests/landing.check.cjs` existent ; elles n'ont pas été relancées pour cette mise à jour documentaire.
 
 ## Le concept (précisé par Damien le 3 nov. 2026)
-- **Renzvi = une seule app qui réunit tous les widgets** : study, sport, chill, ambiance, etc.
+- **Flowzvi = une seule app qui réunit tous les widgets** : study, sport, chill, ambiance, etc.
 - On compose son dashboard avec les widgets qu'on veut, **comme un moodboard**.
 - C'est ça qu'on vend. Aucune feature n'est la star : le ticket ci-dessous est un widget parmi d'autres.
 
@@ -594,7 +594,7 @@ Pas de commit ni de push sans un nouveau « commit push » de Damien.
 
 </details>
 
-Recommandation Codex : garder un espace simple pour travailler puis décompresser, sans multiplier les gadgets ni transformer immédiatement Renzvi en application de santé.
+Recommandation Codex : garder un espace simple pour travailler puis décompresser, sans multiplier les gadgets ni transformer immédiatement Flowzvi en application de santé.
 
 ## Study — idées et prompts de réalisation (7 novembre 2026)
 
@@ -874,6 +874,8 @@ Pas de commit ni de push sans mon nouveau « commit push ».
 
 ### S9 — [ ] Photos, PDF scannés et import de plusieurs cahiers — plus tard
 
+**Retour du 30 novembre 2026.** Après un essai d’import avec un ami, Damien souhaite retrouver les illustrations au fil de la lecture. Premier essai proposé pour les PDF déjà importés : ouvrir la page originale au bon endroit, agrandir la figure avec sa légende et revenir au même passage. Pour Word, un futur import DOCX devra conserver la position de chaque occurrence d’image dans son chapitre. Le [brief des fonctionnalités et des modes](maquette/FONCTIONNALITES-ET-MODES.md#images-dans-un-cours-importé) décrit les fichiers de test et les écrans à dessiner.
+
 **Idée de Damien.** Traiter à terme des lots de l'ordre de 200 photos, avec plusieurs cahiers. Un PDF scanné appartient à ce parcours, même si son extension est .pdf. Le coût n'est pas déterminé par le nombre de fichiers seulement.
 
 ```text
@@ -1021,7 +1023,7 @@ Pas de commit ni de push sans un nouveau « commit push ».
 
 - Damien envisage tous les widgets accessibles dans tous les plans, avec des limites de consommation IA ; la répartition exacte reste à trancher.
 - Repères discutés : gratuit, 7,90 € et 15,90 € TTC/mois, éventuellement un palier au-dessus de 30 €. Aucun prix n'est testé ou branché à un paiement.
-- Gratuit permanent avec crédits de découverte ou essai de courte durée : décision non prise. Sept ou quatorze jours ne sont pas des durées scientifiquement validées pour Renzvi.
+- Gratuit permanent avec crédits de découverte ou essai de courte durée : décision non prise. Sept ou quatorze jours ne sont pas des durées scientifiquement validées pour Flowzvi.
 - Recommandation Codex : ne fixer quotas, recharges et remise annuelle qu'après mesures des coûts et des usages. Une remise de 50 % a été envisagée par Damien, pas validée économiquement.
 - Objectif de marge à définir précisément : revenu hors TVA moins coûts directs n'est pas le bénéfice net. Ne pas promettre 90 % sans calcul intégrant fournisseur, paiement et infrastructure.
 
@@ -1042,7 +1044,7 @@ Les mêmes widgets et données, disposés autrement, choisis page par page. Dét
 
 - Vision de Damien : un large choix, à terme **plus de 10 000 recettes**, avec spécialités culinaires et tirage animé. Ce volume est un objectif, pas un catalogue acquis ou licencié.
 - Recommandation Codex : démarrer avec quelques centaines de recettes fiables, puis élargir ; ne pas fabriquer 10 000 entrées pour afficher un chiffre.
-- Catalogue hébergé par Renzvi : recherche et sélection sans IA, sans clé d'API tierce ni appel payant par tirage. Stockage, maintenance et éventuelles licences ont néanmoins un coût.
+- Catalogue hébergé par Flowzvi : recherche et sélection sans IA, sans clé d'API tierce ni appel payant par tirage. Stockage, maintenance et éventuelles licences ont néanmoins un coût.
 - Filtres : cuisine/spécialité, durée, portions, budget indicatif, préférences et exclusions alimentaires. Ne jamais garantir un budget précis sans prix et date de référence.
 - Recettes structurées : ingrédients normalisés, quantités/unités, portions, étapes, durée, catégories, informations sur les allergènes et provenance.
 - Vérifier les droits de chaque source : textes, photos et données ; conserver source, licence, attribution et version. Une page accessible publiquement n'autorise pas sa copie. Aucune source de 10 000 recettes réutilisables n'a encore été trouvée ou vérifiée.
@@ -1115,3 +1117,48 @@ Plus tard, non construit (ne pas promettre) :
 - [ ] Partage d'une liste de courses entre deux comptes (aucun système de partage sécurisé n'existe).
 - [ ] Conversion entre devises (il faudrait une source de taux datée).
 - [ ] Rangement automatique d'un article dans son rayon (petit dictionnaire, sans IA).
+
+## Huit usages à tester
+
+Recherche produit du 30 novembre 2026. Le besoin commun est de savoir quoi faire ensuite quand les informations sont dispersées entre un message, un document et un calendrier. Dans le pilote proposé, un étudiant apprend qu’il travaille jeudi soir, décale sa révision et retrouve le bon exercice au créneau suivant.
+
+### Où trouver chaque idée dans le dashboard
+
+Le catalogue actuel affiche **Study**, **Chill**, **Quotidien** et **En préparation**. Study et Chill servent aussi de modes. Ci-dessous, **Travail & projets**, **Nutrition** et **Sport** sont des catégories proposées. Le widget de recettes existe déjà en labo dans « En préparation ». Les mentions Agenda, Démarches et Budget indiquent simplement où chercher dans Quotidien. Un widget peut se retrouver dans plusieurs modes tout en gardant les mêmes données.
+
+| Idée | Catégorie principale proposée | Ce que ferait la personne | Gain à vérifier |
+|---|---|---|---|
+| Ma semaine a changé | Quotidien · Agenda | Depuis Agenda ou Aujourd’hui, coller le message qui change son horaire. Vérifier l’extrait et la nouvelle date. Voir quelles révisions déplacer, choisir entre deux créneaux ou constater le temps manquant. Après confirmation, retrouver le chapitre dans Study. | Temps pour remettre le planning à jour et ouvrir le bon chapitre, erreurs de date, révision effectivement faite. |
+| Reprendre ici | Study · Cahier, puis Travail & projets | En quittant un exercice, enregistrer le passage et une phrase comme « refaire la question 3 ». À la reprise, ouvrir cet endroit en un clic. Même principe pour un brief client, avec minuteur facultatif. | Temps entre la réouverture et la première action utile, puis deuxième reprise spontanée. |
+| En attente de | Travail & projets | Pour une demande de validation, garder le message source, la personne attendue et la date de relance. Marquer la réponse reçue fait réapparaître le travail débloqué dans Aujourd’hui. Première version manuelle, aussi utilisable en projet de groupe. | Réponses suivies à temps et relances évitées après réception. |
+| Dossier prêt à envoyer | Quotidien · Démarches | Pour une bourse ou un dossier administratif, confirmer la liste des justificatifs depuis la consigne. Garder les liens privés, l’échéance et la pièce manquante au même endroit. Ajouter la preuve après l’envoi. | Temps pour compléter le dossier, pièces oubliées et dépôts dans le délai. |
+| Dîners de la semaine | Nutrition · Repas | Choisir trois dîners et réserver une portion pour le lendemain. Repas ajuste les quantités connues, déduit ce qui est dans le frigo et regroupe les unités compatibles dans la Liste de courses de Quotidien. | Temps pour préparer les courses, achats en double et dîners prévus réellement cuisinés. |
+| Avant la prochaine paie | Quotidien · Budget | Saisir la date de paie. Voir les factures ponctuelles et abonnements dus d’ici là, leur justificatif et le total connu. Confirmer chaque paiement dans Mes dépenses. | Temps pour identifier les prochains paiements et écarts avec les montants confirmés. |
+| Ma séance de sport | Sport | Garder deux versions personnelles d’une séance, par exemple 20 et 45 minutes. Depuis un créneau libre, lancer celle qui tient, retrouver ses charges précédentes et cocher les séries faites. | Temps avant la première série et réutilisation la semaine suivante. |
+| Préparer le départ | Quotidien · Agenda | La veille d’un cours ou d’un rendez-vous, retrouver le lieu confirmé, le document à ouvrir et deux affaires à emporter. Réutiliser cette liste la prochaine fois. | Temps de préparation et éléments oubliés. |
+
+**Premier essai proposé.** Réunir « Ma semaine a changé » et « Reprendre ici » dans un parcours. Agenda et Aujourd’hui portent le changement d’horaire. Cahier porte la reprise. Un changement confirmé une fois doit se répercuter partout et pouvoir être annulé. Pour tester le travail ensuite, commencer par « En attente de » avec cinq indépendants suivant chacun trois demandes réelles.
+
+**Ce qu’on réutilise.** Aujourd’hui, Agenda, Liste de courses, Mes dépenses, Mes abonnements et Repas existent en labo. Repas sait déjà ajouter les ingrédients manquants aux courses. Un abonnement marqué payé crée déjà une dépense liée. Les apports proposés sont la planification de plusieurs repas avec les restes et la vue des échéances avant la paie. Le planning de révision, l’import de calendrier ICS et le mode Sport ont déjà des entrées dans ce fichier. Deux autres sujets ont été évoqués pour la suite. La maison et la colocation permettraient de répartir les courses ou les tâches. Pour les déplacements et voyages, on pourrait retrouver réservation et documents au moment du départ.
+
+### Quoi reprendre de Notion
+
+La comparaison couvre 28 familles. La priorité dépend du problème résolu et du gain mesuré face au système habituel de la personne, y compris un espace Notion déjà configuré. [Aide Notion](https://www.notion.com/help) · [Modèles Notion](https://www.notion.com/explore-templates)
+
+| Usages couverts par Notion | Adaptation à tester |
+|---|---|
+| Accueil et navigation, pages et blocs, capture web, projets et tâches, calendrier, boutons | Transformer une consigne en action datée, garder l’extrait source et rouvrir le document au passage utile. |
+| Bases et propriétés, relations et agrégations, vues et filtres, formules, graphiques | Relier cours, examen et séances dès le départ. Une date corrigée met à jour les vues concernées. Chaque durée ou montant affiche ce qui entre dans son calcul. |
+| Rappels, automatisations, modèles, formulaires | Fournir un point de départ adapté à une vraie semaine. Prévisualiser les changements, demander seulement la pièce manquante et retirer le rappel quand le dossier est clos. |
+| Wiki et pages vérifiées, recherche et connecteurs, commentaires et mentions, partage et invités | Retrouver la consigne qui fait foi, rattacher la réponse à la demande et montrer à l’utilisateur ce que le destinataire pourra consulter. |
+| Mail, notes de réunion IA, assistants et agents | Commencer par un message ou un compte rendu choisi. Montrer les engagements extraits et l’avant/après avant validation. Évaluer la connexion au mail selon les usages. |
+| Historique et restauration, import et export, mobile et hors ligne | Annuler un réaménagement en une fois, prévisualiser les doublons d’un import et retrouver le plan confirmé sans connexion. |
+| Sites et publication, API et intégrations, espaces et administration | Si la demande apparaît, publier des jalons choisis, connecter l’outil déjà utilisé par le pilote et séparer les accès personnels et partagés. |
+
+### Marché et validation
+
+- **Hypothèse de départ.** Garder un produit international et tester d’abord auprès d’étudiants qui travaillent aux États-Unis. En octobre 2024, 45,7 % des 16–24 ans inscrits dans le supérieur aux États-Unis occupaient un emploi. Ce chiffre indique qui recruter. La fréquence des conflits d’horaires reste à mesurer. [Bureau of Labor Statistics, tableau 2](https://www.bls.gov/news.release/archives/hsgec_04222025.htm)
+- **Acquisition proposée.** Pendant deux semaines, tester une page d’accueil, des démonstrations courtes et un premier parcours en anglais sur des cas américains. Essayer une dizaine de démos, puis des créateurs étudiants locaux si l’audience américaine est peu atteinte. Suivre le pays de l’audience, l’inscription, le premier cas résolu, le retour spontané et le paiement. Le lieu de création ou la « chauffe » d’un compte social ne valide pas la demande.
+- **Test comparatif.** Interroger 12 étudiants salariés sur un changement vécu dans les 14 derniers jours. Chronométrer ensuite deux scénarios équivalents en alternant l’ordre des outils. Comparer au système habituel, notamment Notion déjà configuré ou MyStudyLife selon le participant. Cible exploratoire de 30 % de temps médian gagné à exactitude égale ou meilleure. [MyStudyLife](https://mystudylife.com/)
+- **Rétention et paiement.** Faire essayer le parcours à 20 personnes pendant deux semaines avec leurs vrais horaires. Compter celles qui rencontrent un deuxième imprévu et celles qui reviennent seules. On propose d’élargir le test si huit personnes sur vingt reviennent spontanément et si trois sur vingt paient le même prix annoncé. Prolonger l’observation si trop peu de participants ont vécu un deuxième cas. La capacité à grandir reste une hypothèse.
+- **Autres points de départ documentés.** La recherche d’informations au travail, le temps consacré aux repas, les échéances de factures et la constitution d’un dossier d’aide étudiante donnent des situations à observer. Le temps gagné par le produit reste à mesurer sur chacune. [Enquête Microsoft](https://www.microsoft.com/en-us/worklab/work-trend-index/will-ai-fix-work) · [Enquête américaine sur l’emploi du temps](https://www.bls.gov/news.release/archives/atus_06252026.htm) · [Calendrier des factures du CFPB](https://www.consumerfinance.gov/archive/blog/budget-help-manage-your-monthly-expenses-bill-calendar/) · [Étude sur les dossiers FAFSA](https://www.nber.org/papers/w15361)
