@@ -831,6 +831,7 @@ window.etudeWidget = function etudeWidget({ body, meta, user, sb, peer = () => n
   document.addEventListener('renzvi:revoir', onRevoir, true);
   const onChange = () => { if (!sheets.length) load(true); };
   document.addEventListener('renzvi:cours', onChange);
+  document.addEventListener('renzvi:zvi-notes-cahier', onChange);
   document.addEventListener('renzvi:cartes', onChange);
   document.addEventListener('renzvi:reponse', onChange);
 
@@ -847,6 +848,7 @@ window.etudeWidget = function etudeWidget({ body, meta, user, sb, peer = () => n
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('renzvi:revoir', onRevoir, true);
     document.removeEventListener('renzvi:cours', onChange);
+    document.removeEventListener('renzvi:zvi-notes-cahier', onChange);
     document.removeEventListener('renzvi:cartes', onChange);
     document.removeEventListener('renzvi:reponse', onChange);
   };

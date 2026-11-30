@@ -30,6 +30,8 @@ alter default privileges in schema public grant execute on functions to anon, au
 alter default privileges in schema public grant usage, select on sequences to anon, authenticated, service_role;
 SQL
 for f in supabase/migrations/*.sql; do psql < "$f"; done
+psql < tests/zvi-outils.check.sql
+echo 'Outils Zvi, sessions et isolation des comptes : OK'
 psql < tests/verrou-compte.check.sql
 echo 'Verrou du compte : OK'
 out=$(psql < tests/rls.check.sql 2>&1 || true)

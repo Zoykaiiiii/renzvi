@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 
 export type LiveOrbVariant = "white" | "black" | "webgl" | "custom"
@@ -51,6 +51,7 @@ export type LiveOrbOptions = {
 
 export type LiveOrbInstance = {
   setOptions: (options: Partial<LiveOrbOptions>) => void
+  setVisible: (visible: boolean) => void
   destroy: () => void
 }
 
@@ -324,7 +325,8 @@ const REST_LOOK = { x: 0, y: 0.08 }
  */
 export function createLiveOrb(
   canvas: HTMLCanvasElement,
-  initial: LiveOrbOptions = {}
+  initial: LiveOrbOptions = {},
+  afterDraw?: () => void
 ): LiveOrbInstance | null {
   let options: Required<Pick<LiveOrbOptions, "interactive" | "blink">> &
     LiveOrbOptions = {
@@ -593,6 +595,7 @@ export function createLiveOrb(
     gl.uniform3f(uC3, palette[2]![0], palette[2]![1], palette[2]![2])
 
     gl.drawArrays(gl.TRIANGLES, 0, 6)
+    afterDraw?.()
     if (live && !destroyed) raf = requestAnimationFrame(tick)
   }
 
@@ -604,7 +607,7 @@ export function createLiveOrb(
     onScreen = entry?.isIntersecting ?? true
     wake()
   })
-  io.observe(canvas)
+  if (canvas.isConnected) io.observe(canvas)
   const onVisibility = () => {
     cancelAnimationFrame(raf)
     raf = 0
@@ -647,6 +650,10 @@ export function createLiveOrb(
   wake()
 
   return {
+    setVisible(visible) {
+      onScreen = visible
+      if (visible) wake()
+    },
     setOptions(next) {
       const wasTracking = tracksPointer()
       options = { ...options, ...next }
@@ -683,12 +690,75 @@ export function createLiveOrb(
   }
 }
 
+// The conversation can contain hundreds of copies. Paint the original shader once
+// per expression/material and distribute that very frame to its visible faces.
+function makeSharedFace(options: LiveOrbOptions) {
+  const source = document.createElement("canvas")
+  source.width = source.height = 104 // the 52 px launcher at 2× pixel density
+  const members = new Map<HTMLCanvasElement, (ready: boolean) => void>()
+  const visible = new Set<HTMLCanvasElement>()
+  const painted = new Set<HTMLCanvasElement>()
+  let available = false
+  const engine = createLiveOrb(source, {
+    ...options,
+    interactive: false,
+    onHasGl(ok) {
+      available = ok
+      if (!ok) {
+        for (const ready of members.values()) ready(false)
+        painted.clear()
+      }
+    },
+  }, () => {
+    for (const canvas of visible) {
+      const ctx = canvas.getContext("2d")
+      if (!ctx) continue
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(source, 0, 0)
+      if (!painted.has(canvas)) {
+        painted.add(canvas)
+        members.get(canvas)?.(true)
+      }
+    }
+  })
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const canvas = entry.target as HTMLCanvasElement
+      if (entry.isIntersecting && members.has(canvas)) visible.add(canvas)
+      else visible.delete(canvas)
+    }
+    engine?.setVisible(visible.size > 0)
+  })
+  return {
+    add(canvas: HTMLCanvasElement, onReady: (ok: boolean) => void) {
+      canvas.width = canvas.height = source.width
+      members.set(canvas, onReady)
+      if (!available) onReady(false)
+      observer.observe(canvas)
+    },
+    remove(canvas: HTMLCanvasElement) {
+      observer.unobserve(canvas)
+      visible.delete(canvas)
+      painted.delete(canvas)
+      members.delete(canvas)
+      if (!members.size) {
+        observer.disconnect()
+        engine?.destroy()
+      } else if (!visible.size) {
+        engine?.setVisible(false)
+      }
+      return members.size
+    },
+  }
+}
+const sharedFaces = new Map<string, ReturnType<typeof makeSharedFace>>()
+
 export type LiveOrbProps = Omit<LiveOrbOptions, "onHasGl"> & {
   className?: string
   /** Edge length in CSS pixels. Default `280`. */
   size?: number
-  /** Use the lightweight CSS face for repeated avatars. */
-  useWebGL?: boolean
+  /** Share the original animated frame across copies of a non-interactive character. */
+  shared?: boolean
 }
 
 /**
@@ -707,11 +777,11 @@ export function LiveOrb({
   blink = true,
   expression,
   theme = "auto",
-  useWebGL = true,
+  shared = false,
 }: LiveOrbProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const instanceRef = useRef<LiveOrbInstance | null>(null)
-  const [hasGl, setHasGl] = useState(false)
+  const [hasGl, setHasGl] = useState<boolean | null>(null)
   // The CSS fallback face needs the theme too; it starts light on the
   // server and corrects itself right after mount.
   const [dark, setDark] = useState(false)
@@ -725,7 +795,7 @@ export function LiveOrb({
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    if (!canvas || shared) return
     instanceRef.current = createLiveOrb(canvas, {
       variant,
       color,
@@ -743,7 +813,24 @@ export function LiveOrb({
     }
     // Engine reads live options via setOptions; mount once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [useWebGL])
+  }, [shared])
+
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas || !shared) return
+    const options = { variant, color, eyeColor, colors, theme, expression, blink }
+    const key = JSON.stringify(options)
+    let face = sharedFaces.get(key)
+    if (!face) {
+      face = makeSharedFace(options)
+      sharedFaces.set(key, face)
+    }
+    setHasGl(null)
+    face.add(canvas, setHasGl)
+    return () => {
+      if (!face.remove(canvas)) sharedFaces.delete(key)
+    }
+  }, [shared, variant, color, eyeColor, colors, theme, expression, blink])
 
   useEffect(() => {
     instanceRef.current?.setOptions({
@@ -760,13 +847,26 @@ export function LiveOrb({
   }, [variant, color, eyeColor, colors, interactive, blink, expression, theme])
 
   useEffect(() => {
-    if (hasGl || !useWebGL) return
+    if (hasGl) return
     const orb = canvasRef.current?.parentElement
-    const sync = () => orb?.toggleAttribute("data-paused", document.hidden)
+    const sync = () => {
+      orb?.toggleAttribute("data-paused", document.hidden)
+      if (!document.hidden && shared) {
+        for (const animation of orb?.getAnimations({ subtree: true }) ?? []) {
+          if ("animationName" in animation && (animation.animationName === "chat-ia-blink" || animation.animationName === "chat-ia-gaze")) {
+            animation.startTime = 0
+          }
+        }
+      }
+    }
     sync()
     document.addEventListener("visibilitychange", sync)
-    return () => document.removeEventListener("visibilitychange", sync)
-  }, [hasGl, useWebGL])
+    orb?.addEventListener("animationstart", sync)
+    return () => {
+      document.removeEventListener("visibilitychange", sync)
+      orb?.removeEventListener("animationstart", sync)
+    }
+  }, [hasGl, shared, expression])
 
   const resolved = resolveVariant(variant, color, eyeColor, colors, dark)
   const fallbackPose = EYE_POSES[expression ?? "idle"]
@@ -780,28 +880,28 @@ export function LiveOrb({
       className={cn("relative shrink-0", className)}
       style={{ width: size, height: size }}
     >
-      {!useWebGL || !hasGl ? (
+      {(hasGl === false || (!shared && !hasGl)) ? (
         <div
           aria-hidden
-          className="absolute inset-[2%] overflow-hidden rounded-full"
+          className="absolute inset-[3%] overflow-hidden rounded-full"
           style={fallbackFaceStyle(resolved)}
         >
-          {[37.5, 62.5].map(center => (
+          {[34.8, 65.2].map(center => (
             <span
               key={center}
               className="absolute rounded-full"
               style={{
                 backgroundColor: resolved.eye,
-                width: `${13 * fallbackPose.width}%`,
-                height: `${28 * fallbackPose.height}%`,
-                left: `${50 + (center - 50) * fallbackPose.spacing - 6.5 * fallbackPose.width}%`,
-                top: `${48 - 14 * fallbackPose.height}%`,
+                width: `${5.4 * fallbackPose.width}%`,
+                height: `${18.2 * fallbackPose.height}%`,
+                left: `${50 + (center - 50) * fallbackPose.spacing - 2.7 * fallbackPose.width}%`,
+                top: `${43 - 9.1 * fallbackPose.height}%`,
               }}
             />
           ))}
         </div>
       ) : null}
-      {useWebGL && <canvas ref={canvasRef} className="absolute inset-0 size-full" />}
+      <canvas ref={canvasRef} className="absolute inset-0 size-full" style={shared && !hasGl ? { opacity: 0 } : undefined} />
     </div>
   )
 }

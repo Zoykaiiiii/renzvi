@@ -10,7 +10,7 @@
   const label = sec => `${two(Math.floor(sec / 60))}:${two(sec % 60)}`;
   const okDur = n => Number.isInteger(n) && n >= MIN_DUR && n <= MAX_DUR;
 
-  window.renzviMinuteur = function ({ body, meta, data, save }) {
+  window.renzviMinuteur = function ({ body, meta, data, save, apercu }) {
     const pageTitle = document.title;
     let dur = okDur(data?.dur) ? data.dur : PRESETS.includes(data?.length) ? data.length * 60 : 25 * 60;
     let day = dayKey(new Date());
@@ -72,7 +72,7 @@
     manual.append(fields, note);
 
     const go = button('primary', 'Démarrer', toggle);
-    const reset = button('ghost', 'Remettre', () => { stop(); state = 'idle'; left = dur * 1000; persist(); draw(); });
+    const reset = button('ghost', 'Remettre', resetTimer);
     const ctrl = el('div', 'ctrl');
     ctrl.append(go, reset);
 
@@ -160,9 +160,16 @@
       persist();
       draw();
     }
+    function resetTimer() {
+      stop();
+      state = 'idle';
+      left = dur * 1000;
+      persist();
+      draw();
+    }
     // Pour le dock de l'espace Study : le même moteur, lu et piloté de l'extérieur, sans second minuteur.
-    const liveApi = () => ({ state, ms: remaining(), toggle });
-    window.renzviMinuteurLive = liveApi;
+    const liveApi = () => ({ state, ms: remaining(), toggle, reset: resetTimer, minutes: n => setDur(n * 60, 'outil') });
+    if (!apercu) window.renzviMinuteurLive = liveApi;
     const onVisible = () => { if (!document.hidden) tick(); };
     document.addEventListener('visibilitychange', onVisible);
 

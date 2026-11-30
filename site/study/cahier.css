@@ -62,6 +62,9 @@ dialog.glass.cahier-import-dialog{width:min(420px,100vw - 24px);max-height:calc(
 
 /* Agrandi : le cahier prend tout l'écran, le texte reste sur une colonne lisible. */
 .widget.cahier-open{position:fixed;inset:16px;z-index:60;background:var(--ground);overflow:hidden}
+body.cahier-lock #renzvi-chat .chat-ia-launch{z-index:65}
+body.cahier-lock #renzvi-chat .chat-ia-panel{z-index:66}
+html.zoom-lock body.etude-scene.cahier-lock:not(.locked) #renzvi-chat:not([inert]){display:block;visibility:visible!important}
 .widget.cahier-open .edit{display:none}
 .widget.cahier-open .cahier-text,.widget.cahier-open .cahier-results{max-height:none}
 .widget.cahier-open .cahier-text>*{max-width:70ch;margin-inline:auto}

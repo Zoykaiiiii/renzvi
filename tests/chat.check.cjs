@@ -34,21 +34,21 @@ const { dispose } = require('./menu.cjs');
   const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
   const face = (page, area) => page.locator(`${area} [data-slot=live-orb]`).first();
   const pose = (page, area, expression) => face(page, area).and(page.locator(`[data-expression=${expression}]`)).waitFor();
-  const eyes = orb => orb.locator('canvas').evaluate(c => {
-    const gl = c.getContext('webgl');
-    const program = gl.getParameter(gl.CURRENT_PROGRAM);
-    return Object.fromEntries(['look', 'pose', 'blink'].map(name => {
-      const value = gl.getUniform(program, gl.getUniformLocation(program, `u_${name}`));
-      return [name, typeof value === 'number' ? value : Array.from(value)];
-    }));
+  // Mesure le visage affiché, indépendamment du moteur qui a produit l'image.
+  const eyes = orb => orb.locator('canvas').evaluate(canvas => {
+    const { width, height } = canvas;
+    const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+    let left = width, right = -1, top = height, bottom = -1, count = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3] < 240 || Math.max(pixels[i], pixels[i + 1], pixels[i + 2]) > 55) continue;
+      const x = i / 4 % width, y = Math.floor(i / 4 / width);
+      left = Math.min(left, x); right = Math.max(right, x);
+      top = Math.min(top, y); bottom = Math.max(bottom, y);
+      count++;
+    }
+    return { x: (left + right + 1) / (2 * width), width: right - left + 1, height: bottom - top + 1, count };
   });
-  const waitForEyes = (page, index, min, max) => page.waitForFunction(({ index, min, max }) => {
-    const gl = document.querySelector('#renzvi-chat-panel header canvas')?.getContext('webgl');
-    const program = gl?.getParameter(gl.CURRENT_PROGRAM);
-    if (!program) return false;
-    const value = gl.getUniform(program, gl.getUniformLocation(program, 'u_pose'))[index];
-    return value > min && value < max;
-  }, { index, min, max }, { timeout: 5000 });
+  const painted = orb => orb.locator('canvas:not([style*="opacity: 0"])').waitFor({ state: 'visible' });
 
   // 0. Hors labo : rien n'est chargé.
   {
@@ -81,20 +81,13 @@ const { dispose } = require('./menu.cjs');
     assert.equal(await launch(page).getAttribute('aria-expanded'), 'false');
     assert.ok(inside(b, 1440, 900) && b.x + b.width > 1400 && b.y + b.height > 860, `en bas à droite (${b.x},${b.y})`);
     assert.ok(b.width >= 44 && b.height >= 44, 'cible de 44 px au moins');
-    // Le personnage (LiveOrb) : peint en WebGL ; le centre du canevas n'est pas transparent.
-    await page.waitForFunction(() => {
-      const c = document.querySelector('.chat-ia-launch [data-slot="live-orb"] canvas');
-      const gl = c?.getContext('webgl');
-      if (!gl || !c.width) return false;
-      const px = new Uint8Array(4);
-      gl.readPixels(c.width >> 1, c.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return px[3] > 0;
-    }, null, { timeout: 5000 }).catch(() => assert.fail('le personnage est dessiné'));
     const closedFace = face(page, '.chat-ia-launch');
+    await painted(closedFace);
+    assert.ok((await eyes(closedFace)).count > 0, 'les yeux sont peints dans le bouton');
     for (const [x, y] of [[0, 0], [1439, 899], [b.x + b.width / 2, b.y + b.height / 2]]) {
       await page.mouse.move(x, y);
       await page.waitForTimeout(250);
-      assert.ok(Math.abs((await eyes(closedFace)).look[0]) <= .39, 'le pointeur ne dirige pas le regard');
+      assert.ok(Math.abs((await eyes(closedFace)).x - .5) < .22, 'le pointeur ne dirige pas le regard');
       assert.deepEqual(await box(launch(page)), b, 'le bouton reste immobile');
     }
     await shot(page, 'bureau-ferme');
@@ -150,181 +143,8 @@ const { dispose } = require('./menu.cjs');
     await context.close();
   }
 
-  // Les actions Worker passent par le vrai dashboard, avec fournisseur et stockage simulés.
-  {
-    const bac = srv.bac('plein', 'workerzvi');
-    bac.abonnement = { plan: 'worker', statut: 'actif' };
-    const avant = bac.rows.notes.text;
-    const titre = 'Idées de fonctionnalités pour l’assistant du dashboard';
-    const idees = titre + '\n\n' + Array.from({ length: 8 }, (_, i) =>
-      `${i + 1}. Idée ${i + 1} : partir des objectifs de la semaine et proposer des étapes faciles à réaliser. Garder les choix dans Notes pour les retrouver après avoir rechargé la page. Préciser le contexte et la prochaine étape.`
-    ).join('\n');
-    const suiteIdees = 'Priorités du tableau\n\n- Tester le paiement en bac à sable.\n- Vérifier le visuel de la playlist.';
-    const demandes = [];
-    const dialogues = [];
-    const whop = 'Brancher Whop';
-    const spotify = 'Corriger la couverture Spotify';
-    const cartes = 'Préparer les cartes de révision';
-    const chapitre = 'Relire le chapitre';
-    const noteConcurrente = 'Ajout depuis Zvi pendant la sauvegarde';
-    const questionCours = 'Quel cours du Cahier veux-tu ouvrir ?';
-    let suspendreNote;
-    let refuserCartes = true;
-    let perdreAccuse = true;
-    const { page, context } = await open({ width: 1440, height: 900 }, 'workerzvi', {
-      labo: 0, reduced: true,
-      prepare: async page => {
-        page.on('dialog', async dialog => { dialogues.push(dialog.message()); await dialog.dismiss(); });
-        await page.route('**/functions/v1/ia', async route => {
-          const req = route.request();
-          assert.match(req.headers().authorization, /^Bearer /);
-          const corps = req.postDataJSON();
-          demandes.push(corps);
-          let resultat = { texte: 'J’ai tout enregistré.' };
-          if (corps.texte === 'Donne-moi des idées.') resultat = { texte: idees };
-          else if (corps.texte === 'note tout dans mets note stp') {
-            // Ancien format. Le modèle n’a donné que le titre.
-            resultat.action = { type: 'note', valeur: titre };
-          } else if (corps.texte === 'Donne-moi deux nouvelles idées.') resultat = { texte: suiteIdees };
-          else if (corps.texte === 'Ouvre mon cours.') resultat = { texte: 'Je peux t’aider.', actions: [], question: questionCours };
-          else if (corps.texte === 'Ajoute la note de test.') resultat.actions = [{ type: 'note', valeur: noteConcurrente }];
-          else if (corps.texte.includes('Brancher Whop')) {
-            resultat.actions = [
-              { type: 'note', source: 'derniere_reponse' },
-              { type: 'tache', valeur: whop },
-              { type: 'tache', valeur: spotify },
-            ];
-          } else {
-            resultat.question = questionCours;
-            resultat.actions = [
-              { type: 'note', valeur: 'Révision du soir\n- Préparer les cartes.' },
-              { type: 'tache', valeur: cartes },
-              { type: 'tache', valeur: chapitre, apres: 1 },
-            ];
-          }
-          await route.fulfill({ json: { ok: true, resultat } });
-        });
-        await page.route('**/rest/v1/widget_state?*', async route => {
-          const req = route.request();
-          if (req.method() !== 'PATCH') return route.continue();
-          const { data } = req.postDataJSON();
-          if (data.text?.endsWith(noteConcurrente) && suspendreNote) await suspendreNote();
-          if (refuserCartes && data.items?.some(t => t.text === cartes)) {
-            refuserCartes = false;
-            return route.fulfill({ status: 500, json: { message: 'Panne simulée' } });
-          }
-          if (perdreAccuse && data.text?.includes('Priorités du tableau')) {
-            perdreAccuse = false;
-            assert.equal((await route.fetch()).ok(), true);
-            return route.fulfill({ status: 500, json: { message: 'Accusé perdu après écriture' } });
-          }
-          return route.continue();
-        });
-      },
-    });
-    const send = async texte => {
-      await field(page).fill(texte);
-      await panel(page).getByRole('button', { name: 'Envoyer' }).click();
-    };
-    const notes = page.locator('#board [data-widget=notes] textarea');
-    const tache = nom => page.getByRole('checkbox', { name: nom, exact: true });
-    const derniere = () => panel(page).locator('.chat-ia-reply').last();
-    const rouvrir = async () => {
-      await page.reload();
-      await launch(page).click();
-      await field(page).waitFor();
-    };
-    await launch(page).click();
-    await send('Donne-moi des idées.');
-    await panel(page).getByText(titre, { exact: false }).last().waitFor();
-    await send('note tout dans mets note stp');
-    await panel(page).getByText('Note ajoutée.', { exact: true }).waitFor();
-    assert.ok(idees.length > 1500);
-    assert.equal(demandes[1].historique.at(-1).content, idees);
-    assert.equal(bac.rows.notes.text, avant + '\n\n' + idees);
-    assert.equal(await notes.inputValue(), bac.rows.notes.text);
-    await rouvrir();
-    assert.equal(await notes.inputValue(), avant + '\n\n' + idees);
-
-    await send('Donne-moi deux nouvelles idées.');
-    await panel(page).getByText(/Priorités du tableau/).waitFor();
-    await send('Mets ces idées dans mes notes et crée deux tâches : Brancher Whop et Corriger la couverture Spotify');
-    await derniere().getByText(/Tâche « Corriger la couverture Spotify » ajoutée/).waitFor();
-    assert.equal(bac.rows.notes.text, avant + '\n\n' + idees + '\n\n' + suiteIdees);
-    assert.equal(await notes.inputValue(), bac.rows.notes.text);
-    assert.equal(await tache(whop).count(), 1);
-    assert.equal(await tache(spotify).count(), 1);
-    await rouvrir();
-    assert.equal(await notes.inputValue(), bac.rows.notes.text);
-    assert.equal(await tache(whop).count(), 1);
-    assert.equal(await tache(spotify).count(), 1);
-
-    const avantPanne = bac.rows.notes.text;
-    await send('Ajoute ma note de révision, crée les tâches du soir et ouvre le cours.');
-    await derniere().getByText(/Préparer les cartes de révision » : échec/).waitFor();
-    assert.match(await derniere().innerText(), /Note ajoutée[\s\S]*Relire le chapitre » : en attente/);
-    assert.doesNotMatch(await derniere().innerText(), /J’ai tout enregistré/);
-    assert.match(await derniere().innerText(), /Quel cours du Cahier veux-tu ouvrir \?/);
-    assert.equal(await tache(cartes).count(), 0);
-    assert.equal(await tache(chapitre).count(), 0);
-    const nombreDemandes = demandes.length;
-    await derniere().getByRole('button', { name: 'Réessayer', exact: true }).click();
-    await derniere().getByText(/Tâche « Relire le chapitre » ajoutée/).waitFor();
-    assert.equal(demandes.length, nombreDemandes, 'la reprise ne relance pas le modèle');
-    assert.equal(await notes.inputValue(), avantPanne + '\n\nRévision du soir\n- Préparer les cartes.');
-    assert.equal(await tache(cartes).count(), 1);
-    assert.equal(await tache(chapitre).count(), 1);
-
-    await derniere().getByRole('button', { name: 'Annuler les ajouts' }).click();
-    await derniere().getByText(/Note retirée/).waitFor();
-    assert.equal(bac.rows.notes.text, avantPanne);
-    assert.equal(await tache(cartes).count(), 0);
-    assert.equal(await tache(chapitre).count(), 0);
-    assert.equal(await tache(spotify).count(), 1);
-    assert.deepEqual(dialogues, []);
-
-    await send('Ouvre mon cours.');
-    await derniere().getByText(/Quel cours du Cahier veux-tu ouvrir \?/).waitFor();
-
-    const texteDistant = `${avantPanne}\n\nSaisie depuis le deuxième onglet`;
-    const retenirNote = async declencher => {
-      let reprendre;
-      const pause = new Promise(resolve => { reprendre = resolve; });
-      suspendreNote = () => pause;
-      const attend = page.waitForRequest(r => r.url().includes('/rest/v1/widget_state') && r.method() === 'PATCH' && !!r.postData()?.includes(noteConcurrente));
-      await declencher();
-      await attend;
-      return () => { suspendreNote = undefined; reprendre(); };
-    };
-    let reprendre = await retenirNote(() => send('Ajoute la note de test.'));
-    try {
-      assert.equal(await notes.isEditable(), false, 'la saisie attend la version confirmée');
-      // Un autre onglet a enregistré après la lecture de Zvi, avant son PATCH.
-      bac.rows.notes = { ...bac.rows.notes, text: texteDistant };
-      bac.widgetVersions.notes = new Date(Date.parse(bac.widgetVersions.notes) + 1).toISOString();
-    } finally { reprendre(); }
-    await derniere().getByText(/Note : échec/).waitFor();
-    assert.equal(await notes.inputValue(), texteDistant);
-    assert.equal(await notes.isEditable(), true);
-
-    reprendre = await retenirNote(() => derniere().getByRole('button', { name: 'Réessayer', exact: true }).click());
-    try {
-      assert.equal(await panel(page).getByRole('button', { name: 'Traitement en cours' }).isDisabled(), true);
-      await field(page).press('Escape');
-      await panel(page).waitFor({ state: 'hidden' });
-    } finally { reprendre(); }
-    await launch(page).click();
-    await derniere().getByRole('button', { name: 'Annuler les ajouts' }).click();
-    await derniere().getByText('Note retirée.', { exact: true }).waitFor();
-    assert.equal(await notes.inputValue(), texteDistant);
-    assert.equal(bac.rows.notes.text, texteDistant);
-    const texteLocal = `${texteDistant}\n\nSaisie reprise dans le premier onglet`;
-    const sauvegarde = page.waitForResponse(r => r.url().includes('/rest/v1/widget_state') && r.request().method() === 'POST' && r.request().postDataJSON().some(ligne => ligne.widget === 'notes' && ligne.data.text === texteLocal));
-    await notes.fill(texteLocal);
-    assert.ok((await sauvegarde).ok());
-    assert.equal(bac.rows.notes.text, texteLocal);
-    await context.close();
-  }
+  // Les écritures Worker, leurs reprises et les confirmations utilisent les vraies RPC
+  // dans tests/zvi-outils.check.cjs (deux sessions Supabase locales).
 
   // Réponses pilotées par le service, dont les résultats tardifs après annulation.
   {
@@ -363,11 +183,12 @@ const { dispose } = require('./menu.cjs');
     await launch(page).click();
     await expectPose('idle');
     assert.deepEqual(await reactions(), ['opened']);
+    await painted(avatar);
     const idle = await eyes(avatar);
     await send('Une question');
-    await waitForEyes(page, 2, .8, .9);
+    await painted(avatar);
     const waiting = await eyes(avatar);
-    assert.ok(waiting.pose[0] < idle.pose[0] && waiting.pose[1] < idle.pose[1]);
+    assert.ok(waiting.height < idle.height && waiting.width < idle.width, JSON.stringify({ idle, waiting }));
     const reply = panel(page).locator('[role=log] .chat-ia-reply').first();
     await reply.locator('[data-expression=waiting]').waitFor();
     const dots = reply.locator('.chat-ia-thought svg');
@@ -378,24 +199,39 @@ const { dispose } = require('./menu.cjs');
     }), true, 'les points montent pendant la réflexion');
     await shot(page, 'zvi-attente');
     await page.mouse.move(20, 20, { steps: 5 });
-    assert.ok(Math.abs((await eyes(avatar)).look[0]) < .05);
-    await page.evaluate(() => window.zviRequests[0].resolve('Une réponse complète'));
+    assert.ok(Math.abs((await eyes(avatar)).x - .5) < .05);
+    await page.evaluate(() => {
+      document.addEventListener('animationstart', event => {
+        if (event.animationName !== 'chat-ia-reveal') return;
+        const animation = event.target.getAnimations().find(a => a.animationName === event.animationName);
+        window.zviReveal = animation?.effect.getKeyframes().map(frame => frame.clipPath);
+      }, { passive: true });
+      window.zviRequests[0].resolve('Une réponse complète');
+    });
     const answer = reply.getByText('Une réponse complète', { exact: true });
     await reply.locator('[data-expression=speaking]').waitFor();
     assert.equal(await dots.count(), 0, 'les points disparaissent à la réponse');
-    const reveal = await answer.evaluate(n => n.getAnimations()[0]?.effect.getKeyframes().map(frame => frame.clipPath));
+    await page.waitForFunction(() => window.zviReveal);
+    const reveal = await page.evaluate(() => window.zviReveal);
     assert.deepEqual(reveal, ['inset(0px 100% 0px 0px)', 'inset(0px)']);
     const characterBox = await box(reply.locator('[data-slot=live-orb]'));
-    assert.ok(characterBox.x + characterBox.width < (await box(answer)).x, 'Zvi est à gauche de la réponse');
+    const answerX = (await box(answer)).x;
+    assert.ok(characterBox.x + characterBox.width < answerX, 'Zvi est à gauche de la réponse');
     await expectPose('idle');
     await reply.locator('[data-expression=speaking]').waitFor({ state: 'detached' });
     await shot(page, 'zvi-reponse');
     assert.deepEqual(await reactions(), ['opened', 'waiting', 'replied']);
 
     await send('Une autre question');
+    const visagesDuFil = panel(page).locator('[role=log] [data-slot=live-orb]');
+    await visagesDuFil.and(page.locator('[data-expression=waiting]')).waitFor();
+    assert.equal(await visagesDuFil.count(), 1, 'un seul visage pendant la deuxième réponse');
+    assert.equal(await reply.locator('[data-slot=live-orb]').count(), 0);
+    assert.equal((await box(answer)).x, answerX, 'la réponse précédente reste alignée');
     await page.evaluate(() => window.zviRequests[1].reject(new Error('Service indisponible')));
     await panel(page).getByText('La réponse n’a pas abouti.').waitFor();
     await panel(page).locator('[role=log] [data-expression=limit]').waitFor();
+    assert.equal(await visagesDuFil.count(), 1, 'le visage accompagne le dernier message, même en cas d’erreur');
     await shot(page, 'zvi-erreur');
     await expectPose('idle');
     assert.deepEqual(await reactions(), ['opened', 'waiting', 'replied', 'waiting', 'error']);
@@ -406,6 +242,7 @@ const { dispose } = require('./menu.cjs');
     await panel(page).getByRole('button', { name: 'Arrêter' }).click();
     await expectPose('idle');
     assert.ok(await page.evaluate(() => window.zviRequests[2].signal.aborted));
+    assert.equal(await reply.locator('[data-slot=live-orb]').count(), 1, 'après annulation, le visage revient à la dernière réponse');
 
     await send('À interrompre en fermant');
     await field(page).focus();
@@ -614,17 +451,17 @@ const { dispose } = require('./menu.cjs');
 
   // 6. Mouvement réduit : pas d'animation à l'ouverture.
   {
-    const { page, context } = await open({ width: 1440, height: 900 }, 'reduit', { reduced: true, profil: 'simple' });
-    await Promise.all([
-      waitForEyes(page, 0, 1.19, 1.21),
-      launch(page).dispatchEvent('click'),
-    ]);
+    const { page, context } = await open({ width: 1440, height: 900 }, 'reduit', { reduced: true, profil: 'simple', prepare: page => page.addInitScript(() =>
+      localStorage.setItem('renzvi:chat', JSON.stringify({ orbe: 'blanc' }))) });
     const orb = face(page, '#renzvi-chat-panel header');
-    // La pose d’ouverture est temporaire. Comparer le regard au repos pour isoler l’effet de la souris.
+    await launch(page).dispatchEvent('click');
+    await pose(page, '#renzvi-chat-panel header', 'opened');
+    await painted(orb);
+    const opened = await eyes(orb.and(page.locator('[data-expression=opened]')));
     await pose(page, '#renzvi-chat-panel header', 'idle');
-    await waitForEyes(page, 0, .99, 1.01);
+    await painted(orb);
     const still = await eyes(orb);
-    assert.equal(still.blink, 0, 'pas de clignement en mouvement réduit');
+    assert.ok(opened.height > still.height && still.count > 0, 'les yeux passent de la réaction d’ouverture au repos '+JSON.stringify({opened,still}));
     await page.mouse.move(50, 50);
     assert.deepEqual(await eyes(orb), still);
     assert.equal(await panel(page).evaluate(n => getComputedStyle(n).transitionDuration.split(',').every(d => d.trim() === '0s')), true);

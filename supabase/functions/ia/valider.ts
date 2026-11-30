@@ -2,6 +2,8 @@
 // dans le cours. Une citation introuvable n'est pas présentée comme une source : son élément est marqué « source
 // absente ». Une sortie illisible fait échouer le travail (crédits rendus).
 
+import { lireAction, type ActionZvi } from './outils-zvi.ts';
+
 const replier = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
 const court = (v: unknown, max: number) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
@@ -27,14 +29,17 @@ export function retrouver(texte: string, citation: unknown): { debut: number; lo
 export class SortieInvalide extends Error {}
 
 const ACTIONS_ZVI = new Map([['tache', 140], ['note', 4000], ['cours', 200], ['mode', 200]]);
-type ActionZvi = { type: string; valeur?: string; source?: 'derniere_reponse'; apres?: number };
 
 function actionsZvi(s: Record<string, unknown>): ActionZvi[] {
   const actions = s.actions ?? (s.action ? [s.action] : []);
   if (!Array.isArray(actions) || actions.length > 10) throw new SortieInvalide('plan d’actions invalide');
   return actions.map((a, index) => {
     const max = ACTIONS_ZVI.get(a?.type);
-    if (!max) throw new SortieInvalide('action inconnue');
+    if (!max) {
+      const outil = lireAction(a, index);
+      if (!outil) throw new SortieInvalide('outil ou paramètres inconnus');
+      return outil;
+    }
     const valeur = typeof a.valeur === 'string' ? a.valeur.trim() : '';
     const source = a.type === 'note' && a.source === 'derniere_reponse';
     if (!source && (!valeur || valeur.length > max)) throw new SortieInvalide('contenu d’action invalide');

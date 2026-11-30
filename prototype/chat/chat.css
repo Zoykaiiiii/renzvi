@@ -26,8 +26,8 @@
 [data-slot=live-orb][data-expression=idle][data-paused] > div > span { animation-play-state: paused; }
 @keyframes chat-ia-gaze {
   0%, 8%, 16%, 45%, 53%, 81%, 90%, 100% { translate: 0 0; scale: 1; }
-  10%, 14% { translate: -110% 0; }
-  47%, 51% { translate: 110% 0; }
+  10%, 14% { translate: -280% 0; }
+  47%, 51% { translate: 280% 0; }
   83%, 88% { translate: 0 -27%; scale: 1 1.13; }
 }
 @keyframes chat-ia-blink {
@@ -74,13 +74,12 @@
 }
 .chat-ia-reply { max-width: 100%; }
 .chat-ia-thought { display: flex; align-items: center; height: 30px; color: var(--chat-muted); }
-.chat-ia-reply [data-expression=waiting] > div > span { translate: 40% -30%; }
 
 @media (prefers-reduced-motion: no-preference) {
   .chat-ia-reply[data-reveal] { --chat-reveal-time: 720ms; }
   .chat-ia-reply[data-reveal] .chat-ia-answer { animation: chat-ia-reveal var(--chat-reveal-time) cubic-bezier(.25,.7,.25,1) both; }
-  .chat-ia-reply [data-expression=speaking] { animation: chat-ia-speak var(--chat-reveal-time) ease-in-out; }
-  .chat-ia-reply [data-expression=limit] { animation: chat-ia-startled 280ms ease-out; }
+  [data-slot=live-orb][data-expression=speaking] { animation: chat-ia-speak 720ms ease-in-out; }
+  [data-slot=live-orb][data-expression=limit] { animation: chat-ia-startled 280ms ease-out; }
 }
 @keyframes chat-ia-reveal {
   from { clip-path: inset(0 100% 0 0); }
@@ -115,7 +114,7 @@
   color-scheme: dark; box-shadow: 0 16px 48px rgba(0,0,0,.35);
 }
 /* Nuit : un fin contour garde le personnage Noir visible sur le fond noir. */
-.chat-ia-panel[data-style=nuit] [data-slot=live-orb] { border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.16); }
+:is(.chat-ia-panel, .chat-ia-launch)[data-style=nuit] [data-slot=live-orb] { border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.16); }
 /* Choix de « Personnaliser le chat » : le choix actif est une pastille pleine, un pas de ton au-dessus du fond. */
 .chat-ia-choix { color: var(--chat-muted); transition: background-color .15s, color .15s; }
 .chat-ia-choix:hover { color: var(--chat-ink); }

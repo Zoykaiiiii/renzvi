@@ -389,12 +389,12 @@ window.cahierCarnet = function cahierCarnet(api) {
 
   // --- Annotations : chargement et repérage dans le texte ---------------------------------------------------------
   let marksLoad;
-  async function loadMarks(c) {
+  async function loadMarks(c, garderBrouillon = false) {
     const loading = marksLoad = Symbol();
     marksFor = c.id;
     marks = [];
     marksState = 'loading';
-    draft = null;
+    if (!garderBrouillon) draft = null;
     drawMargin();
     const [q, text, notes] = await Promise.all([
       sb.from('study_annotations').select('id,kind,page,pos,length,quote,surligne,souligne,color,note,created_at').eq('course_id', c.id).order('page').order('pos'),
@@ -1004,6 +1004,7 @@ window.cahierCarnet = function cahierCarnet(api) {
 
   return {
     isOpen: () => open,
+    rechargerNotes() { const c = api.course(); if (open && c) return loadMarks(c, true); },
     showCourse: () => setTab('cours'),
     // Le Cahier vient de redessiner son lecteur.
     drawn(r) {

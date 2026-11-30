@@ -7,11 +7,15 @@ import { MessageLoading } from "@/components/ui/message-loading";
 
 type Historique = { role: "user" | "assistant"; content: string }[];
 type Suite = (signal: AbortSignal) => Promise<Retour>;
-type Retour = { texte: string; reessayer?: Suite; annuler?: Suite };
+type Choix = { libelle: string; portee: string; suite: Suite };
+type Retour = {
+  texte: string; reessayer?: Suite; annuler?: Suite; libelleAnnuler?: string;
+  confirmation?: { libelle: string; accepter: Suite; refuser: Suite }; choix?: Choix[];
+};
 type Plan = { executer: Suite };
 type Envoi = { texte: string; fichiers?: File[]; historique?: Historique; suite?: Suite };
 type Message = { id: number; texte: string } & (
-  { role: "moi" } | { role: "note" } | { role: "attente" } | ({ role: "zvi" } & Retour) | { role: "erreur"; envoi: Envoi }
+  { role: "moi" } | { role: "note" } | { role: "attente" } | ({ role: "zvi"; outil?: boolean } & Retour) | { role: "erreur"; envoi: Envoi }
 );
 // Le service résout la promesse quand la réponse entière est prête.
 export type Repondre = (envoi: Envoi, signal: AbortSignal, historique: Historique) => Promise<string | Retour | Plan>;
@@ -47,11 +51,11 @@ function accentDuTheme() {
 
 // Le personnage de l'assistant : LiveOrb (components/ui/live-orb.tsx, composant fourni).
 // Sans WebGL, le composant montre lui-même un visage en CSS. Décoratif : le nom vient du bouton ou du titre.
-function Personnage({ size, orbe, accent, expression, dansLeFil = false }: { size: number; orbe: Orbe; accent: { color: string; eyeColor: string }; expression?: LiveOrbExpression; dansLeFil?: boolean }) {
+function Personnage({ size, orbe, accent, expression = "idle" }: { size: number; orbe: Orbe; accent: { color: string; eyeColor: string }; expression?: LiveOrbExpression }) {
   const props = orbe === "irise" ? { variant: "webgl" as const }
     : orbe === "accent" ? { variant: "custom" as const, ...accent }
     : { variant: orbe === "blanc" ? "white" as const : "black" as const };
-  return <span aria-hidden="true" className="pointer-events-none grid shrink-0"><LiveOrb interactive={false} useWebGL={!dansLeFil} size={size} expression={expression} {...props} /></span>;
+  return <span aria-hidden="true" className="pointer-events-none grid shrink-0"><LiveOrb shared interactive={false} size={size} expression={expression} {...props} /></span>;
 }
 
 const ACCUEILS = [
@@ -106,7 +110,18 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     request.current?.abort();
     request.current = null;
   }, []);
-  React.useEffect(() => { setReglages(lireReglages()); setAccent(accentDuTheme()); }, []);
+  React.useEffect(() => { setReglages(lireReglages()); }, []);
+  React.useEffect(() => {
+    if (reglages.orbe !== "accent") return;
+    const sync = () => {
+      const next = accentDuTheme();
+      setAccent(prev => prev.color === next.color && prev.eyeColor === next.eyeColor ? prev : next);
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-accent", "data-theme"] });
+    return () => observer.disconnect();
+  }, [reglages.orbe]);
   const regler = (r: Partial<Reglages>) => setReglages(prev => {
     const next = { ...prev, ...r };
     try { localStorage.setItem(CLE, JSON.stringify(next)); } catch {}
@@ -123,7 +138,6 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     reagir(next ? "opened" : "idle");
     setOpen(next);
     if (next) {
-      setAccent(accentDuTheme());
       const saut = 1 + Math.floor(Math.random() * (ACCUEILS.length - 1));
       setAccueil(i => (i + saut) % ACCUEILS.length);
     }
@@ -173,6 +187,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
       panel.current?.querySelector("textarea")?.focus({ preventScroll: true });
       setMsgs(m => m.filter(x => x.id !== retryId));
     }
+    let reprise = envoi;
     try {
       const retour = envoi.suite
         ? { executer: envoi.suite }
@@ -183,19 +198,20 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         // La réponse doit rester accessible même si le panneau est fermé pendant l’écriture.
         actionRequest.current = controller;
         setActionsEnCours(true);
+        reprise = { ...envoi, suite: retour.executer };
         resultat = await retour.executer(controller.signal);
       } else {
         resultat = retour;
       }
       if (request.current !== controller) return;
-      const reply: Message = { id: replyId, role: "zvi", ...(typeof resultat === "string" ? { texte: resultat } : resultat) };
+      const reply: Message = { id: replyId, role: "zvi", outil: typeof retour !== "string" && "executer" in retour, ...(typeof resultat === "string" ? { texte: resultat } : resultat) };
       setMsgs(m => [...m, reply]);
       setRevealId(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? null : replyId);
       reagir("replied");
     } catch (e) {
       if (request.current !== controller) return;
       const texte = e instanceof Error && e.name === "ZviErreur" ? e.message : "La réponse n’a pas abouti.";
-      const error: Message = { id: replyId, role: "erreur", texte, envoi };
+      const error: Message = { id: replyId, role: "erreur", texte, envoi: reprise };
       setMsgs(m => [...m, error]);
       reagir("error");
     } finally {
@@ -214,7 +230,21 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
     const extra = files?.length ? ` (${files.length} image jointe)` : "";
     const sent: Message = { id: ++id.current, role: "moi", texte: message + extra };
     if (repondre) {
-      const historique: Historique = msgs.filter(m => m.role === "moi" || m.role === "zvi")
+      const derniere = msgs[msgs.length - 1];
+      if (!files?.length && derniere?.role === "zvi" && derniere.choix) {
+        const saisie = message.toLowerCase().trim().replace(/[.!?]+$/, "");
+        const portee = /^(?:les deux|tous|tout)$/.test(saisie) ? "tous"
+          : /^(?:(?:le|du) )?widget(?: notes)?$/.test(saisie) ? "widget"
+          : /^(?:(?:les notes du|le|du) )?cahier$/.test(saisie) ? "cahier" : "";
+        const choix = derniere.choix.find(c => c.portee === portee);
+        if (choix) {
+          setMsgs(m => [...m, sent]);
+          void demander({ texte: message, suite: choix.suite }, derniere.id);
+          return;
+        }
+      }
+      // Les lectures d’outils sont affichées telles quelles et ne deviennent jamais des consignes du modèle.
+      const historique: Historique = msgs.filter(m => m.role === "moi" || (m.role === "zvi" && !m.outil))
         .slice(-6).map(m => ({ role: m.role === "moi" ? "user" : "assistant", content: m.texte.slice(0, 4000) }));
       setMsgs(m => [...m, sent]);
       void demander({ texte: message, fichiers: files, historique });
@@ -229,6 +259,10 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
   const apparence = { orbe: reglages.orbe, accent };
   const personnage = { ...apparence, expression };
   const messages: Message[] = attenteId === null ? msgs : [...msgs, { id: attenteId, role: "attente", texte: "" }];
+  const avatarId = attenteId ?? msgs.reduce<number | null>(
+    (dernier, message) => message.role === "zvi" || message.role === "erreur" ? message.id : dernier,
+    null,
+  );
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"][data-state="open"]')) {
@@ -322,17 +356,22 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                 <li key={m.id} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-2xl bg-[var(--chat-bubble)] px-3.5 py-2 text-[15px] leading-normal">{m.texte}</li>
               ) : m.role === "zvi" || m.role === "attente" ? (
                 <li key={m.id} className="chat-ia-reply flex items-start gap-2.5 self-start" data-reveal={m.id === revealId || undefined}>
-                  <Personnage size={30} dansLeFil {...apparence} expression={m.role === "attente" ? "waiting" : m.id === revealId ? "speaking" : undefined} />
+                  <div aria-hidden="true" className="w-[30px] shrink-0">
+                    {m.id === avatarId && <Personnage size={30} {...apparence} expression={m.role === "attente" ? "waiting" : m.id === revealId ? "speaking" : "idle"} />}
+                  </div>
                   {m.role === "attente" ? (
                     <span className="chat-ia-thought"><MessageLoading /></span>
                   ) : (
                     <div className="min-w-0">
                       <p className="chat-ia-answer whitespace-pre-wrap break-words py-1 text-[15px] leading-normal"
                         onAnimationEnd={() => setRevealId(current => current === m.id ? null : current)}>{m.texte}</p>
-                      {(m.reessayer || m.annuler) && (
+                      {(m.confirmation || m.choix || m.reessayer || m.annuler) && (
                         <div className="flex flex-wrap gap-3 text-[13px] text-[var(--chat-muted)]">
+                          {m.choix?.map(c => <button key={c.portee} type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: c.libelle, suite: c.suite }, m.id)}>{c.libelle}</button>)}
+                          {m.confirmation && <><button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.confirmation?.accepter }, m.id)}>{m.confirmation.libelle}</button>
+                            <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.confirmation?.refuser }, m.id)}>Annuler</button></>}
                           {m.reessayer && <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.reessayer }, m.id)}>Réessayer</button>}
-                          {m.annuler && <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.annuler }, m.id)}>Annuler les ajouts</button>}
+                          {m.annuler && <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.annuler }, m.id)}>{m.libelleAnnuler ?? "Annuler les ajouts"}</button>}
                         </div>
                       )}
                     </div>
@@ -340,7 +379,9 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                 </li>
               ) : m.role === "erreur" ? (
                 <li key={m.id} className="chat-ia-reply flex items-start gap-2.5 self-start text-[13px] leading-snug text-[var(--chat-error)]">
-                  <Personnage size={30} dansLeFil {...apparence} expression="limit" />
+                  <div aria-hidden="true" className="w-[30px] shrink-0">
+                    {m.id === avatarId && <Personnage size={30} {...apparence} expression="limit" />}
+                  </div>
                   <div className="min-w-0 break-words pt-1">
                     <p>{m.texte}</p>
                     <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander(m.envoi, m.id)}>Réessayer</button>
@@ -363,6 +404,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
         type="button"
         onClick={() => toggle(!open)}
         aria-label={open ? "Fermer Zvi" : "Ouvrir Zvi"}
+        data-style={reglages.style}
         aria-expanded={open}
         aria-controls="renzvi-chat-panel"
         className={`chat-ia-launch grid place-items-center rounded-full shadow-[0_6px_20px_rgba(23,25,28,0.22)] ${open ? "bg-[var(--paper,#fff)] text-[var(--ink,#1F2023)] ring-1 ring-black/5" : ""}`}

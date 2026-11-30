@@ -302,7 +302,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
   }) ?? null;
   // Ouvrir et réduire en glissant depuis la place du widget (comme la vue agrandie des autres widgets), pas d'un coup.
   // Transform seulement ; rien en mouvement réduit.
-  let glisse = null, anchor = null, inerted = [];
+  let glisse = null, anchor = null, inerted = [], chatInerte = null;
   function expand(open) {
     if (open === box.classList.contains('cahier-open')) return;
     if (open && (box.closest('[inert]') || document.body.classList.contains('cahier-lock'))) return;
@@ -315,13 +315,16 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
       anchor = document.createComment('Cahier');
       box.before(anchor);
       document.body.append(box);
-      inerted = [...document.body.children].filter(n => n !== box && !n.inert && !n.matches('#wall,script,style,link,dialog,[popover]'));
+      const chat = document.getElementById('renzvi-chat');
+      if (chat?.inert) { chatInerte = chat; chat.inert = false; }
+      inerted = [...document.body.children].filter(n => n !== box && !n.inert && !n.matches('#wall,#renzvi-chat,script,style,link,dialog,[popover]'));
       for (const n of inerted) n.inert = true;
     } else {
       anchor.replaceWith(box);
       anchor = null;
       for (const n of inerted) n.inert = false;
       inerted = [];
+      if (chatInerte) { chatInerte.inert = true; chatInerte = null; }
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; persist(); }
     }
     grow.textContent = open ? 'Réduire' : 'Agrandir';
@@ -351,7 +354,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
   }
   const onKey = e => {
     if (e.key !== 'Escape' || !box.classList.contains('cahier-open')) return;
-    if (e.target.closest?.('dialog[open]')) return;
+    if (e.target.closest?.('dialog[open], #renzvi-chat')) return;
     e.stopPropagation();
     if (!carnet?.escape()) closeReader();
   };
@@ -375,11 +378,16 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
   document.addEventListener('keydown', onKey); // sur la page : le focus peut tomber hors du widget (bouton retiré après une réponse)
   // Garde le dernier endroit choisi dans le texte : toucher un bouton sur téléphone peut effacer la sélection.
   // Une sélection non vide propose d'en faire une carte ; elle reste proposée tant que le texte affiché ne change pas.
+  let passageZvi = null;
   const onSelect = () => {
     const p = selectionPos();
     if (p) lastPick = p;
     const r = selectionRange();
-    if (r) { lastSel = r; cardBar.hidden = mode !== 'read'; }
+    if (r) {
+      lastSel = { ...r, cours: current, chapitre: course()?.chapters[chapterIndex]?.id };
+      passageZvi = lastSel;
+      cardBar.hidden = mode !== 'read';
+    } else if (!document.activeElement?.closest('#renzvi-chat')) passageZvi = null;
   };
   document.addEventListener('selectionchange', onSelect);
 
@@ -1066,22 +1074,64 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
   const onZvi = ({ detail }) => {
     if (apercu || box.dataset.widget !== 'cahier' || state !== 'ready') return;
     if (job || importDialog?.open) { detail.message = 'Termine l’import en cours avant d’ouvrir un autre cours.'; return; }
-    if (box.closest('[inert]')) { detail.message = 'Ferme la vue agrandie avant d’ouvrir le cours.'; return; }
-    const replier = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-    const titre = replier(detail.titre);
-    const exacts = courses.filter(c => replier(c.title) === titre);
-    const trouves = exacts.length ? exacts : courses.filter(c => replier(c.title).includes(titre));
-    if (trouves.length !== 1) {
+    const replier = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+    const chercher = (liste, nom) => {
+      const texte = replier(nom);
+      if (!texte) return [];
+      const exacts = liste.filter(x => x.id === nom || replier(x.title) === texte);
+      return exacts.length ? exacts : liste.filter(x => replier(x.title).includes(texte));
+    };
+    let trouves = detail.titre ? chercher(courses, detail.titre) : courses;
+    if (detail.titre && trouves.length !== 1) {
       detail.message = trouves.length ? 'Plusieurs cours correspondent. Précise le titre.' : 'Je ne trouve pas ce cours dans ton Cahier.';
       return;
     }
-    openCourse(trouves[0].id);
+    let chapitre;
+    if (detail.chapitre) {
+      const candidats = trouves.flatMap(c => c.chapters.map(ch => ({ ...ch, cours: c })));
+      const chapitres = chercher(candidats, detail.chapitre);
+      if (chapitres.length !== 1) {
+        detail.message = chapitres.length ? 'Plusieurs chapitres correspondent. Précise le cours et le chapitre.' : 'Je ne trouve pas ce chapitre dans ton Cahier.';
+        return;
+      }
+      chapitre = chapitres[0];
+      trouves = [chapitre.cours];
+    }
+    if (trouves.length !== 1) { detail.message = 'Précise le cours à ouvrir.'; return; }
+    const c = trouves[0];
+    detail.cible = c.id;
+    if (chapitre) detail.chapitre = chapitre.id;
+    if (detail.resoudre) { detail.ok = true; return; }
+    if (box.closest('[inert]')) { detail.message = 'Ferme la vue agrandie avant d’ouvrir le cours.'; return; }
+    openCourse(c.id, !chapitre);
+    if (chapitre) openChapter(c.chapters.findIndex(ch => ch.id === chapitre.id));
     expand(true);
     grow.focus({ preventScroll: true });
     detail.ok = true;
-    detail.message = `Cours « ${trouves[0].title} » ouvert.`;
+    detail.message = chapitre ? `Chapitre « ${chapitre.title} » ouvert dans « ${c.title} ».` : `Cours « ${c.title} » ouvert.`;
   };
   if (!apercu) document.addEventListener('renzvi:zvi-cours', onZvi);
+  const selectionZvi = ({ detail }) => {
+    const c = course();
+    if (!c || !box.classList.contains('cahier-open') || mode !== 'read' || query || view.hidden || !lastSel || passageZvi !== lastSel ||
+        lastSel.cours !== c.id || lastSel.chapitre !== c.chapters[chapterIndex]?.id) return;
+    const { page, offset, length, text } = lastSel;
+    if (length > 2000) { detail.message = 'Sélectionne un passage de 2 000 caractères maximum.'; return; }
+    detail.selection = { course_id: c.id, page, pos: offset, length, quote: text };
+  };
+  const rafraichirNotesZvi = () => {
+    livreData.clear();
+    const c = course();
+    if (!c) return;
+    if (carnet?.isOpen()) carnet.rechargerNotes();
+    else if (box.classList.contains('cahier-livre-on')) loadText(c).then(t => {
+      if (!gone && course() === c && !carnet?.isOpen()) drawLivre(c, t);
+    }, () => {});
+  };
+  if (!apercu) {
+    document.addEventListener('renzvi:zvi-selection', selectionZvi);
+    document.addEventListener('renzvi:zvi-notes-cahier', rafraichirNotesZvi);
+  }
 
   const onSaved = e => {
     if (e.detail.widget !== 'cahier' || e.detail.from !== 'etude') return;
@@ -1121,6 +1171,8 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     document.removeEventListener('selectionchange', onSelect);
     document.removeEventListener('renzvi:revoir', onRevoir);
     document.removeEventListener('renzvi:zvi-cours', onZvi);
+    document.removeEventListener('renzvi:zvi-selection', selectionZvi);
+    document.removeEventListener('renzvi:zvi-notes-cahier', rafraichirNotesZvi);
     document.removeEventListener('renzvi:donnees', onSaved);
     document.removeEventListener('renzvi:importer', onPrefill);
     document.removeEventListener('renzvi:cours', onClassified);

@@ -248,7 +248,7 @@ window.vuePages = function vuePages(ctx) {
   }
   function selectPage(p, focusDot) {
     ctx.cancelFavorite?.();
-    goTo(p, focusDot);
+    return goTo(p, focusDot);
   }
   function drawDots() {
     dots.replaceChildren();
@@ -860,8 +860,27 @@ window.vuePages = function vuePages(ctx) {
     if (q && [q.p, q.c, q.r, q.w, q.h].every(Number.isInteger) && q.p < state.n && fits(state.d, id, q)) state.d[id] = { ...q };
     relayout();
   }
+  // Même grille et mêmes contraintes que le glisser, y compris sur le téléphone qui l'affiche en pile.
+  function prevoirPlace(id, args, origine) {
+    if (gesture || temp >= 0) return { ok: false, message: 'Termine le déplacement en cours.' };
+    const q = state.d[id] ?? origine;
+    const [w, h] = q ? [q.w, q.h] : startSize(id);
+    const p = args.page != null ? args.page - 1 : state.d[id]?.p ?? page;
+    if (!Number.isInteger(p) || p < 0 || p >= state.n) return { ok: false, message: 'Cette page est introuvable dans ce mode.' };
+    const [mw, mh] = minOf(id);
+    const place = { p, c: args.colonne != null ? args.colonne - 1 : q?.c ?? 0, r: args.ligne != null ? args.ligne - 1 : q?.r ?? 0, w: args.largeur ?? w, h: args.hauteur ?? h };
+    if (![place.c, place.r, place.w, place.h].every(Number.isInteger) || place.w < mw || place.h < mh) {
+      return { ok: false, message: `Ce widget demande au minimum ${mw} colonnes sur ${mh} lignes.` };
+    }
+    if (!fits(state.d, id, place) && args.colonne == null && args.ligne == null && args.largeur == null && args.hauteur == null) {
+      const libre = firstFree(state.d, id, w, h, p);
+      if (libre.p === p) return { ok: true, place: libre };
+    }
+    return fits(state.d, id, place) ? { ok: true, place } : { ok: false, message: 'La place demandée est occupée ou dépasse la grille.' };
+  }
   return {
     relayout, leave, edit, reveal, reset, placeAgain, bounds: gridRect,
+    prevoirPlace, poser: (id, q) => commit(id, q, 'est placé'),
     place: id => state.d[id] ? { ...state.d[id] } : null,
     // Pour le panneau Personnaliser : les pages du mode, celle affichée, et leur gestion.
     pages: () => Array.from({ length: state.n - (temp >= 0 ? 1 : 0) }, (_, p) => ({ name: name(p), custom: !!state.t[p], count: onPageIds(p).length })),
