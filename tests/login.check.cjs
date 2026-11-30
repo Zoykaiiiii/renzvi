@@ -345,19 +345,20 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('[data-widget=semaine]');
     const box = page.locator('[data-widget=semaine]');
-    const labels = () => box.locator('.week li').evaluateAll(l => l.map(x => x.ariaLabel));
     assert.equal(await box.locator('.week-total').textContent(), '1 h 45');
-    assert.deepEqual(await labels(), ['lundi : 30 min', 'mardi : 50 min', 'mercredi : 25 min', 'jeudi : à venir', 'vendredi : à venir', 'samedi : à venir', 'dimanche : à venir']);
-    assert.equal(await box.locator('.week li.today').getAttribute('aria-label'), 'mercredi : 25 min');
-    assert.equal(await box.locator('.week li').nth(0).locator('i').evaluate(i => Number(i.style.getPropertyValue('--week-value'))), .5);
-    assert.equal(await box.locator('.desc').isVisible(), false);
+    assert.equal(await box.locator('.focus-week-caption').textContent(), 'Cette semaine');
+    await box.locator('.focus-history-open').click();
+    const history = page.getByRole('dialog', { name: 'Historique du focus' });
+    assert.equal(await history.locator('.focus-history-total').textContent(), '3 h 24');
+    assert.equal(await history.locator('[data-day="2026-11-04"]').getAttribute('aria-label'), 'mercredi 4 novembre · 25 min');
+    await history.getByRole('button', { name: 'Fermer' }).click();
+    await history.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Démarrer' }).click();
     await page.clock.runFor(15 * 60000 + 1000);
     assert.equal(await box.locator('.week-total').textContent(), '2 h');
-    assert.equal(await box.locator('.week li').nth(2).getAttribute('aria-label'), 'mercredi : 40 min');
     await page.clock.runFor(2000);
     await saved(page);
-    assert.deepEqual(db.rows.minuteur.log, { '2026-11-01': 99, '2026-11-02': 30, '2026-11-03': 50, '2026-11-04': 15 });
+    assert.deepEqual(db.rows.minuteur.log, { '2026-10-01': 40, '2026-11-01': 99, '2026-11-02': 30, '2026-11-03': 50, '2026-11-04': 15 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepEqual(errors, []);
     await context.close();
@@ -367,8 +368,8 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await fresh.page.goto(`${base}/dashboard.html`);
     await fresh.page.waitForSelector('[data-widget=semaine]');
     assert.equal(await fresh.page.locator('.week-total').textContent(), '0 min');
-    assert.ok(await fresh.page.locator('[data-widget=semaine] .desc').isVisible());
-    assert.equal(await fresh.page.locator('.week li').nth(0).getAttribute('aria-label'), 'lundi : 0 min');
+    assert.ok(await fresh.page.locator('[data-widget=semaine] .focus-week-caption').isVisible());
+    assert.ok(await fresh.page.locator('.focus-history-open').isVisible());
     await fresh.context.close();
   }
 

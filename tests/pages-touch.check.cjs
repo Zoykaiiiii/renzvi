@@ -92,7 +92,7 @@ const { start } = require('./demo.cjs');
       assert.equal(await page.evaluate(() => window.screenWrites) - writes, cancel ? 0 : 1);
       await page.waitForTimeout(900);
     }
-    for (const selector of ['.week-total', '.week-day', '.pl-info', '.pg-dot i', '.bar-btn span', '[data-widget=taches] .head h2']) {
+    for (const selector of ['.week-total', '.pl-info', '.pg-dot i', '.bar-btn span', '[data-widget=taches] .head h2']) {
       assert.equal(await page.locator(selector).first().evaluate(n => getComputedStyle(n).webkitUserSelect), 'none');
     }
     const selection = await card('semaine').evaluate(widget => {

@@ -91,7 +91,7 @@ try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (co
   --brand-ink:#17191c; --ink:var(--brand-ink); --slate:#55565c; --error:#b3261e;
   /* Accent : posé par le script (applyAccent), toujours à 4,5:1 minimum avec --on-accent, vérifié par tests/personnalisation.check.cjs. */
   --accent:#1b6e66; --on-accent:#fff;
-  --tint:rgba(23,25,28,.06); --rule:rgba(23,25,28,.08); --edge:rgba(23,25,28,.16); --week-bar:rgba(23,25,28,.24);
+  --tint:rgba(23,25,28,.06); --rule:rgba(23,25,28,.08); --edge:rgba(23,25,28,.16);
   /* Sans photo : un fond gris clair neutre et des panneaux presque blancs. Sur une photo : un verre plus clair et plus flou, pour lire sans effort. */
   --ground:#f1f2f4; --wall-glass:rgba(255,255,255,.84);
   --glass:rgba(255,255,255,min(1,.88 + var(--boost,0))); --glass-wall:rgba(255,255,255,min(1,.76 + var(--boost,0))); --glass-solid:rgba(252,252,253,.96); --slate-wall:#43454b;
@@ -114,7 +114,7 @@ try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (co
   color-scheme:dark;
   --ink:#f2f2f0; --slate:#a3a4a8; --error:#ff8a80;
   --accent:#5cc0b2; --on-accent:#141414;
-  --tint:rgba(255,255,255,.07); --rule:rgba(255,255,255,.08); --edge:rgba(255,255,255,.16); --week-bar:rgba(255,255,255,.26);
+  --tint:rgba(255,255,255,.07); --rule:rgba(255,255,255,.08); --edge:rgba(255,255,255,.16);
   --ground:#111112; --wall-glass:rgba(24,24,26,.84);
   --glass:rgba(30,30,32,min(1,.9 + var(--boost,0))); --glass-wall:rgba(22,22,24,min(1,.74 + var(--boost,0))); --glass-solid:rgba(28,28,30,.97); --slate-wall:#b8b9bd;
   --glass-edge:rgba(255,255,255,.08); --glass-shine:inset 0 1px 0 rgba(255,255,255,.05),0 2px 8px rgba(0,0,0,.3);
@@ -302,7 +302,7 @@ body.has-wall .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glas
 :root{
   --poli-rgb:250 251 253; --poli-default:.78; --poli-edge:rgb(255 255 255 / .58);
   --poli-shine:inset 0 1px 0 rgb(255 255 255 / .92),0 6px 20px rgb(16 23 36 / .12);
-  --poli-slate:#3b4551; --poli-line:rgb(27 42 57 / .25); --poli-chart:#596d83;
+  --poli-slate:#3b4551; --poli-line:rgb(27 42 57 / .25);
   --poli-surface:rgb(var(--poli-rgb) / max(var(--poli-min,.68),var(--poli-alpha,var(--poli-default))));
   --poli-filter:blur(var(--poli-flou,12px)) saturate(1.12);
   --poli-inset:rgb(var(--poli-rgb) / .48); --poli-read:rgb(var(--poli-rgb) / .68);
@@ -310,7 +310,7 @@ body.has-wall .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glas
 :root[data-theme=dark]{
   --poli-rgb:20 22 27; --poli-default:.72; --poli-edge:rgb(215 229 247 / .24);
   --poli-shine:inset 0 1px 0 rgb(238 247 255 / .24),0 7px 24px rgb(0 0 0 / .28);
-  --poli-slate:#dce1e9; --poli-line:rgb(231 239 250 / .37); --poli-chart:#a8b7c9;
+  --poli-slate:#dce1e9; --poli-line:rgb(231 239 250 / .37);
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root{--poli-min:.96;--poli-filter:none}
@@ -330,8 +330,6 @@ body.has-wall .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glas
 }
 :root[data-fini=poli] .widget .boarding{background:var(--poli-inset);box-shadow:inset 0 0 0 1px var(--edge)}
 :root[data-fini=poli] .widget .bstub svg{fill:currentColor}
-:root[data-fini=poli] .widget .week{color:var(--ink)}
-:root[data-fini=poli] .widget .week li:not(.today) .week-bar i{background:var(--poli-chart)}
 :root[data-fini=poli] .widget:not(.cahier-open) :is(.notes,.cahier-text,.cahier-feuille){background:var(--poli-read)}
 :root[data-fini=poli] .widget .notes{padding:10px;border-radius:var(--r-control);box-shadow:inset 0 0 0 1px var(--edge)}
 :root[data-fini=poli] .widget:not(.cahier-open) .cahier-text{padding-inline:10px}
@@ -625,15 +623,7 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 .focus-time{margin-top:12px}
 .bar{height:6px;margin-top:12px;border-radius:var(--pill);background:var(--tint);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--accent);transform-origin:left;transform:scaleX(0)}
-.week-total{font-size:32px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:16px;padding:0;list-style:none;font-size:12px;color:var(--slate);font-variant-numeric:tabular-nums;text-align:center}
-.week-bar{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;height:96px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
-.week-bar i{display:block;height:calc(var(--week-value)*var(--week-scale,72px));background:var(--week-bar);border-radius:4px 4px 0 0}
-.week-day{display:block;margin-top:4px}
-.week .today{color:var(--ink);font-weight:600}
-.week .today i{background:var(--accent)}
-.week-period{max-width:100%;padding:4px;border:0;border-radius:var(--r-control);background:var(--field);color:inherit;font:inherit}
-.week-period option{background:var(--paper);color:var(--ink)}
+
 .ctrl{display:flex;gap:8px;margin-top:16px}
 
 .habit{padding:8px 0;border-bottom:1px solid var(--rule)}
@@ -771,11 +761,8 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 .vol-said:empty{display:none}
 @media (max-width:727px){
   html{scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-  [data-widget=vol]>.head,[data-widget=semaine]>.head{flex-wrap:wrap}
+  [data-widget=vol]>.head{flex-wrap:wrap}
   [data-widget=vol]>.head .meta{white-space:normal}
-  [data-widget=semaine]>.head h2{margin-right:auto}
-  [data-widget=semaine]>.head .meta{order:1;flex-basis:100%;min-width:0;margin-left:0}
-  .week-period{min-height:36px;font-size:16px}
   [data-widget=vol]>.body .vol-time{flex-wrap:wrap;gap:8px}
   [data-widget=vol]>.body .dial-pm button{width:44px;height:44px}
   [data-widget=vol]>.body .vol-go{height:auto;min-height:44px}
@@ -1051,6 +1038,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 </style>
 <link rel="stylesheet" href="dash/language.css">
 <script src="dash/language.js" defer></script>
+<link rel="stylesheet" href="dash/focus-history.css">
 </head>
 <body class="renzvi-dashboard">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><rect id="renzvi-square" width="9" height="9" rx="3" fill="currentColor"/></defs></svg>
@@ -1393,6 +1381,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <script src="chill/chill.js"></script>
 <script src="dash/comet-dial.js"></script>
 <script src="dash/minuteur.js"></script>
+<script src="dash/focus-history.js"></script>
 <script src="dash/option-wheel.js"></script>
 <script src="dash/modes.js"></script>
 <script src="dash/layout.js"></script>
@@ -1548,9 +1537,10 @@ const listOf = value => Array.isArray(value) ? value : [];
 const dayKey = date => date.toLocaleDateString('sv');
 // Pluriel simple ; un mot qui finit déjà par s, x ou z ne change pas (« 3 cours », pas « 3 courss »).
 const plural = (n, word) => `${n} ${word}${n > 1 && !/[sxz]$/.test(word) ? 's' : ''}`;
-// Minutes de focus par jour d'un widget, gardées 14 jours. Reprend aussi le dernier jour noté avant l'existence de cet historique.
+// Minutes de focus par jour d'un widget, gardées jusqu’au début du mois précédent. Reprend aussi le dernier jour noté avant l'existence de cet historique.
 function focusLog(data) {
-  const oldest = dayKey(new Date(Date.now() - 14 * 864e5));
+  const now = new Date();
+  const oldest = dayKey(new Date(now.getFullYear(), now.getMonth() - 1, 1, 12));
   const log = Object.fromEntries(Object.entries(data?.log ?? {}).filter(([day, minutes]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= oldest && Number.isFinite(minutes) && minutes > 0));
   if (typeof data?.day === 'string' && data.day >= oldest && Number.isFinite(data.minutes) && data.minutes > (log[data.day] ?? 0)) log[data.day] = data.minutes;
   return log;
@@ -2450,57 +2440,7 @@ const WIDGETS = [
   },
   {
     id: 'semaine', title: renzviT('focusTime'), desc: 'Tes minutes de la semaine, vols et minuteur réunis.',
-    render({ body, meta, focusLogs }) {
-      const total = el('div', 'week-total');
-      const hint = el('p', 'desc', renzviT('emptyFocusWeek'));
-      const week = el('ol', 'week');
-      week.ariaLabel = renzviT('focusPerDay');
-      const period = el('select', 'week-period');
-      period.dataset.native = '';
-      period.ariaLabel = renzviT('focusPeriod');
-      period.append(new Option(renzviT('thisWeek'), '0'), new Option(renzviT('lastWeek'), '7'));
-      period.onchange = draw;
-      meta.append(period);
-      const locale = document.documentElement.lang || 'fr';
-      const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' });
-      const shortDay = new Intl.DateTimeFormat(locale, { weekday: 'short' });
-      function draw() {
-        const now = new Date(), today = dayKey(now), logs = focusLogs();
-        const days = Array.from({ length: 7 }, (_, i) => {
-          const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7 - Number(period.value) + i);
-          const key = dayKey(date);
-          return { date, key, minutes: logs.reduce((sum, log) => sum + (log[key] ?? 0), 0) };
-        });
-        const sum = days.reduce((all, d) => all + d.minutes, 0);
-        const top = Math.max(60, ...days.map(d => d.minutes));
-        total.textContent = durationLabel(sum);
-        hint.hidden = sum > 0;
-        week.replaceChildren(...days.map(d => {
-          const li = el('li', d.key === today ? 'today' : '');
-          const name = weekday.format(d.date);
-          const future = d.key > today;
-          li.ariaLabel = future ? renzviT('futureFocusDay', name) : renzviT('focusDayMinutes', name, d.minutes);
-          const column = el('div', 'week-bar');
-          column.setAttribute('aria-hidden', 'true');
-          const bar = el('i');
-          bar.style.setProperty('--week-value', d.minutes / top);
-          column.append(el('span', '', future ? '–' : String(d.minutes)), bar);
-          const letter = el('span', 'week-day', shortDay.format(d.date).replace(/\.$/, ''));
-          letter.setAttribute('aria-hidden', 'true');
-          li.append(column, letter);
-          return li;
-        }));
-      }
-      draw();
-      body.append(total, hint, week);
-      // Le jour peut changer pendant que l'écran reste ouvert.
-      document.addEventListener('renzvi:focus', draw);
-      document.addEventListener('visibilitychange', draw);
-      return () => {
-        document.removeEventListener('renzvi:focus', draw);
-        document.removeEventListener('visibilitychange', draw);
-      };
-    },
+    render: ctx => focusHistoryWidget(ctx),
   },
   {
     id: 'notes', title: 'Notes', desc: 'Une idée, une liste, un numéro.',
@@ -3609,6 +3549,10 @@ if (!sb) {
   }
   // Ouvrir et fermer un widget, depuis sa place : réutilisé par toutes les présentations.
   function zoom(next) {
+    if (next?.box.dataset.widget === 'semaine') {
+      next.box.querySelector('.focus-history-open')?.click();
+      return;
+    }
     if (next) cancelFavorite();
     const prev = zoomed;
     zoomed = next === prev ? null : next;

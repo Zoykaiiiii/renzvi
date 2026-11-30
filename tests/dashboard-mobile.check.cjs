@@ -106,22 +106,19 @@ async function fits(card, selectors) {
         assert.equal(noteLayout.display !== 'none', width >= 390, JSON.stringify(noteLayout));
         if (width >= 390) assert.equal(await cahier.locator('.cahier-livre-liste li').innerText(), 'Revoir le transport passif');
         await fits(vol, ['.boarding', '.bstub svg', '.bfields', '.vol-time', '.vol-go']);
-        await fits(focus, ['.week-total', '.week-period', '.week-bar', '.week-day']);
+        await fits(focus, ['.week-total', '.focus-history-open']);
         await vol.scrollIntoViewIfNeeded();
         assert.ok(await page.evaluate(() => scrollY > 0 && document.querySelector('#board').scrollTop === 0));
       }
-      assert.equal(await focus.locator('.week li').count(), 7);
-      const columns = await focus.locator('.week-bar').evaluateAll(bars => bars.map(bar => ({
-        width: bar.getBoundingClientRect().width, baseline: getComputedStyle(bar).borderBottomWidth,
-      })));
-      assert.ok(columns.every(col => Math.abs(col.width - columns[0].width) < 1 && col.baseline === '1px'));
       assert.equal(await focus.locator('.week-total').textContent(), '1 h 10');
-      const period = focus.locator('.week-period');
-      await period.selectOption('7');
-      assert.equal(await focus.locator('.week-total').textContent(), '35 min');
-      assert.equal(await focus.locator('.week-bar > span').last().textContent(), '35');
-      assert.equal(await focus.locator('.week-day').last().textContent(), { fr: 'dim', en: 'Sun', es: 'dom' }[locale]);
-      await period.selectOption('0');
+      await focus.locator('.focus-history-open').click();
+      const history = page.locator('dialog.focus-history');
+      assert.equal(await history.locator('.focus-history-day').count(), 7);
+      await history.locator('.focus-history-periods button').nth(1).click();
+      assert.equal(await history.locator('.focus-history-total').textContent(), '1 h 45');
+      assert.equal(await history.locator('.focus-history-day').count(), 14);
+      await history.locator('.q-fiche-head button').click();
+      await history.waitFor({ state: 'detached' });
 
       if (process.env.SHOTS && width === 390 && locale === 'fr') {
         await page.evaluate(() => document.fonts.ready);
@@ -132,9 +129,10 @@ async function fits(card, selectors) {
       }
 
       await focus.locator('button.zoom').click();
-      await focus.and(page.locator('.zoomed')).waitFor();
-      await fits(focus, ['.week-bar', '.week-day', '.week-period']);
-      await focus.locator('.zoom-back').click();
+      await history.waitFor();
+      assert.equal(await history.locator('.focus-history-day').count(), 7);
+      await history.locator('.q-fiche-head button').click();
+      await history.waitFor({ state: 'detached' });
 
       if (mobile) {
         await cahier.locator('.cahier-add').click();
