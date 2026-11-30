@@ -1,7 +1,7 @@
 // Présentation « Pages » (disposition par défaut depuis le 16 nov.) : les widgets d'un mode rangés sur des pages
 // horizontales, comme l'écran d'accueil d'un téléphone. Un mode (Study, Chill…) est un usage ; ses pages rangent ses
 // widgets. Chaque page est une grille de 12 colonnes sur 6 rangées qui tient dans l'écran ; on passe d'une page à l'autre
-// en balayant (défilement horizontal natif, aimanté, qui laisse leurs gestes aux dessins, curseurs et jeux), par les points
+// en balayant (défilement horizontal natif et aimanté), par les points
 // du bas, ou au clavier depuis les points. « + » ajoute une page vide.
 // Appui long sur un widget, ou « Disposer les widgets » : édition. On glisse un widget sur les cases, on tire son coin pour
 // changer sa taille ; on le tient contre le bord droit ou gauche pour l'emmener sur la page voisine (au-delà de la dernière,
@@ -28,8 +28,10 @@ window.vuePages = function vuePages(ctx) {
   const NEVER = 'button,a,input,textarea,select,label,option,summary,[contenteditable]:not([contenteditable=false]),canvas,iframe,video,audio,svg,img,[role=slider],[role=listbox],[role=option],[role=button],[tabindex],.notes,.comet-dial,.pg-move,.pg-size,.pg-remove';
   const off = new AbortController(), signal = off.signal;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => motion.matches;
   const narrow = () => innerWidth < NARROW;
+  const gapOf = () => parseFloat(getComputedStyle(board).getPropertyValue('--gap')) || 16;
   const minOf = id => MIN[id] ?? [3, 2];
   const node = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
   // Dernière page vue, par mode et par appareil.
@@ -40,6 +42,13 @@ window.vuePages = function vuePages(ctx) {
   let page = (() => { try { return Number(localStorage.getItem(memoKey)) || 0; } catch { return 0; } })();
   let editing = false, press = null, gesture = null, m = null, shownN = 1, temp = -1;
   const touched = new Set(), snaps = [], cells = [], empties = [];
+  const viewport = board.parentElement;
+  let slides = [];
+  const stopSlide = () => {
+    for (const a of slides) a.cancel();
+    slides = [];
+  };
+  motion.addEventListener('change', () => { if (reduced()) stopSlide(); }, { signal });
 
   function clean(raw) {
     const d = {};
@@ -110,31 +119,50 @@ window.vuePages = function vuePages(ctx) {
   }
 
   function measure(rows) {
-    const gap = parseFloat(getComputedStyle(board).columnGap) || 16, cols = narrow() ? PHONE_COLS : COLS;
-    const W = board.clientWidth, top = board.getBoundingClientRect().top + scrollY;
+    const gap = gapOf(), cols = narrow() ? PHONE_COLS : COLS;
+    const grid = viewport.parentElement.getBoundingClientRect(), width = document.documentElement.clientWidth;
+    const left = grid.left, right = width - grid.right, W = grid.width;
+    const top = board.getBoundingClientRect().top + scrollY;
     // La page tient dans l'écran, sous l'en-tête, avec la place des points en dessous.
     const fit = Math.max(ROWS * MIN_CELL_H + (ROWS - 1) * gap, innerHeight - top - 64);
     const ch = (fit - (ROWS - 1) * gap) / ROWS;
-    // Colonne arrondie au 1/64 de pixel supérieur, l'unité du navigateur : une page ne déborde jamais d'un fil sur la suivante.
-    return { gap, cols, W, H: rows * ch + (rows - 1) * gap, cw: Math.ceil((W - cols * gap) / cols * 64) / 64, ch };
+    const cw = Math.floor((W - (cols - 1) * gap) / cols * 64) / 64;
+    return { gap, cols, W, left, right, width, H: rows * ch + (rows - 1) * gap, cw, ch };
   }
-  // Début réel d'une page dans la rangée, lu sur son repère. Pas « page × largeur » : le navigateur arrondit chaque
-  // colonne (1/64 px), l'écart s'accumule de page en page et laissait voir un bout de la page voisine.
-  const startOf = p => snaps[p]?.offsetLeft ?? p * (m?.W || 0);
+  // Chaque page occupe la largeur du viewport, marges comprises.
+  const startOf = p => p * m.width;
   const nearest = () => {
-    let best = 0;
-    for (let p = 1; p < shownN; p++) if (Math.abs(startOf(p) - board.scrollLeft) < Math.abs(startOf(best) - board.scrollLeft)) best = p;
-    return best;
+    return clamp(Math.round(viewport.scrollLeft / m.width), 0, shownN - 1);
   };
-  const area = (q, cols) => ({ col: `${q.p * cols + q.c + 1} / span ${q.w}`, row: `${q.r + 1} / span ${q.h}` });
+  const area = (q, cols) => {
+    const start = 2 * (q.p * cols + q.c) + 1;
+    return { col: `${start} / span ${2 * q.w - 1}`, row: `${q.r + 1} / span ${q.h}` };
+  };
+  const pageColumn = p => area({ p, c: 0, r: 0, w: m.cols, h: 1 }, m.cols).col;
+  const gridRect = () => {
+    const { top, height } = board.getBoundingClientRect();
+    return new DOMRect(viewport.getBoundingClientRect().left + m.left, top, m.W, height);
+  };
   const onPageIds = (p, lay = state) => ctx.ids().filter(id => lay.d[id]?.p === p);
+  const pageNodes = p => [
+    ...onPageIds(p).map(ctx.box),
+    ...[...empties, ...cells].filter(box => Math.floor((parseInt(box.style.gridColumnStart) - 1) / (2 * m.cols)) === p),
+  ].filter(box => !box.matches('.lifted,.zoomed'));
   function paint() {
+    stopSlide();
     const lay = narrow() ? phoneLayout() : { ...state, rows: ROWS };
     m = measure(lay.rows);
     shownN = lay.n;
     page = clamp(page, 0, lay.n - 1);
     board.dataset.vue = 'pages';
-    board.style.setProperty('--pg-cols', lay.n * m.cols);
+    viewport.style.setProperty('--pg-left', `${m.left}px`);
+    viewport.style.setProperty('--pg-right', `${m.right}px`);
+    board.style.setProperty('--pg-track-width', `${lay.n * m.width - m.left}px`);
+    // Les pistes d'espacement font tenir chaque grille et ses marges dans une largeur d'écran exacte.
+    const columns = `${`var(--pg-cw) ${m.gap}px `.repeat(m.cols - 1)}var(--pg-cw)`;
+    const span = m.cols * m.cw + (m.cols - 1) * m.gap;
+    const previous = lay.n > 1 ? `repeat(${lay.n - 1}, ${columns} ${m.width - span}px) ` : '';
+    board.style.setProperty('--pg-columns', `${previous}${columns} ${m.width - span - m.left}px`);
     board.style.setProperty('--pg-rows', lay.rows);
     board.style.setProperty('--pg-cw', `${m.cw}px`);
     board.style.setProperty('--pg-ch', `${m.ch}px`);
@@ -150,11 +178,11 @@ window.vuePages = function vuePages(ctx) {
     // Un repère invisible par page : c'est sur lui que le défilement s'aimante.
     while (snaps.length > lay.n) snaps.pop().remove();
     while (snaps.length < lay.n) { const s = node('div', 'pg-snap'); s.ariaHidden = 'true'; board.prepend(s); snaps.push(s); }
-    snaps.forEach((s, p) => { s.style.gridColumn = `${p * m.cols + 1} / span ${m.cols}`; });
+    snaps.forEach((s, p) => { s.style.gridColumn = pageColumn(p); });
     drawEmpties(lay);
     drawCells();
     drawDots();
-    board.scrollLeft = startOf(page);
+    viewport.scrollTo({ left: startOf(page), behavior: 'instant' });
   }
 
   // Une page sans widget le dit, et propose d'en ajouter un ici. Le mode entier vide garde son propre message.
@@ -164,7 +192,7 @@ window.vuePages = function vuePages(ctx) {
     for (let p = 0; p < lay.n; p++) {
       if (onPageIds(p, lay).length) continue;
       const box = node('div', 'pg-empty glass');
-      box.style.gridColumn = `${p * m.cols + 1} / span ${m.cols}`;
+      box.style.gridColumn = pageColumn(p);
       box.style.gridRow = `1 / span ${Math.min(lay.rows, 3)}`;
       const add = node('button', 'primary', 'Ajouter un widget');
       add.type = 'button';
@@ -179,15 +207,44 @@ window.vuePages = function vuePages(ctx) {
   const dots = node('nav', 'pg-dots');
   dots.ariaLabel = 'Pages du mode';
   dots.dataset.zoomInert = '';
-  board.after(dots);
+  viewport.after(dots);
   const label = node('span', 'pg-name');
   label.setAttribute('aria-live', 'polite');
   function goTo(p, focusDot = false, instant = false) {
+    const from = page;
     page = clamp(p, 0, shownN - 1);
-    board.scrollTo({ left: startOf(page), behavior: instant || gesture || reduced() ? 'instant' : 'smooth' });
+    const offset = startOf(page) - viewport.scrollLeft;
+    const step = Math.sign(page - from) * m.width;
+    if (!instant && !step && !offset) return slides;
+    const keyframes = [];
+    if (!instant && !reduced() && step) {
+      const running = new Set(slides.filter(a => a.playState === 'running' || a.playState === 'paused').map(a => a.effect.target));
+      const translate = box => running.has(box) ? parseFloat(getComputedStyle(box).translate) || 0 : 0;
+      const outgoing = pageNodes(from), distance = startOf(page) - startOf(from);
+      const shift = offset - distance + translate(outgoing[0]);
+      for (const box of outgoing) keyframes.push([box, offset + translate(box), distance - step]);
+      const incoming = pageNodes(page);
+      for (const box of incoming) keyframes.push([box, running.has(box) ? offset + translate(box) : step + shift, 0]);
+      // Un second changement peut commencer alors que des cartes de la première page sont encore visibles.
+      const travel = -step - shift;
+      for (const box of running) {
+        if (outgoing.includes(box) || incoming.includes(box) || box.matches('.lifted,.zoomed')) continue;
+        const { left, right } = box.getBoundingClientRect();
+        if (right <= 0 || left >= m.width || (left + travel < m.width && right + travel > 0)) continue;
+        const start = offset + translate(box);
+        keyframes.push([box, start, start + travel]);
+      }
+    }
+    stopSlide();
+    viewport.scrollTo({ left: startOf(page), behavior: 'instant' });
+    const easing = getComputedStyle(board).getPropertyValue('--ease').trim() || 'ease-out';
+    slides = keyframes.map(([box, start, end]) => box.animate(
+      [{ translate: `${start}px` }, { translate: `${end}px` }], { duration: 230, easing },
+    ));
     remember();
     markDots();
-    if (focusDot) dots.querySelector('[aria-current=page]')?.focus();
+    if (focusDot) dots.querySelector('[aria-current=page]')?.focus({ preventScroll: true });
+    return slides;
   }
   function selectPage(p, focusDot) {
     ctx.cancelFavorite?.();
@@ -249,7 +306,7 @@ window.vuePages = function vuePages(ctx) {
     selectPage(page + step, true);
   }, { signal });
   // Le défilement (doigt, pavé tactile, points) dit sur quelle page on est.
-  board.addEventListener('scroll', () => {
+  viewport.addEventListener('scroll', () => {
     cancelPress();
     const p = nearest();
     if (p !== page) { page = p; remember(); markDots(); ctx.say(`${name(page)}, ${page + 1} sur ${shownN}`); }
@@ -264,10 +321,24 @@ window.vuePages = function vuePages(ctx) {
     if (!m || gesture || document.body.classList.contains('dragging')) return;
     page = nearest();
     markDots();
-    const want = Math.min(startOf(page), board.scrollWidth - board.clientWidth);
-    if (Math.abs(board.scrollLeft - want) > 1) board.scrollTo({ left: want, behavior: reduced() ? 'auto' : 'smooth' });
+    const want = startOf(page);
+    if (Math.abs(viewport.scrollLeft - want) > 1) viewport.scrollTo({ left: want, behavior: reduced() ? 'instant' : 'smooth' });
   }
-  board.addEventListener('scrollend', align, { signal });
+  viewport.addEventListener('scrollend', align, { signal });
+  viewport.addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) stopSlide(); }, { signal, passive: true });
+  let swipe = null;
+  viewport.addEventListener('touchstart', e => {
+    stopSlide();
+    swipe = reduced() && !gesture && !blocked() && !e.target.closest(NEVER) && e.touches.length === 1 ? e.touches[0] : null;
+  }, { signal, passive: true });
+  viewport.addEventListener('touchcancel', () => { swipe = null; }, { signal });
+  viewport.addEventListener('touchend', e => {
+    if (!swipe) return;
+    const end = e.changedTouches[0], dx = end.clientX - swipe.clientX, dy = end.clientY - swipe.clientY;
+    swipe = null;
+    if (gesture || blocked() || Math.abs(dx) < Math.max(40, Math.abs(dy) * 1.5)) return;
+    selectPage(page - Math.sign(dx));
+  }, { signal, passive: true });
 
   // ---------- Pages : ajouter, renommer, supprimer, déplacer un widget ----------
   function addPage() {
@@ -310,19 +381,7 @@ window.vuePages = function vuePages(ctx) {
     if (!q) return;
     if (!options) return goTo(q.p);
     const { signal: opening, animate } = options;
-    const from = nearest();
-    const offset = startOf(q.p) - board.scrollLeft;
-    goTo(q.p, false, true);
-    if (!animate || reduced() || from === q.p || !offset) return;
-
-    // Les deux pages traversent le cadre ensemble, même si des pages les séparent.
-    const step = Math.sign(q.p - from) * m.W;
-    const children = p => [...onPageIds(p).map(ctx.box), ...empties.filter(box => box.style.gridColumnStart === snaps[p].style.gridColumnStart)];
-    const slide = (boxes, start, end) => boxes.map(box => box.animate(
-      [{ translate: `${start}px` }, { translate: `${end}px` }],
-      { duration: 230, easing: getComputedStyle(board).getPropertyValue('--ease').trim() || 'ease-out' },
-    ));
-    const animations = [...slide(children(from), offset, offset - step), ...slide(children(q.p), step, 0)];
+    const animations = goTo(q.p, false, !animate);
     const cancel = () => animations.forEach(a => a.cancel());
     opening.addEventListener('abort', cancel, { once: true });
     return Promise.allSettled(animations.map(a => a.finished)).then(() => opening.removeEventListener('abort', cancel));
@@ -358,7 +417,7 @@ window.vuePages = function vuePages(ctx) {
     for (let p = 0; p < state.n; p++) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const cell = node('div', 'pg-cell');
       cell.ariaHidden = 'true';
-      cell.style.gridColumn = `${p * COLS + c + 1}`;
+      cell.style.gridColumn = area({ p, c, r, w: 1, h: 1 }, COLS).col;
       cell.style.gridRow = `${r + 1}`;
       cells.push(cell);
     }
@@ -450,12 +509,13 @@ window.vuePages = function vuePages(ctx) {
   function startDrag(box, pointerId, x0, y0, held = false) {
     const id = box.dataset.widget, from = { ...state.d[id] }, fromPage = page;
     if (!from.w) return;
-    const start = box.getBoundingClientRect(), origin = board.getBoundingClientRect();
+    stopSlide();
+    const start = box.getBoundingClientRect(), origin = gridRect();
     let moved = false, edgeLocked = false, q = from, ok = true, lastX = x0, lastY = y0, dwell = null, side = '', armX = 0;
     try { board.setPointerCapture(pointerId); } catch { return; }
     // La case visée : celle où tombe le coin haut-gauche du widget, sur la page affichée (pas sur le défilement en cours).
     const aim = () => {
-      const origin = board.getBoundingClientRect();
+      const origin = gridRect();
       if (lastY < origin.top || lastY > origin.bottom) {
         q = { ...from, p: -1 };
         ok = false;
@@ -602,8 +662,9 @@ window.vuePages = function vuePages(ctx) {
 
   function startResize(e, box) {
     const id = box.dataset.widget, from = { ...state.d[id] }, [mw, mh] = minOf(id);
-    const origin = board.getBoundingClientRect();
-    const left = origin.left - board.scrollLeft + (from.p * COLS + from.c) * (m.cw + m.gap), top = origin.top + from.r * (m.ch + m.gap);
+    stopSlide();
+    const origin = gridRect();
+    const left = origin.left + from.c * (m.cw + m.gap), top = origin.top + from.r * (m.ch + m.gap);
     let last = from, resizing = false;
     e.preventDefault();
     e.stopPropagation();
@@ -753,8 +814,11 @@ window.vuePages = function vuePages(ctx) {
     frame = requestAnimationFrame(() => { endGesture(); paint(); });
   };
   addEventListener('resize', repaint, { signal });
-  const widths = new ResizeObserver(() => { if (m && board.clientWidth !== m.W) repaint(); });
-  widths.observe(board);
+  const widths = new ResizeObserver(() => { if (m && (viewport.parentElement.getBoundingClientRect().width !== m.W || document.documentElement.clientWidth !== m.width)) repaint(); });
+  widths.observe(viewport.parentElement);
+  widths.observe(document.documentElement);
+  const density = new MutationObserver(() => { if (m && gapOf() !== m.gap) repaint(); });
+  density.observe(document.documentElement, { attributeFilter: ['data-densite'] });
 
   function relayout() {
     const { changed, arrived } = seed();
@@ -767,6 +831,7 @@ window.vuePages = function vuePages(ctx) {
 
   function leave() {
     widths.disconnect();
+    density.disconnect();
     cancelAnimationFrame(frame);
     clearTimeout(rest);
     endGesture();
@@ -781,11 +846,12 @@ window.vuePages = function vuePages(ctx) {
       box.classList.remove('lifted', 'resizing');
       handles(id, false);
     }
+    stopSlide();
     for (const n of [...snaps, ...cells, ...empties, ...edges, drop, dots, bar, ring]) n.remove();
     document.body.classList.remove('dragging', 'pages-editing');
     board.removeAttribute('data-vue');
-    for (const v of ['--pg-cols', '--pg-rows', '--pg-cw', '--pg-ch', '--pg-h']) board.style.removeProperty(v);
-    board.scrollLeft = 0;
+    for (const v of ['--pg-columns', '--pg-track-width', '--pg-rows', '--pg-cw', '--pg-ch', '--pg-h']) board.style.removeProperty(v);
+    for (const v of ['--pg-left', '--pg-right']) viewport.style.removeProperty(v);
   }
 
   relayout();
@@ -795,7 +861,7 @@ window.vuePages = function vuePages(ctx) {
     relayout();
   }
   return {
-    relayout, leave, edit, reveal, reset, placeAgain,
+    relayout, leave, edit, reveal, reset, placeAgain, bounds: gridRect,
     place: id => state.d[id] ? { ...state.d[id] } : null,
     // Pour le panneau Personnaliser : les pages du mode, celle affichée, et leur gestion.
     pages: () => Array.from({ length: state.n - (temp >= 0 ? 1 : 0) }, (_, p) => ({ name: name(p), custom: !!state.t[p], count: onPageIds(p).length })),

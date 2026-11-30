@@ -35,8 +35,8 @@ const { start } = require('./demo.cjs');
   const editing = page => page.evaluate(() => document.body.classList.contains('pages-editing'));
   const wheelOpen = page => page.evaluate(() => !!document.querySelector('dialog.mode-wheel[open]'));
   const grid = page => page.evaluate(() => {
-    const b = document.getElementById('board'), r = b.getBoundingClientRect();
-    return { left: r.left, top: r.top, bottom: r.bottom, W: b.clientWidth, cw: parseFloat(b.style.getPropertyValue('--pg-cw')), ch: parseFloat(b.style.getPropertyValue('--pg-ch')), gap: parseFloat(getComputedStyle(b).columnGap), sl: b.scrollLeft };
+    const b = document.getElementById('board'), v = b.parentElement, grid = document.getElementById('screen').getBoundingClientRect();
+    return { left: grid.left, top: b.getBoundingClientRect().top, bottom: b.getBoundingClientRect().bottom, W: grid.width, pitch: v.clientWidth, cw: parseFloat(b.style.getPropertyValue('--pg-cw')), ch: parseFloat(b.style.getPropertyValue('--pg-ch')), gap: parseFloat(getComputedStyle(b).getPropertyValue('--gap')), sl: v.scrollLeft };
   });
   const noOverlap = d => {
     const list = Object.entries(d);
@@ -81,18 +81,18 @@ const { start } = require('./demo.cjs');
     assert.ok(dots.y + dots.height <= 900, 'les points sont visibles');
     for (const [id, q] of Object.entries(d)) {
       const b = await page.locator(W(id)).evaluate(e => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }));
-      assert.ok(Math.abs(b.x - (q.p * 12 + q.c) * (g.cw + g.gap)) < 2 && Math.abs(b.w - (q.w * (g.cw + g.gap) - g.gap)) < 2, `${id} occupe ses colonnes`);
+      assert.ok(Math.abs(b.x - (q.p * g.pitch + q.c * (g.cw + g.gap))) < 2 && Math.abs(b.w - (q.w * (g.cw + g.gap) - g.gap)) < 2, `${id} occupe ses colonnes`);
       assert.ok(Math.abs(b.y - q.r * (g.ch + g.gap)) < 2 && Math.abs(b.h - (q.h * (g.ch + g.gap) - g.gap)) < 2, `${id} occupe ses rangées`);
     }
     await shot(page, 'pages-1');
 
     // Points : souris, puis clavier.
     await page.getByRole('button', { name: 'Aller à la page 2' }).click();
-    await page.waitForFunction(() => Math.abs(document.getElementById('board').scrollLeft - document.getElementById('board').clientWidth) < 2);
+    await page.waitForFunction(() => Math.abs(document.querySelector('.pg-viewport').scrollLeft - document.querySelector('.pg-viewport').clientWidth) < 2);
     assert.equal(await page.getByRole('button', { name: 'Aller à la page 2' }).getAttribute('aria-current'), 'page');
     await shot(page, 'pages-2');
     await page.getByRole('button', { name: 'Aller à la page 2' }).press('ArrowLeft');
-    await page.waitForFunction(() => document.getElementById('board').scrollLeft < 2);
+    await page.waitForFunction(() => document.querySelector('.pg-viewport').scrollLeft < 2);
     assert.ok(await page.getByRole('button', { name: 'Aller à la page 1' }).evaluate(b => b === document.activeElement && b.getAttribute('aria-current') === 'page'));
     // La molette verticale ne change pas de page.
     await page.mouse.move(800, 500);
@@ -104,7 +104,7 @@ const { start } = require('./demo.cjs');
     // La dernière page, qui a forcément une case libre (4 widgets au plus par page, et plus grands).
     const last = places('p1').n - 1;
     await page.getByRole('button', { name: `Aller à la page ${last + 1}` }).click();
-    await page.waitForFunction(n => Math.abs(document.getElementById('board').scrollLeft - n * document.getElementById('board').clientWidth) < 2, last);
+    await page.waitForFunction(n => Math.abs(document.querySelector('.pg-viewport').scrollLeft - n * document.querySelector('.pg-viewport').clientWidth) < 2, last);
     const g2 = await grid(page);
     const used = Object.values(places('p1').d).filter(q => q.p === last);
     const [fc, fr] = [...Array(72).keys()].map(i => [i % 12, Math.floor(i / 12)]).find(([c, r]) => !used.some(q => c >= q.c && c < q.c + q.w && r >= q.r && r < q.r + q.h));
@@ -117,7 +117,7 @@ const { start } = require('./demo.cjs');
     // Retour à la page du widget Tâches pour la suite.
     const pt = places('p1').d.taches.p;
     await page.getByRole('button', { name: `Aller à la page ${pt + 1}` }).click();
-    await page.waitForFunction(n => Math.abs(document.getElementById('board').scrollLeft - n * document.getElementById('board').clientWidth) < 2, pt);
+    await page.waitForFunction(n => Math.abs(document.querySelector('.pg-viewport').scrollLeft - n * document.querySelector('.pg-viewport').clientWidth) < 2, pt);
 
     // Appui trop court ou qui bouge sur un widget : rien.
     const head = await page.locator(`${W('taches')} .head h2`).boundingBox();
@@ -142,7 +142,7 @@ const { start } = require('./demo.cjs');
     // Déplacer « Compte à rebours » sur une case libre de sa page (la 3e : Notes et lui occupent le haut).
     const before = { ...places('p1').d.compte };
     await page.getByRole('button', { name: `Aller à la page ${before.p + 1}` }).click();
-    await page.waitForFunction(n => Math.abs(document.getElementById('board').scrollLeft - n * document.getElementById('board').clientWidth) < 2, before.p);
+    await page.waitForFunction(n => Math.abs(document.querySelector('.pg-viewport').scrollLeft - n * document.querySelector('.pg-viewport').clientWidth) < 2, before.p);
     const notes = page.locator(`${W('notes')} textarea`);
     const text = await notes.boundingBox();
     await page.mouse.move(text.x + 16, text.y + 19);
@@ -214,8 +214,8 @@ const { start } = require('./demo.cjs');
     assert.deepEqual(places('p1'), kept, 'rien ne change au rechargement');
     assert.equal(await page.locator(W('compte')).count(), 1, 'une seule fois');
     const g4 = await grid(page);
-    const cb = await page.locator(W('compte')).evaluate(e => e.offsetLeft);
-    assert.ok(Math.abs(cb - (places('p1').d.compte.p * 12 + places('p1').d.compte.c) * (g4.cw + g4.gap)) < 2, 'à sa place après rechargement');
+    const cb = await page.locator(W('compte')).evaluate(e => e.offsetLeft), q = places('p1').d.compte;
+    assert.ok(Math.abs(cb - (q.p * g4.pitch + q.c * (g4.cw + g4.gap))) < 2, 'à sa place après rechargement');
     await context.close();
   }
 
@@ -226,10 +226,10 @@ const { start } = require('./demo.cjs');
     await page.locator(W('minuteur')).getByRole('button', { name: 'Démarrer' }).click();
     await page.evaluate(() => { window.firstEngine = window.renzviMinuteurLive; });
     await page.getByRole('button', { name: 'Aller à la page 2' }).click();
-    await page.waitForFunction(() => document.getElementById('board').scrollLeft > 100);
+    await page.waitForFunction(() => document.querySelector('.pg-viewport').scrollLeft > 100);
     await page.waitForTimeout(1200);
     await page.getByRole('button', { name: 'Aller à la page 1' }).click();
-    await page.waitForFunction(() => document.getElementById('board').scrollLeft < 2);
+    await page.waitForFunction(() => document.querySelector('.pg-viewport').scrollLeft < 2);
     assert.equal(await page.evaluate(() => window.renzviMinuteurLive()?.state), 'run');
     const where = await page.locator(W('minuteur')).evaluate(e => [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight]);
     await page.locator(`${W('minuteur')} .zoom`).focus();
@@ -273,7 +273,7 @@ const { start } = require('./demo.cjs');
     });
     const g = await grid(page);
     const w = await page.locator(W('cahier')).boundingBox();
-    assert.ok(Math.abs(w.width - (g.W - g.gap)) < 3, 'toute la largeur');
+    assert.ok(Math.abs(w.width - g.W) < 3, 'toute la largeur');
     await until(() => dbOf('p3').rows.ecran?.vues?.places?.pages?.study, 'places enregistrées');
     // Les mêmes pages que sur l'ordinateur (les points représentent les pages du mode), widgets empilés dans chacune.
     assert.equal(await page.locator('.pg-dot').count(), places('p3').n, 'mêmes pages que sur l’ordinateur');

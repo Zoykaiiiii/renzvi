@@ -34,8 +34,8 @@ const { custom, closeCustom, modeNow, goMode } = require('./menu.cjs');
   const settle = page => page.evaluate(() => new Promise(r => setTimeout(r, 450)));
   const W = id => `.widget[data-widget=${id}]`;
   const grid = page => page.evaluate(() => {
-    const b = document.getElementById('board'), r = b.getBoundingClientRect();
-    return { left: r.left, right: r.right, top: r.top, cw: parseFloat(b.style.getPropertyValue('--pg-cw')), ch: parseFloat(b.style.getPropertyValue('--pg-ch')), gap: parseFloat(getComputedStyle(b).columnGap) };
+    const b = document.getElementById('board'), grid = document.getElementById('screen').getBoundingClientRect();
+    return { left: grid.left, right: grid.right, top: b.getBoundingClientRect().top, cw: parseFloat(b.style.getPropertyValue('--pg-cw')), ch: parseFloat(b.style.getPropertyValue('--pg-ch')), gap: parseFloat(getComputedStyle(b).getPropertyValue('--gap')) };
   });
   // Aucun widget en double sur l'écran, aucun contenu perdu.
   const once = async page => {
@@ -279,7 +279,7 @@ const { custom, closeCustom, modeNow, goMode } = require('./menu.cjs');
       await p.waitForTimeout(1200);
       await dots(p).first().click();
       // Un défilement en cours annule l'appui long (c'est un balayage) : on attend que la page soit posée.
-      await p.waitForFunction(() => document.getElementById('board').scrollLeft === 0);
+      await p.waitForFunction(() => document.querySelector('.pg-viewport').scrollLeft === 0);
       await p.waitForTimeout(600);
       // Appui long sur l'en-tête du minuteur : l'édition s'ouvre et le widget suit la souris sans relâcher.
       const head = await p.locator(`${W('minuteur')} .head h2`).boundingBox();

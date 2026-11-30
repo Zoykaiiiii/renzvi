@@ -1296,7 +1296,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
       </div>
     </section>
     <p class="sr" id="custom-live" role="status"></p>
-    <div class="board" id="board"></div>
+    <div class="pg-viewport"><div class="board" id="board"></div></div>
     <section class="glass" id="board-empty" aria-labelledby="empty-title" hidden></section>
   </div>
   <div id="load-error" role="alert" hidden>
@@ -3600,7 +3600,7 @@ if (!sb) {
   })]);
   const shown = () => onPage().filter(id => mounted.has(id));
   function boxRects() {
-    const area = $('board').getBoundingClientRect();
+    const area = vue.bounds?.() ?? $('board').getBoundingClientRect();
     return new Map(shown().map(id => {
       const r = mounted.get(id).box.getBoundingClientRect();
       return [id, { x: r.left - area.left, y: r.top - area.top, w: r.width, h: r.height, rect: r }];
