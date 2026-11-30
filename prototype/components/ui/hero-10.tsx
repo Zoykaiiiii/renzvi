@@ -1,6 +1,6 @@
 'use client'
 
-// Héros de la landing, d'après le composant Hero10 fourni (21st.dev). Changements pour Renzvi :
+// Héros de la landing, d'après le composant Hero10 fourni (21st.dev). Changements pour Flowzvi :
 // - les trois photos deviennent trois cadres (`media`), vides par défaut, chacun remplaçable par une capture ou une vidéo muette ;
 // - couleurs et police du titre limitées au héros (.hero, app/globals.css), au lieu des jetons shadcn ;
 // - pas de « social proof » chiffré ni de mot surligné ; react-wrap-balancer remplacé par text-wrap: balance (CSS).

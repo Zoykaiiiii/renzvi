@@ -14,7 +14,7 @@ const LOGIN = "/login.html";
 // Un cadre peut aussi recevoir { type: "video", src, poster, label } ou null (vide).
 const HERO_MEDIA: Hero10Props["media"] = [
   { type: "image", src: planConstellations.src, alt: "Mon espace Study en constellations : les chapitres de chaque cours reliés comme des étoiles, sur un ciel étoilé." },
-  { type: "image", src: planCentre.src, alt: "Le dashboard Renzvi au premier jour : « Bonjour Léa » et une petite carte pour choisir un premier widget, posées sur une illustration de café sous la neige, la nuit." },
+  { type: "image", src: planCentre.src, alt: "Le dashboard Flowzvi au premier jour : « Bonjour Léa » et une petite carte pour choisir un premier widget, posées sur une illustration de café sous la neige, la nuit." },
   { type: "image", src: planLofi.src, alt: "Le dashboard en thème clair : minuteur de focus et tâches, posés sur une illustration de chambre." },
 ];
 
@@ -32,8 +32,8 @@ const STEPS = [
 ];
 
 const FAQ = [
-  ["C'est quoi, Renzvi ?", "Un espace personnel qui réunit tes outils du quotidien : tâches, notes, minuteur, musique, ambiance. Tu les ranges comme un moodboard, sur le fond de ton choix."],
-  ["Est-ce que ça remplace mes applis ?", "Non. Renzvi garde sous tes yeux ce que tu utilises tout le temps. Tes applis plus complètes restent là quand tu en as besoin, et le widget Playlist lit tes liens Spotify ou YouTube."],
+  ["C'est quoi, Flowzvi ?", "Un espace personnel qui réunit tes outils du quotidien : tâches, notes, minuteur, musique, ambiance. Tu les ranges comme un moodboard, sur le fond de ton choix."],
+  ["Est-ce que ça remplace mes applis ?", "Non. Flowzvi garde sous tes yeux ce que tu utilises tout le temps. Tes applis plus complètes restent là quand tu en as besoin, et le widget Playlist lit tes liens Spotify ou YouTube."],
   ["Qu'est-ce que je peux personnaliser ?", "Le fond d'écran ou ta propre photo, la couleur d'accent, l'effet verre, la place et la taille de chaque widget, et tes pages."],
   ["Sur quels appareils ?", "Dans ton navigateur, sur ordinateur, tablette et téléphone. Tu peux aussi l'installer sur ton écran d'accueil. Depuis TikTok ou Instagram, ouvre d'abord le lien dans Safari ou Chrome."],
   ["Comment je me connecte ?", "Avec ton compte Google, ou avec un code à usage unique envoyé par email. Pas de mot de passe à retenir."],
@@ -55,7 +55,7 @@ export default function Page() {
             id="top"
             title="Tes outils,"
             titleLine2Prefix="au même endroit"
-            description="Renzvi réunit tâches, notes, minuteur et musique sur un dashboard que tu composes comme un moodboard : ton fond, tes couleurs, tes widgets."
+            description="Flowzvi réunit tâches, notes, minuteur et musique sur un dashboard que tu composes comme un moodboard : ton fond, tes couleurs, tes widgets."
             media={HERO_MEDIA}
             animation="subtle"
             primaryCTA={{ ctaEnabled: true, text: "Créer mon espace", link: LOGIN }}
@@ -65,7 +65,7 @@ export default function Page() {
           <section id="outils" className="px-[var(--m)] pt-32 lg:pt-48">
             <div className="grid gap-6 lg:grid-cols-2">
               <h2 data-split>Tout gravite autour<br />d'un <em>seul écran</em></h2>
-              <p data-rise className="max-w-[46ch] lg:pt-3">Ta liste dans une fenêtre, tes notes dans une autre, le minuteur à retrouver, la musique ailleurs. Dans Renzvi, ce sont des widgets posés côte à côte. Attrape une tuile pour faire tourner l'orbite.</p>
+              <p data-rise className="max-w-[46ch] lg:pt-3">Ta liste dans une fenêtre, tes notes dans une autre, le minuteur à retrouver, la musique ailleurs. Dans Flowzvi, ce sont des widgets posés côte à côte. Attrape une tuile pour faire tourner l'orbite.</p>
             </div>
             <div data-rise className="mt-10 overflow-hidden py-10 lg:mt-16 lg:py-20">
               <ToolsOrbit />
@@ -147,7 +147,7 @@ export default function Page() {
                 <a className="link" href="/legal.html#cgv">CGV</a>
                 <a className="link" href="/legal.html#confidentialite">Confidentialité</a>
               </p>
-              <p>Prototype de présentation&nbsp;: les illustrations de dashboard arrivent, les offres payantes ne sont pas en vente. Polices Instrument Sans, Instrument Serif, Pixelify Sans, Playpen Sans, Unbounded, Gloock et Syne, licence SIL OFL. © 2026 Renzvi.</p>
+              <p>Prototype de présentation&nbsp;: les illustrations de dashboard arrivent, les offres payantes ne sont pas en vente. Polices Instrument Sans, Instrument Serif, Pixelify Sans, Playpen Sans, Unbounded, Gloock et Syne, licence SIL OFL. © 2026 Flowzvi.</p>
             </div>
           </div>
         </footer>

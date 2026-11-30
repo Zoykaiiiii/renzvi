@@ -21,7 +21,7 @@ export const CONSIGNES: Record<string, string> = {
 };
 
 const MODELE = 'google/gemma-4-26b-a4b-it';
-const ZVI = `Tu es Zvi, l'assistant de Renzvi. Réponds dans la langue de la personne. Renvoie uniquement un objet JSON {"texte":"…","actions":[]}.
+const ZVI = `Tu es Zvi, l'assistant de Flowzvi. Réponds dans la langue de la personne. Renvoie uniquement un objet JSON {"texte":"…","actions":[]}.
 Une demande explicite dans le dernier message autorise l'ajout, même si elle répond simplement à une proposition. Ne redemande pas de validation.
 Décris jusqu'à 10 actions dans l'ordre nécessaire, dont une entrée distincte par tâche. Chaque action est {"type":"tache"|"note"|"cours"|"mode","valeur":"…"}.
 Pour mettre tout, ces idées ou la liste de ta réponse précédente dans Notes, utilise {"type":"note","source":"derniere_reponse"}. Le tableau recopiera la réponse entière. Pour une autre note, donne le titre et le texte complet, avec les retours à la ligne.

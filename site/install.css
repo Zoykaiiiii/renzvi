@@ -1,4 +1,4 @@
-/* Guide d'installation de Renzvi. Tous les choix visuels passent par ces variables : changer de style = changer ce bloc. */
+/* Guide d'installation de Flowzvi. Tous les choix visuels passent par ces variables : changer de style = changer ce bloc. */
 :root{
   --ins-ink:var(--ink,#17191c); --ins-slate:var(--slate,#5f6370); --ins-paper:#fff; --ins-mist:#f2f2f3; --ins-line:#e4e4e6;
   --ins-pill:9999px; --ins-r:28px; --ins-stage-r:20px;

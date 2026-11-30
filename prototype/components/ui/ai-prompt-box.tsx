@@ -307,7 +307,7 @@ const PromptInputActions: React.FC<PromptInputActionsProps> = ({ children, class
 );
 
 // Main PromptInputBox Component
-// Renzvi : boutons Search / Think / Canvas et micro retirés (ils ne faisaient rien de réel), textes en français,
+// Flowzvi : boutons Search / Think / Canvas et micro retirés (ils ne faisaient rien de réel), textes en français,
 // couleurs lues dans les variables --chat-* du chat (styles Verre et Nuit, prototype/chat/chat.css).
 interface PromptInputBoxProps {
   onSend?: (message: string, files?: File[]) => void;

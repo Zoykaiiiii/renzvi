@@ -295,7 +295,7 @@
       // L'essentiel en une phrase ; les limites et le code oublié restent à un clic.
       const help = node('p', 'desc lock-help', 'Le même code verrouille l’écran sur tous les appareils connectés à ton compte.');
       const more = node('details', 'lock-more');
-      more.append(node('summary', '', 'Limites et code oublié'), node('p', 'desc', 'Ce verrou masque l’écran. La connexion Renzvi protège ton compte. Pour réinitialiser un code oublié, reconnecte-toi dans les 15 minutes suivant la demande.'));
+      more.append(node('summary', '', 'Limites et code oublié'), node('p', 'desc', 'Ce verrou masque l’écran. La connexion Flowzvi protège ton compte. Pour réinitialiser un code oublié, reconnecte-toi dans les 15 minutes suivant la demande.'));
       function draw() {
         const on = !!rec;
         state.textContent = on ? 'Activé sur ton compte.' : 'Désactivé.';

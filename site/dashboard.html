@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mon écran — Renzvi</title>
+<title>Mon écran — Flowzvi</title>
 <style>
 #dashboard-entrance{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;background:#fff;color:var(--brand-ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #dashboard-entrance{
@@ -24,7 +24,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Renzvi">
+<meta name="apple-mobile-web-app-title" content="Flowzvi">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="stylesheet" href="install.css">
@@ -99,7 +99,7 @@ try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (co
   --glass-shine:inset 0 1px 0 rgba(255,255,255,.7),0 2px 8px rgba(23,25,28,.06);
   --sans:-apple-system,BlinkMacSystemFont,"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
   --display:var(--sans); --display-weight:600;
-  /* Police de l'interface fixe : le nom « Renzvi » et le panneau Personnaliser la gardent, quelle que soit la police choisie.
+  /* Police de l'interface fixe : le nom « Flowzvi » et le panneau Personnaliser la gardent, quelle que soit la police choisie.
      Une police importée illisible ne peut donc jamais cacher « Annuler » ni « Police par défaut ». */
   --marque:-apple-system,BlinkMacSystemFont,"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
   /* Surfaces pleines (champs, pastille du mode) et fonds des contrôles : le mode sombre les remplace. */
@@ -183,7 +183,7 @@ body.has-wall .bar-mode{color:#fff;text-shadow:0 1px 2px #000,0 0 6px #0009}
 /* Icône d'un favori : celle du widget, en masque. */
 .fav-ic{flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .drawer-open .bar-mode{display:none}
-/* Menu fermé, sur toutes les tailles : seulement le logo, puis le mode (« Renzvi » revient quand le menu s'ouvre). */
+/* Menu fermé, sur toutes les tailles : seulement le logo, puis le mode (« Flowzvi » revient quand le menu s'ouvre). */
 body:not(.drawer-open) .mark{flex:none;justify-content:center;width:44px;padding:0}
 body:not(.drawer-open) .mark span{display:none}
 .bar-toggle{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:none;color:var(--ink);transition:background-color .15s}
@@ -1055,7 +1055,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <body class="renzvi-dashboard">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><rect id="renzvi-square" width="9" height="9" rx="3" fill="currentColor"/></defs></svg>
 <div id="dashboard-entrance" aria-hidden="true">
-  <div class="brand-lockup"><svg viewBox="0 0 24 24"><use href="#renzvi-square" x="2" y="2"/><use href="#renzvi-square" x="13" y="2"/><use href="#renzvi-square" x="2" y="13"/><use href="#renzvi-square" x="13" y="13"/></svg><span>Renzvi</span></div>
+  <div class="brand-lockup"><svg viewBox="0 0 24 24"><use href="#renzvi-square" x="2" y="2"/><use href="#renzvi-square" x="13" y="2"/><use href="#renzvi-square" x="2" y="13"/><use href="#renzvi-square" x="13" y="13"/></svg><span>Flowzvi</span></div>
 </div>
 <script>
 (() => {
@@ -1111,7 +1111,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <div id="wall" aria-hidden="true"></div>
 <header class="topbar" id="bar">
   <div class="bar-top">
-    <a class="mark brand-lockup" href="./" aria-label="Renzvi, accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#renzvi-square" x="2" y="2"/><use href="#renzvi-square" x="13" y="2"/><use href="#renzvi-square" x="2" y="13"/><use href="#renzvi-square" x="13" y="13"/></svg><span>Renzvi</span></a>
+    <a class="mark brand-lockup" href="./" aria-label="Flowzvi, accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#renzvi-square" x="2" y="2"/><use href="#renzvi-square" x="13" y="2"/><use href="#renzvi-square" x="2" y="13"/><use href="#renzvi-square" x="13" y="13"/></svg><span>Flowzvi</span></a>
     <button class="bar-toggle" id="bar-toggle" type="button" aria-controls="bar-nav" aria-expanded="false" aria-label="Afficher le menu"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.500" width="12" height="11" rx="2.500"/><path d="M6 2.500v11"/><path class="chev" d="M10.500 6.200 8.700 8l1.800 1.800"/></svg></button>
   </div>
   <nav class="bar-nav" id="bar-nav" aria-label="Menu de ton écran">
@@ -2846,7 +2846,7 @@ const WIDGETS = [
           save(current);
           draw();
         };
-        const info = el('p', 'pl-info small', 'Dans Spotify ou YouTube, choisis « Partager » puis « Copier le lien », et colle-le ici. En ajoutant le lien, Renzvi demande son titre et sa pochette à Spotify ou YouTube, qui reçoivent ton adresse IP.');
+        const info = el('p', 'pl-info small', 'Dans Spotify ou YouTube, choisis « Partager » puis « Copier le lien », et colle-le ici. En ajoutant le lien, Flowzvi demande son titre et sa pochette à Spotify ou YouTube, qui reçoivent ton adresse IP.');
         const parts = [form, info];
         if (current) parts.push(button('link', 'Annuler', () => { editing = false; note.hidden = true; draw(); }));
         slot.replaceChildren(...parts);

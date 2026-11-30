@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connexion — Renzvi</title>
+<title>Connexion — Flowzvi</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0c0c0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Renzvi">
+<meta name="apple-mobile-web-app-title" content="Flowzvi">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>@font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
@@ -85,7 +85,7 @@ form .btn{margin-top:12px}
 </head>
 <body>
 <aside class="art">
-  <a class="mark" href="./" aria-label="Renzvi, accueil"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3" fill="#17191c"/><rect x="13" y="2" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/></svg></i><span>Renzvi</span></a>
+  <a class="mark" href="./" aria-label="Flowzvi, accueil"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3" fill="#17191c"/><rect x="13" y="2" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/></svg></i><span>Flowzvi</span></a>
   <p class="tagline">Tes outils, au <em>même endroit</em></p>
   <p class="credit">Photo : ufoncz, CC BY 2.0</p>
 </aside>
@@ -93,7 +93,7 @@ form .btn{margin-top:12px}
 <main>
   <div class="panel">
     <section id="step-email">
-      <h1>Connexion à Renzvi</h1>
+      <h1>Connexion à Flowzvi</h1>
       <p class="sub" id="intro">Pas de mot de passe : Google ou un code par email.</p>
 
       <p class="inapp" id="inapp" hidden>Google ne marche pas dans TikTok ou Instagram. Ouvre cette page dans Safari ou Chrome, ou reçois un code par email ci-dessous.</p>
@@ -168,7 +168,7 @@ function busy(button, label) {
 }
 function explain(error) {
   if (error.status === 429) return 'Trop de demandes. Réessaie dans une minute.';
-  if (error.name === 'AuthRetryableFetchError' || !error.status) return "Impossible de joindre Renzvi. Vérifie ta connexion et réessaie.";
+  if (error.name === 'AuthRetryableFetchError' || !error.status) return "Impossible de joindre Flowzvi. Vérifie ta connexion et réessaie.";
   return "Ça n'a pas marché. Réessaie dans un instant.";
 }
 function countdown() {

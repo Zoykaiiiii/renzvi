@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 API = "https://fr.wikibooks.org/w/api.php"
-UA = {"User-Agent": "RenzviRecipeImport/0.1 (import ponctuel, licence CC BY-SA respectee)"}
+UA = {"User-Agent": "FlowzviRecipeImport/0.1 (import ponctuel, licence CC BY-SA respectee)"}
 SORTIE = Path(__file__).resolve().parent.parent / "site" / "nutrition" / "recettes.json"
 
 BOISSONS = {"cocktails alcoolisés", "cocktails", "boissons", "cocktails sans alcool", "vodka", "whisky", "anis",

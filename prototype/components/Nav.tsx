@@ -27,8 +27,8 @@ export default function Nav({ links, login }: { links: string[][]; login: string
   return (
     <header ref={bar} className="nav fixed inset-x-0 top-0 z-40 bg-white">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-2 px-[var(--m)]">
-        <a href="#top" aria-label="Renzvi, haut de page" className="flex min-h-11 items-center gap-2.5 pr-4 font-semibold text-ink">
-          <Logo className="size-6" />Renzvi
+        <a href="#top" aria-label="Flowzvi, haut de page" className="flex min-h-11 items-center gap-2.5 pr-4 font-semibold text-ink">
+          <Logo className="size-6" />Flowzvi
         </a>
         <nav aria-label="Navigation principale" className="ml-auto flex gap-1 lg:ml-0">
           {links.map(([href, label]) => (

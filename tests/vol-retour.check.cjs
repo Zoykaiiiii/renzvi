@@ -102,7 +102,7 @@ const { custom, closeCustom, modeNow } = require('./menu.cjs');
     assert.equal(await page.locator('#flight-window canvas').count(), 0, 'paysage arrêté');
     assert.equal(await page.locator('#flight-scene').evaluate(n => n.childElementCount), 0);
     assert.equal(await page.evaluate(() => document.fullscreenElement), null);
-    assert.equal(await page.title(), 'Mon écran — Renzvi');
+    assert.equal(await page.title(), 'Mon écran — Flowzvi');
     assert.equal(await modeNow(page), before.mode, 'même mode');
     assert.deepEqual(await widgets(page), before.widgets, 'mêmes widgets, même ordre');
     assert.ok(Math.abs(await page.evaluate(() => scrollY) - scrollAtBoarding) <= 1, 'même défilement');

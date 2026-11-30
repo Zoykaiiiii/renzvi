@@ -400,13 +400,13 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.getByRole('textbox', { name: 'Nouvelle tâche' }).fill('Toute récente');
     await page.getByRole('textbox', { name: 'Nouvelle tâche' }).press('Enter');
     await page.getByRole('button', { name: 'Démarrer' }).click();
-    assert.match(await page.title(), /— Renzvi$/);
+    assert.match(await page.title(), /— Flowzvi$/);
     await showMenu(page); await page.click('#open-add');
     await shot(page, 'ajouter-widget');
     await catClick(page, 'Retirer : Tâches');
     await catClick(page, 'Retirer : Minuteur focus');
     assert.equal(await page.locator('.widget').count(), 0);
-    assert.equal(await page.title(), 'Mon écran — Renzvi', 'le minuteur retiré ne continue pas');
+    assert.equal(await page.title(), 'Mon écran — Flowzvi', 'le minuteur retiré ne continue pas');
     assert.equal(await page.isVisible('#board-empty'), true);
     await catClick(page, 'Ajouter : Habitudes');
     assert.equal(await page.locator('.habit').count(), 1, 'les habitudes enregistrées reviennent');
@@ -687,7 +687,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.equal(await page.isVisible('#flight'), false);
     assert.ok(await page.evaluate(() => !document.fullscreenElement));
     assert.equal(await page.locator('#app').evaluate(a => a.inert), false);
-    assert.equal(await page.title(), 'Mon écran — Renzvi');
+    assert.equal(await page.title(), 'Mon écran — Flowzvi');
     assert.equal(await page.locator('section[aria-labelledby=title-vol] .meta').textContent(), "Aujourd'hui : 1 vol · 5 min");
     await page.clock.runFor(2000);
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
@@ -1398,7 +1398,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.clock.runFor(15 * 60000 + 1000);
     assert.equal(await meta.textContent(), "Aujourd'hui : 15 min");
     assert.equal(await time.textContent(), '15:00');
-    assert.equal(await page.title(), 'Session terminée — Renzvi');
+    assert.equal(await page.title(), 'Session terminée — Flowzvi');
     await page.clock.runFor(2000);
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
     assert.equal(db.rows.minuteur.minutes, 15);

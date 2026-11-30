@@ -66,7 +66,7 @@ const settle = page => page.waitForTimeout(SHOTS ? 4300 : 250);
 async function walk(page, name, expectedSteps, { finalLast = true } = {}) {
   await opener(page).click();
   await guide(page).waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#ins-title').textContent(), 'Renzvi sur ton écran d\'accueil');
+  assert.equal(await page.locator('#ins-title').textContent(), 'Flowzvi sur ton écran d\'accueil');
   assert.equal(await page.locator('.ins-demo').textContent(), 'Démonstration');
   assert.equal(await page.locator('.ins-dev').count(), 1, 'une seule étape visible à la fois');
   for (let i = 0; i < expectedSteps; i++) {
@@ -100,7 +100,9 @@ async function walk(page, name, expectedSteps, { finalLast = true } = {}) {
   // Manifeste et icônes : ce qui rend l'app installable.
   {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
-    assert.equal(manifest.name, 'Renzvi');
+    assert.equal(manifest.name, 'Flowzvi');
+    assert.equal(manifest.short_name, 'Flowzvi');
+    assert.equal(manifest.id, './dashboard.html', 'l’identité de l’application installée reste stable');
     assert.equal(manifest.display, 'standalone');
     assert.ok(manifest.start_url && manifest.scope && manifest.id);
     const sizes = [];
@@ -132,7 +134,7 @@ async function walk(page, name, expectedSteps, { finalLast = true } = {}) {
     page.on('request', r => { if (!r.url().startsWith('http://127.0.0.1') && !r.url().startsWith('data:')) outside.push(r.url()); });
     await page.reload();
     await page.waitForLoadState('networkidle');
-    assert.equal(await page.title(), 'Renzvi — tes outils, au même endroit');
+    assert.equal(await page.title(), 'Flowzvi — tes outils, au même endroit');
     assert.ok(await page.isVisible('h1'));
     assert.equal(await page.locator('a[href="login.html"]:visible').count() > 0, true, 'on peut aller à la connexion');
     assert.deepEqual(missing, []);

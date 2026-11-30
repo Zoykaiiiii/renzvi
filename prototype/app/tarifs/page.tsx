@@ -8,8 +8,8 @@ import "./pricing.css";
 const geist = Geist({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Tarifs · Renzvi",
-  description: "Découvre les offres Gratuit, Pro et Worker de Renzvi.",
+  title: "Tarifs · Flowzvi",
+  description: "Découvre les offres Gratuit, Pro et Worker de Flowzvi.",
 };
 
 const plans: PricingPlan[] = [

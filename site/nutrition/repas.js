@@ -197,7 +197,7 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
       go.disabled = true;
       reel.append(el('p', 'zone', 'Aucune recette ne correspond à ces filtres. Élargis un filtre pour tirer au sort.'));
     } else if (tirage) montrer(tirage, reel, actions);
-    else reel.append(el('p', 'zone', 'Choisis tes filtres, puis laisse Renzvi tirer une recette au hasard.'));
+    else reel.append(el('p', 'zone', 'Choisis tes filtres, puis laisse Flowzvi tirer une recette au hasard.'));
     box.append(reel, go, actions);
     return box;
   }
@@ -285,7 +285,7 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
     baseLab.append(baseBox, el('span', '', "J'ai toujours du sel, du poivre, de l'huile et de l'eau"));
     box.append(form, note, ...(state.frigo.length ? [chips] : []), baseLab);
     if (!state.frigo.length) {
-      box.append(el('p', 'zone', 'Ajoute ce que tu as dans ton frigo et tes placards : Renzvi te montre ce que tu peux cuisiner.'));
+      box.append(el('p', 'zone', 'Ajoute ce que tu as dans ton frigo et tes placards : Flowzvi te montre ce que tu peux cuisiner.'));
       return box;
     }
     const res = repasFrigo(pool, state.frigo, state.base);
@@ -413,7 +413,7 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
     const src = el('p', 'repas-credit');
     src.append('Recette « ', Object.assign(el('a', '', r.t), { href: repasPage(r), target: '_blank', rel: 'noopener' }), ' », Livre de cuisine de Wikibooks, par ses ',
       Object.assign(el('a', '', 'contributeurs'), { href: `${repasPage(r)}?action=history`, target: '_blank', rel: 'noopener' }), '. ',
-      Object.assign(el('a', '', 'Version utilisée'), { href: repasSource(r), target: '_blank', rel: 'noopener' }), ', mise en forme par Renzvi. Licence ',
+      Object.assign(el('a', '', 'Version utilisée'), { href: repasSource(r), target: '_blank', rel: 'noopener' }), ', mise en forme par Flowzvi. Licence ',
       Object.assign(el('a', '', 'CC BY-SA 4.0'), { href: 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr', target: '_blank', rel: 'noopener' }), '.');
     doc.append(ol, el('p', 'repas-avert', 'Allergènes et valeurs nutritionnelles : non renseignés par la source. Vérifie chaque ingrédient en cas d’allergie.'), src);
     // Garder ou retirer depuis la fiche : la liste « Gardées » est redessinée à la fermeture.

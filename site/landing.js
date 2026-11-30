@@ -1,4 +1,4 @@
-// Démonstrations de la landing Renzvi. Rien n'est envoyé ni enregistré : ce sont des aperçus avec des données d'exemple.
+// Démonstrations de la landing Flowzvi. Rien n'est envoyé ni enregistré : ce sont des aperçus avec des données d'exemple.
 // Sans script, la page reste lisible (titres, textes, offres, questions) ; seuls les aperçus animés manquent.
 (() => {
   'use strict';

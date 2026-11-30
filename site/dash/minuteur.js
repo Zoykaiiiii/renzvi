@@ -115,7 +115,7 @@
       const rem = remaining(), sec = Math.ceil(rem / 1000), text = label(sec);
       time.textContent = text;
       fill.style.transform = `scaleX(${1 - rem / (dur * 1000)})`;
-      if (state === 'run') document.title = `${text} — Renzvi`;
+      if (state === 'run') document.title = `${text} — Flowzvi`;
       const locked = state !== 'idle';
       for (const [n, b] of presets) { b.disabled = locked; b.setAttribute('aria-pressed', n * 60 === dur); }
       mm.input.disabled = ss.input.disabled = locked;
@@ -151,7 +151,7 @@
       minutes += credit;
       if (credit) log = { ...log, [today]: (log[today] ?? 0) + credit };
       persist();
-      document.title = 'Session terminée — Renzvi';
+      document.title = 'Session terminée — Flowzvi';
       draw();
     }
     function toggle() {

@@ -1,6 +1,6 @@
 {
-  "name": "Renzvi",
-  "short_name": "Renzvi",
+  "name": "Flowzvi",
+  "short_name": "Flowzvi",
   "description": "Ton tableau de bord personnel, composé de widgets.",
   "lang": "fr",
   "id": "./dashboard.html",

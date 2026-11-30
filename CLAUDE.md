@@ -1,4 +1,4 @@
-# CLAUDE.md — Renzvi
+# CLAUDE.md — Flowzvi
 
 **Prochain Claude : lis `memoire.md` en entier avant de commencer.** Il contient l'état du projet, les décisions, les prochaines étapes et les plugins à installer.
 
@@ -15,7 +15,7 @@
 - **Pas de PR ni de fusion à faire pour Damien** : quand il dit « commit push », pousser directement sur `main` avec exactement `git push origin main`. Tester avant, ne jamais pousser sans sa demande. À revoir dès qu'il y a des clients payants.
 
 ## 2. Le produit
-**Renzvi : chaque utilisateur a son dashboard personnel composé de widgets.** (À préciser : quels widgets, pour qui, ce qui est payant.)
+**Flowzvi : chaque utilisateur a son dashboard personnel composé de widgets.** (À préciser : quels widgets, pour qui, ce qui est payant.)
 
 - Stack prévue : Next.js + Supabase (compte Pro existant). Paiement : Whop.
 

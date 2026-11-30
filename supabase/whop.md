@@ -1,8 +1,8 @@
-# Whop Sandbox pour Renzvi
+# Whop Sandbox pour Flowzvi
 
-L’offre de test reprend Pro à 9,99 € TTC, par période de 30 jours, sans frais initiaux ni essai. Le prix affiché par Renzvi vient de `public.plans`. Le serveur compare la variante Whop à cette offre avant de créer le checkout. Les checkouts et les droits de test appartiennent à un projet Supabase séparé.
+L’offre de test reprend Pro à 9,99 € TTC, par période de 30 jours, sans frais initiaux ni essai. Le prix affiché par Flowzvi vient de `public.plans`. Le serveur compare la variante Whop à cette offre avant de créer le checkout. Les checkouts et les droits de test appartiennent à un projet Supabase séparé.
 
-## Supabase et aperçu Renzvi
+## Supabase et aperçu Flowzvi
 
 1. Sur le projet Supabase de test, appliquer les migrations du dépôt, dont `20261121101607_whop_sandbox.sql`. Configurer l’authentification de l’aperçu comme celle du tableau. Créer deux comptes de test avec des adresses contrôlées par l’équipe.
 2. Déployer la fonction `whop` sur ce projet, en ciblant explicitement sa référence avec `supabase functions deploy whop --project-ref <ref-de-test>`. Le point d’entrée webhook est `https://<ref-de-test>.supabase.co/functions/v1/whop/webhook`. Le réglage de la fonction laisse passer ce webhook jusqu’à sa vérification de signature. Le checkout vérifie sa propre session auprès de Supabase Auth.
@@ -20,7 +20,7 @@ L’offre de test reprend Pro à 9,99 € TTC, par période de 30 jours, sans fr
      "events": ["payment.succeeded", "membership.updated"]
    }
    ```
-3. Renseigner les cinq variables de [whop.env.example](whop.env.example) dans les secrets du projet Supabase de test. `WHOP_SANDBOX_DASHBOARD_URL` reçoit l’URL complète de l’aperçu jusqu’à `/espace`, sans paramètres. Les variables Supabase utilisées par la fonction sont injectées par la plateforme. La fonction appelle les hôtes sandbox et refuse le projet et les domaines Renzvi de production.
+3. Renseigner les cinq variables de [whop.env.example](whop.env.example) dans les secrets du projet Supabase de test. `WHOP_SANDBOX_DASHBOARD_URL` reçoit l’URL complète de l’aperçu jusqu’à `/espace`, sans paramètres. Les variables Supabase utilisées par la fonction sont injectées par la plateforme. La fonction appelle les hôtes sandbox et refuse le projet et les domaines Flowzvi de production.
 
 ## Vérification de bout en bout
 
