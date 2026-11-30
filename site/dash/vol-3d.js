@@ -71,7 +71,7 @@ void main() {
   float start=1.1/max(.001,-ray.y), stop=min(54.,5.9/max(.001,-ray.y));
   if (down<=0. || start>=stop) { color=vec4(0.); return; }
   float stepLength=(stop-start)/32.;
-  vec3 origin=vec3(seconds*.20,3.65,seconds*.047);
+  vec3 origin=vec3(seconds*.38,3.65,seconds*.09);
   vec3 sun=normalize(vec3(-.82,.53,-.20));
   vec3 scattered=vec3(0.);
   float transmission=1.;
@@ -112,7 +112,7 @@ void main() {
     view=texture(runway,ground).rgb;
   } else if(dusk<front) {
     float depth=smoothstep(.43,.94,pane.y);
-    vec2 drift=vec2((.012+.065*depth)*sin(seconds*.019),0.);
+    vec2 drift=vec2(seconds*(.004+.009*depth),0.);
     vec3 farDeck=texture(horizon,pane+drift).rgb;
     vec4 vapor=texture(clouds,uv);
     view=vapor.rgb+(1.-vapor.a)*farDeck;

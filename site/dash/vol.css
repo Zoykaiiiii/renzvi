@@ -19,6 +19,12 @@ body:has(#flight:not([hidden])) #dashboard-entrance{display:none}
 .hublot:not([data-model])[data-phase=takeoff] .flight-runway,
 .hublot:not([data-model])[data-phase=cruise] .flight-clouds,
 .hublot:not([data-model])[data-phase=approach] .flight-coast{display:block}
+@media(prefers-reduced-motion:no-preference){
+  .hublot:not([data-model])[data-phase=cruise] .flight-clouds{
+    background-size:118% 100%;animation:flight-cloud-drift 22s linear infinite alternate
+  }
+}
+@keyframes flight-cloud-drift{from{background-position:0% 50%}to{background-position:100% 50%}}
 .hublot-shade{position:absolute;inset:0 0 auto;height:var(--shade,15%);touch-action:none;cursor:grab;outline-offset:-5px}
 .hublot-shade::before{content:"";position:absolute;inset:0 0 auto;height:var(--blind,18%);background:linear-gradient(110deg,#292626,#554b42 44%,#312d2d);border-bottom:2px solid #4e433c;box-shadow:0 3px 6px #0006}
 .hublot-shade.held{cursor:grabbing}

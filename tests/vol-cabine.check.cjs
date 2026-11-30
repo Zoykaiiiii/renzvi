@@ -6,11 +6,18 @@ const { start } = require('./demo.cjs');
 
 async function verifyFlight(minutes) {
   const srv = await start();
+  const fallback = process.env.FALLBACK === '1';
   const mobile = process.env.WEBKIT === '1';
   const standalone = mobile && process.env.STANDALONE === '1';
   const reduced = mobile && process.env.MOTION !== '1';
   const browser = await (mobile ? webkit : chromium).launch(mobile ? {} : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const context = await browser.newContext(mobile ? { ...devices['iPhone 13'], reducedMotion: reduced ? 'reduce' : 'no-preference' } : { viewport: { width: 1440, height: 900 } });
+  if (fallback) await context.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...options) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...options);
+    };
+  });
   if (standalone) await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   // Advance just the session clock. Rendering and GPU scheduling keep real browser time across reloads.
   await context.addInitScript(() => {
@@ -60,9 +67,9 @@ async function verifyFlight(minutes) {
     const seek = seconds => page.evaluate(time => advanceFlight(time - Date.now()), startAt + seconds * 1000);
     const model = page.locator('#flight-window[data-model="3d"] canvas');
     const checkLayers = async () => {
-      if (!reduced) await model.waitFor();
+      if (!reduced && !fallback) await model.waitFor();
       const plates = await page.locator('.flight-terrain').evaluateAll(els => els.filter(e => getComputedStyle(e).display !== 'none').length);
-      assert.equal(plates, reduced ? 1 : 0, 'une seule source de paysage');
+      assert.equal(plates, reduced || fallback ? 1 : 0, 'une seule source de paysage');
     };
     const sceneBounds = async () => Promise.all(['#flight-view', '.flight-wing', '.flight-readout'].map(sel => page.locator(sel).boundingBox()));
     const seats = await sceneBounds();
@@ -88,6 +95,17 @@ async function verifyFlight(minutes) {
     await phase('cruise');
     await seek(minutes * 30);
     await checkLayers();
+    if (fallback) {
+      const clouds = page.locator('.flight-clouds');
+      const before = await clouds.evaluate(n => getComputedStyle(n).backgroundPosition);
+      await page.waitForFunction(pos => getComputedStyle(document.querySelector('.flight-clouds')).backgroundPosition !== pos, before);
+      await assertAligned();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      assert.equal(await clouds.evaluate(n => n.getAnimations().length), 0);
+      assert.deepEqual(errors, []);
+      console.log('Croisière sans WebGL : les nuages défilent, option mouvement réduit respectée.');
+      return;
+    }
     if (reduced) {
       assert.equal(await model.count(), 0);
     } else {
@@ -105,7 +123,7 @@ async function verifyFlight(minutes) {
       }));
       const before = await cloudPixels();
       assert.ok(before.some((v,i) => i%4 !== 3 && v > 0));
-      await page.evaluate(() => advanceFlight(1500));
+      await page.waitForTimeout(1200);
       assert.notDeepEqual(await cloudPixels(), before, 'les nuages passent devant le siège immobile');
     }
     await assertAligned();
@@ -184,5 +202,5 @@ async function verifyFlight(minutes) {
 }
 
 (async () => {
-  for (const minutes of [15, 90]) await verifyFlight(minutes);
+  for (const minutes of process.env.FALLBACK === '1' ? [15] : [15, 90]) await verifyFlight(minutes);
 })().catch(e => { console.error(e); process.exitCode = 1; });
