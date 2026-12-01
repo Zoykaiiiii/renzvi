@@ -186,8 +186,24 @@ async function cahierFigures(page, lib, texte) {
     rectangles.push([Math.min(x, a, c, a + c - x), Math.min(y, b, d, b + d - y),
       Math.max(x, a, c, a + c - x), Math.max(y, b, d, b + d - y)]);
   }
-  const valides = rectangles.filter(([l, t, r, b]) => r - l >= .08 && b - t >= .065 && (r - l) * (b - t) < .84)
+  const valides = rectangles.filter(([l, t, r, b]) => r - l >= .08 && b - t >= .065)
     .filter((r, i, all) => all.findIndex(a => a.every((x, j) => Math.abs(x - r[j]) < .012)) === i);
+  let original;
+  const imagePage = () => original ??= canvas.toDataURL('image/webp', .9);
+  // Un PDF peut stocker la même planche en bandes. Une suite de bandes larges et alignées
+  // qui couvre l'essentiel de la page se lit comme une seule page, y compris ses marges.
+  const bandes = valides.filter(([l, , r]) => r - l >= .58).sort((a, b) => a[1] - b[1]);
+  const planche = bandes.some(([gauche, haut, droite, bas], i) => {
+    for (const [l, t, r, b] of bandes.slice(i + 1)) {
+      if (t > bas + .035) break;
+      if (Math.abs(l - gauche) <= .09 && Math.abs(r - droite) <= .09) bas = Math.max(bas, b);
+    }
+    return bas - haut >= .72;
+  });
+  if (planche) return {
+    figures: [{ offset: lines[0]?.offset ?? 0, src: imagePage(), width: canvas.width, height: canvas.height, pleinePage: true }],
+    page: imagePage,
+  };
   const bboxes = page.recordedBBoxes;
   const ops = bboxes && (await page.getOperatorList()).fnArray;
   const used = new Set();
@@ -229,54 +245,132 @@ async function cahierFigures(page, lib, texte) {
     if (union[2] - union[0] >= .08 && union[3] - union[1] >= .065) ajouter(union, caption);
   }
   for (const rect of valides) if (!used.has(rect)) ajouter(rect);
-  return { figures, page: () => canvas.toDataURL('image/webp', .9) };
+  // Des morceaux raster non légendés sur la même page peuvent appartenir à un même document.
+  if (valides.length > 1) for (const figure of figures) if (!figure.caption) figure.pleinePage = true;
+  return { figures, page: imagePage };
 }
 
-function cahierVisionneuse(image, label, reader, origine, panneau, source) {
-  const position = reader.scrollTop;
+function cahierVisionneuse({ image, label, reader, origine, panneau, source, pageOriginale, lienOriginal }) {
+  const position = () => origine.getBoundingClientRect().top - reader.getBoundingClientRect().top;
+  const ancrage = position();
   const d = el('dialog', 'cahier-visionneuse');
   d.ariaLabel = label;
-  const close = button('ghost cahier-image-close', '×', () => d.close());
+  let fermeture = false;
+  const mouvement = matchMedia('(prefers-reduced-motion: reduce)');
+  const close = button('ghost cahier-image-close', '×', () => {
+    if (fermeture) return;
+    fermeture = true;
+    if (mouvement.matches) return d.close();
+    d.classList.add('cahier-visionneuse-ferme');
+    d.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(5px) scale(.993)' }],
+      { duration: 120, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => d.close());
+  });
   close.ariaLabel = 'Fermer la visionneuse';
   close.autofocus = true;
+
   let niveau = 100;
-  const afficherZoom = n => {
-    niveau = n;
-    lap.classList.toggle('agrandie', n > 100);
-    lap.style.setProperty('--cahier-zoom', n + '%');
-    pourcentage.textContent = n + ' %';
-    reduire.disabled = n === 100;
-    agrandir.disabled = n === 200;
-    lap.scrollTo(0, 0);
-  };
-  const reduire = button('ghost', '−', () => afficherZoom(niveau - 50));
-  reduire.ariaLabel = 'Réduire le zoom';
-  const agrandir = button('ghost', '+', () => afficherZoom(niveau + 50));
-  agrandir.ariaLabel = 'Zoomer';
-  const pourcentage = el('output');
-  pourcentage.ariaLabel = 'Niveau du zoom';
   const lap = el('div', 'cahier-image-scroll');
   lap.tabIndex = 0;
   lap.ariaLabel = 'Image du PDF';
-  const img = Object.assign(el('img'), { src: image, alt: label });
-  lap.append(img);
+  const stage = el('div', 'cahier-image-stage');
+  const img = Object.assign(el('img'), { alt: label, draggable: false, width: 0, height: 0 });
+  stage.append(img);
+  lap.append(stage);
+
+  function dimensionner() {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    const marge = 24; // Deux marges de 12 px autour de l'image, définies sur la scène.
+    const fit = Math.max(0, Math.min((lap.clientWidth - marge) / img.naturalWidth,
+      (lap.clientHeight - marge) / img.naturalHeight));
+    img.width = Math.floor(img.naturalWidth * fit * niveau / 100);
+    img.height = Math.floor(img.naturalHeight * fit * niveau / 100);
+  }
+  const resize = new ResizeObserver(dimensionner);
+  img.addEventListener('load', () => {
+    dimensionner();
+    if (!mouvement.matches) img.animate([{ opacity: .25, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }],
+      { duration: 200, easing: 'ease-out' });
+  });
+  function afficherZoom(n) {
+    const avant = img.getBoundingClientRect(), cadre = lap.getBoundingClientRect();
+    const x = (cadre.left + lap.clientWidth / 2 - avant.left) / (avant.width || 1);
+    const y = (cadre.top + lap.clientHeight / 2 - avant.top) / (avant.height || 1);
+    niveau = n;
+    lap.classList.toggle('agrandie', n > 100);
+    dimensionner();
+    const apres = img.getBoundingClientRect();
+    if (n === 100) lap.scrollTo(0, 0);
+    else lap.scrollBy(apres.left + apres.width * x - cadre.left - lap.clientWidth / 2,
+      apres.top + apres.height * y - cadre.top - lap.clientHeight / 2);
+    reduire.disabled = n === 100;
+    agrandir.disabled = n === 200;
+    niveauZoom.textContent = n === 100 ? 'Vue ajustée' : n + ' %';
+    if (!mouvement.matches) img.animate([{ opacity: .72 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
+  }
+  const reduire = button('ghost', '−', () => afficherZoom(niveau - 50));
+  reduire.ariaLabel = 'Réduire le zoom';
+  const ajuster = button('ghost', 'Ajuster', () => afficherZoom(100));
+  const agrandir = button('ghost', '+', () => afficherZoom(niveau + 50));
+  agrandir.ariaLabel = 'Zoomer';
+  const niveauZoom = el('span', 'visually-hidden', 'Vue ajustée');
+  niveauZoom.setAttribute('role', 'status');
+  reduire.disabled = true;
+
+  let glisse;
+  lap.addEventListener('pointerdown', e => {
+    if (niveau === 100 || e.pointerType !== 'mouse' || e.button !== 0) return;
+    glisse = { id: e.pointerId, x: e.clientX, y: e.clientY, gauche: lap.scrollLeft, haut: lap.scrollTop };
+    lap.setPointerCapture(e.pointerId);
+    lap.classList.add('cahier-image-glisse');
+    e.preventDefault();
+    lap.focus({ preventScroll: true });
+  });
+  lap.addEventListener('pointermove', e => {
+    if (glisse?.id !== e.pointerId) return;
+    lap.scrollTo(glisse.gauche - e.clientX + glisse.x, glisse.haut - e.clientY + glisse.y);
+  });
+  lap.addEventListener('lostpointercapture', () => {
+    glisse = null;
+    lap.classList.remove('cahier-image-glisse');
+  });
+
   const titre = el('div', 'cahier-image-tools');
   titre.append(el('strong', '', label), close);
   const pied = el('div', 'cahier-image-footer');
   const zoom = el('div', 'cahier-image-zoom');
-  zoom.append(reduire, pourcentage, agrandir);
-  pied.append(el('span', '', source ?? ''), zoom);
+  zoom.append(reduire, ajuster, agrandir, niveauZoom);
+  const lienPdf = () => {
+    const lien = el('a', 'link', 'Voir le PDF original');
+    Object.assign(lien, { href: lienOriginal, target: '_blank', rel: 'noopener' });
+    return lien;
+  };
+  pied.append(el('span', 'cahier-image-source', source), zoom);
+  if (pageOriginale) {
+    const voir = button('link', 'Voir la page originale', () => {
+      img.src = pageOriginale();
+      afficherZoom(100);
+      const suivant = lienOriginal ? lienPdf() : ajuster;
+      if (lienOriginal) voir.replaceWith(suivant);
+      else voir.remove();
+      suivant.focus({ preventScroll: true });
+    });
+    pied.append(voir);
+  } else if (lienOriginal) pied.append(lienPdf());
+
   d.append(titre, lap, pied);
-  afficherZoom(100);
-  d.addEventListener('cancel', e => { e.preventDefault(); d.close(); });
+  d.addEventListener('cancel', e => { e.preventDefault(); close.click(); });
   d.addEventListener('close', () => {
+    resize.disconnect();
     d.remove();
     if (!origine.isConnected) return;
     origine.focus({ preventScroll: true });
-    reader.scrollTop = position;
+    reader.scrollTop += position() - ancrage;
   }, { once: true });
   panneau.append(d);
   d.showModal();
+  resize.observe(lap);
+  img.src = image;
+  dimensionner();
 }
 
 async function cahierReadPdf(file, onProgress, signal) {
@@ -378,20 +472,26 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     }
     return doc.pages.get(index);
   }
+  async function lienPdfOriginal(c, index) {
+    const doc = pdfDuCours(c);
+    const file = await doc.file;
+    if (pdfOriginal !== doc) return null;
+    return (doc.url ??= URL.createObjectURL(file)) + '#page=' + (index + 1);
+  }
   function lienPage(c, index, texte, reader) {
     const btn = button('link cahier-page-originale', 'Voir la page originale', async () => {
       btn.disabled = true;
       try {
         const rendered = await pagePdf(c, index, texte);
-        if (btn.isConnected) cahierVisionneuse(rendered.page(), `Page ${index + 1} du PDF original`, reader, btn, box);
+        const lienOriginal = await lienPdfOriginal(c, index);
+        if (btn.isConnected) cahierVisionneuse({ image: rendered.page(), label: `Page ${index + 1} du PDF original`,
+          reader, origine: btn, panneau: box, source: `Page ${index + 1}`, lienOriginal });
       } catch {
         try {
-          const doc = pdfDuCours(c);
-          const file = await doc.file;
-          if (!btn.isConnected || pdfOriginal !== doc) return;
-          const url = doc.url ??= URL.createObjectURL(file);
+          const href = await lienPdfOriginal(c, index);
+          if (!btn.isConnected || !href) return;
           const a = el('a', 'link cahier-page-originale', `Ouvrir le PDF original · page ${index + 1}`);
-          Object.assign(a, { href: url + '#page=' + (index + 1), target: '_blank', rel: 'noopener' });
+          Object.assign(a, { href, target: '_blank', rel: 'noopener' });
           btn.replaceWith(a);
           a.focus({ preventScroll: true });
         } catch {
@@ -822,15 +922,20 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
       if (!observer) continue;
       region.afficherFigures = async () => {
         try {
-          const { figures } = await pagePdf(c, s.page, pageText);
+          const { figures, page } = await pagePdf(c, s.page, pageText);
+          if (!reader.isConnected || observer !== watchFigures || !figures.length) return;
+          const lienOriginal = await lienPdfOriginal(c, s.page);
           if (!reader.isConnected || observer !== watchFigures) return;
           const groupes = new Map();
           for (const f of figures) {
             if (cahierChapterAt(c.chapters, s.page, f.offset) !== chapterIndex) continue;
             const block = blocks.find(a => +a.dataset.start <= f.offset && f.offset < +a.dataset.start + a.textContent.length) ?? blocks[0];
-            const label = f.caption || 'Illustration du cours';
+            const label = f.caption || (f.pleinePage ? (ch.title === 'Tout le cours' ? c.title : ch.title) : 'Illustration du cours');
             const source = 'Page ' + (s.page + 1);
-            const thumb = button('cahier-figure-thumb', '', () => cahierVisionneuse(f.src, label, reader, thumb, box, source));
+            const thumb = button('cahier-figure-thumb', '', () => cahierVisionneuse({
+              image: f.pleinePage ? page() : f.src, label, reader, origine: thumb, panneau: box, source,
+              pageOriginale: f.pleinePage ? null : page, lienOriginal,
+            }));
             thumb.ariaLabel = `Agrandir : ${label}`;
             thumb.append(Object.assign(el('img'), { src: f.src, alt: '', width: f.width, height: f.height }));
             const agrandir = el('span', 'cahier-figure-expand', '⤢');

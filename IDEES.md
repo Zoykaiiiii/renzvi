@@ -1162,3 +1162,22 @@ La comparaison couvre 28 familles. La priorité dépend du problème résolu et 
 - **Test comparatif.** Interroger 12 étudiants salariés sur un changement vécu dans les 14 derniers jours. Chronométrer ensuite deux scénarios équivalents en alternant l’ordre des outils. Comparer au système habituel, notamment Notion déjà configuré ou MyStudyLife selon le participant. Cible exploratoire de 30 % de temps médian gagné à exactitude égale ou meilleure. [MyStudyLife](https://mystudylife.com/)
 - **Rétention et paiement.** Faire essayer le parcours à 20 personnes pendant deux semaines avec leurs vrais horaires. Compter celles qui rencontrent un deuxième imprévu et celles qui reviennent seules. On propose d’élargir le test si huit personnes sur vingt reviennent spontanément et si trois sur vingt paient le même prix annoncé. Prolonger l’observation si trop peu de participants ont vécu un deuxième cas. La capacité à grandir reste une hypothèse.
 - **Autres points de départ documentés.** La recherche d’informations au travail, le temps consacré aux repas, les échéances de factures et la constitution d’un dossier d’aide étudiante donnent des situations à observer. Le temps gagné par le produit reste à mesurer sur chacune. [Enquête Microsoft](https://www.microsoft.com/en-us/worklab/work-trend-index/will-ai-fix-work) · [Enquête américaine sur l’emploi du temps](https://www.bls.gov/news.release/archives/atus_06252026.htm) · [Calendrier des factures du CFPB](https://www.consumerfinance.gov/archive/blog/budget-help-manage-your-monthly-expenses-bill-calendar/) · [Étude sur les dossiers FAFSA](https://www.nber.org/papers/w15361)
+
+## Automatisations du quotidien
+
+**Statut** · À explorer
+
+- **Une capture → une action.** Extraire la tâche et l’échéance d’une capture de message ou d’un document, puis garder la source liée à la tâche dans « Aujourd’hui ».
+- **Relances et remboursements.** Ressortir le dossier au bon moment et préparer un brouillon de relance.
+- **Courses.** Refaire la liste à partir des repas déjà choisis et tenir compte des ingrédients disponibles.
+- **Entretien.** Recalculer la prochaine échéance à partir du jour où la corvée a réellement été faite.
+- **Passage en Chill.** Ouvrir une pause avec l’ambiance choisie, puis retrouver le point où l’utilisateur s’était arrêté.
+
+## Communauté
+
+**Statut** · À explorer
+
+- **Boîte à idées.** Commencer par un espace où les utilisateurs proposent un widget ou une amélioration et votent pour les propositions existantes.
+- **Suivi des propositions.** Afficher « Proposée », « Prévue », « En cours » ou « Disponible » sur chaque idée. Utiliser les votes pour décider des priorités.
+- **Reconnaissance des contributions.** Associer chaque idée livrée au widget correspondant et créditer son auteur avec son accord. Explorer un titre « Contributeur Flowzvi » et une carte partageable sur les réseaux pour les personnes dont plusieurs idées ont été livrées.
+- **Marketplace.** Envisager ensuite des configurations, modèles et compositions de widgets que la communauté peut partager et installer. Cadrer la création de nouveaux widgets par les utilisateurs après les premiers retours.

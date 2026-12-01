@@ -187,16 +187,33 @@ body.cahier-lock>[inert]{opacity:0}
   .cahier-figure{margin-top:0}
 }
 @media (max-width: 640px){.cahier-page-originale{min-height:44px}}
-dialog.cahier-visionneuse{position:fixed;inset:0;margin:auto;padding:0;width:min(860px,calc(100vw - 24px));height:min(680px,calc(100dvh - 24px));max-width:none;max-height:none;border:1px solid var(--edge);border-radius:16px;background:var(--cn-raise,var(--field));color:var(--ink)}
-.cahier-visionneuse[open]{display:flex;flex-direction:column}
+dialog.cahier-visionneuse{position:fixed;inset:0;margin:auto;padding:0;width:min(920px,calc(100vw - 24px));height:min(755px,calc(100dvh - 24px));max-width:none;max-height:none;overflow:hidden;border:1px solid var(--edge);border-radius:16px;background:var(--cn-raise,var(--field));color:var(--ink)}
+.cahier-visionneuse[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .cahier-visionneuse::backdrop{background:rgb(0 0 0 / .64)}
-.cahier-image-tools{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--edge)}
+.cahier-image-tools{display:flex;align-items:center;gap:10px;padding:6px 12px;border-bottom:1px solid var(--edge)}
 .cahier-image-tools strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 clamp(16px,2vw,25px)/1.25 var(--cn-serif,serif)}
 .cahier-image-tools button,.cahier-image-zoom button{min-width:44px;min-height:44px;white-space:nowrap}
-.cahier-image-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:6px 10px;border-top:1px solid var(--edge);font-size:13px}
-.cahier-image-zoom{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
-.cahier-image-close{min-width:44px;font-size:25px}
-.cahier-image-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;display:grid;place-items:center}
-.cahier-image-scroll img{display:block;width:100%;height:100%;min-height:0;max-height:100%;object-fit:contain}
-.cahier-image-scroll.agrandie{display:block}
-.cahier-image-scroll.agrandie img{width:max(var(--cahier-zoom),600px);height:auto;max-width:none;max-height:none}
+.cahier-image-footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px 12px;padding:6px 12px;border-top:1px solid var(--edge);font-size:13px}
+.cahier-image-footer>.link{justify-self:end;text-align:right}
+.cahier-image-source{white-space:nowrap}
+.cahier-image-zoom{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.cahier-image-tools .cahier-image-close{font-size:25px;line-height:1}
+.cahier-image-scroll{min-width:0;min-height:0;overflow:hidden;overscroll-behavior:contain;overflow-anchor:none;scrollbar-width:none}
+.cahier-image-scroll.agrandie{overflow:auto;cursor:grab}
+.cahier-image-scroll.cahier-image-glisse{cursor:grabbing}
+.cahier-image-stage{display:grid;place-items:center;box-sizing:border-box;width:max-content;height:max-content;min-width:100%;min-height:100%;padding:12px}
+.cahier-image-stage img{display:block;max-width:none;max-height:none;user-select:none}
+@media (max-width:560px){
+  .cahier-image-footer{grid-template-columns:auto minmax(0,1fr);gap:3px 6px;padding:5px 8px}
+  .cahier-image-zoom{justify-self:end}
+  .cahier-image-footer>.link{grid-column:1 / -1;justify-self:start;min-height:44px;text-align:left}
+}
+@media (prefers-reduced-motion:no-preference){
+  .cahier-visionneuse[open]{animation:cahier-viewer-in 200ms cubic-bezier(.2,.7,.3,1) both}
+  .cahier-visionneuse[open]::backdrop{animation:cahier-viewer-fade 180ms ease-out both}
+  .cahier-visionneuse.cahier-visionneuse-ferme::backdrop{animation:cahier-viewer-fade 120ms ease-in reverse both}
+  .cahier-image-tools button,.cahier-image-zoom button{transition:transform 140ms ease-out,background-color 140ms ease-out}
+  .cahier-image-tools button:active,.cahier-image-zoom button:not(:disabled):active{transform:scale(.94)}
+  @keyframes cahier-viewer-in{from{opacity:0;transform:translateY(8px) scale(.985)}}
+  @keyframes cahier-viewer-fade{from{opacity:0}to{opacity:1}}
+}

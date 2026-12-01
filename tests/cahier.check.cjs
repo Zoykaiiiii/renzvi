@@ -1,6 +1,7 @@
 // Vérifie le widget Cahier (Study S1) dans un vrai Chromium, avec Supabase simulé (table study_courses et stockage « cours »).
 // Les PDF de test sont fabriqués par Chromium lui-même. La séparation entre comptes (RLS) se vérifie sur la vraie base, pas ici.
 // Lancement : NODE_PATH=<dossier node_modules contenant playwright> node tests/cahier.check.cjs [dossier-captures]
+// NAPOLEON_TEST_PDF=<chemin> remplace la planche synthétique par le PDF original pour la vérification de sa page 2.
 const assert = require('node:assert');
 const http = require('node:http');
 const fs = require('node:fs');
@@ -130,6 +131,20 @@ async function importFile(page, name, buffer, mimeType) {
   await dialog.getByRole('button', { name: 'Importer', exact: true }).click();
 }
 
+async function imageEntiere(viewer) {
+  const img = viewer.locator('img');
+  await img.waitFor();
+  assert.ok(await img.evaluate(el => {
+    const cadre = el.closest('.cahier-image-scroll');
+    const r = el.getBoundingClientRect(), c = cadre.getBoundingClientRect();
+    const ratio = el.naturalWidth / el.naturalHeight;
+    return el.complete && r.width > 0 && r.height > 0
+      && Math.abs(r.width / r.height - ratio) < .02
+      && r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.left >= c.left - 1 && r.right <= c.right + 1
+      && cadre.scrollWidth <= cadre.clientWidth + 1 && cadre.scrollHeight <= cadre.clientHeight + 1;
+  }), 'les quatre bords de l’image ajustée sont visibles, sans défilement ni déformation');
+}
+
 (async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -219,7 +234,7 @@ async function importFile(page, name, buffer, mimeType) {
       const viewer = page.getByRole('dialog', { name: /Figure 1/ });
       await viewer.waitFor();
       const fit = viewer.locator('.cahier-image-scroll');
-      assert.ok(await fit.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1), 'image entière à l’ouverture');
+      await imageEntiere(viewer);
       await viewer.getByRole('button', { name: 'Zoomer', exact: true }).click();
       assert.ok(await fit.evaluate(el => el.scrollWidth > el.clientWidth), 'le zoom permet de parcourir l’image');
       await fit.evaluate(el => el.scrollLeft = el.scrollWidth);
@@ -231,6 +246,13 @@ async function importFile(page, name, buffer, mimeType) {
       assert.equal(await reader.evaluate(el => el.scrollTop), before);
       assert.equal(await thumb.evaluate(el => el === document.activeElement), true);
       assert.ok(await reader.isVisible(), 'Échap ferme seulement la visionneuse');
+      await thumb.click();
+      const crop = await viewer.locator('img').getAttribute('src');
+      await viewer.getByRole('button', { name: 'Voir la page originale' }).click();
+      await imageEntiere(viewer);
+      assert.notEqual(await viewer.locator('img').getAttribute('src'), crop);
+      await viewer.getByRole('button', { name: 'Fermer la visionneuse' }).click();
+      await viewer.waitFor({ state: 'detached' });
       await w.getByRole('button', { name: 'Voir la page originale' }).first().click();
       const original = page.getByRole('dialog', { name: 'Page 1 du PDF original' });
       await original.waitFor();
@@ -239,6 +261,101 @@ async function importFile(page, name, buffer, mimeType) {
       await context.close();
     }
     console.log('ok figures PDF, légende, zoom et retour exact sur ordinateur et mobile');
+
+    // Même parcours après rechargement pour une illustration très haute et la planche en deux bandes de la page 2.
+    const images = await browser.newPage();
+    const dessin = await images.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 100, height: 800 });
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#245bea'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#e62323'; ctx.fillRect(0, 770, c.width, 30);
+      return c.toDataURL();
+    });
+    await images.close();
+    const portraitPdf = await makePdf(browser, '<h1>Une illustration haute</h1><p>Figure isolée, avec un repère rouge tout en bas.</p>'
+      + '<img src="' + dessin + '" style="width:80px;height:640px;display:block" alt="">'
+      + '<p>Suite du cours sur la même page.</p>');
+    const planchePdf = process.env.NAPOLEON_TEST_PDF
+      ? fs.readFileSync(process.env.NAPOLEON_TEST_PDF)
+      : await makePdf(browser, '<style>body{margin:0} img{display:block;width:610px;height:410px}</style>'
+        + '<h1>Avant la planche</h1><p>Introduction à la lecture du document.</p>'
+        + '<h1>Planche découpée</h1><img src="' + dessin + '" alt=""><img src="' + photo + '" alt="">');
+    for (const [nom, document, pageSource] of [['portrait', portraitPdf, 1], ['planche', planchePdf, 2]]) {
+      const db = fresh();
+      const importee = await openBoard(browser, base, db);
+      await importFile(importee.page, nom + '.pdf', document, 'application/pdf');
+      await importee.page.locator('.cahier-open .cahier-text').waitFor();
+      await importee.context.close();
+      for (const width of [1440, 390]) {
+        const mobile = width < 500;
+        const { page, context, errors } = await openBoard(browser, base, db, {
+          viewport: { width, height: mobile ? 640 : 850 },
+          hasTouch: mobile, isMobile: mobile, reducedMotion: mobile ? 'reduce' : 'no-preference',
+        });
+        const w = cahier(page);
+        await w.getByRole('button', { name: 'Ouvrir le cahier' }).click();
+        const reader = w.locator('.cahier-text');
+        const section = reader.locator('.cahier-portion').filter({ has: page.getByText('Page ' + pageSource, { exact: true }).and(page.locator('.cahier-page')) });
+        await section.scrollIntoViewIfNeeded();
+        const thumb = section.locator('.cahier-figure-thumb').first();
+        await thumb.scrollIntoViewIfNeeded();
+        assert.equal(await section.locator('.cahier-figure-thumb').count(), 1, 'une seule vignette par planche');
+        const avant = await reader.evaluate(el => el.scrollTop);
+        if (mobile) await thumb.tap(); else await thumb.click();
+        const viewer = w.locator('.cahier-visionneuse');
+        await imageEntiere(viewer);
+        assert.equal(await viewer.evaluate(el => el.getAnimations().some(a => a.animationName === 'cahier-viewer-in')), !mobile);
+        assert.equal(await viewer.locator('.cahier-image-source').textContent(), 'Page ' + pageSource);
+        const ratio = await viewer.locator('img').evaluate(img => img.naturalWidth / img.naturalHeight);
+        if (nom === 'planche') {
+          assert.ok(ratio > .6 && ratio < .9, 'le zoom ouvre la planche complète, pas l’une de ses bandes');
+          assert.match(await viewer.getByRole('link', { name: 'Voir le PDF original' }).getAttribute('href'), /#page=2$/);
+        } else {
+          assert.ok(ratio < .2, 'le recadrage de la figure haute est conservé');
+          assert.ok(await viewer.locator('img').evaluate(img => {
+            const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, img.naturalWidth / 2, img.naturalHeight * .98, 1, 1, 0, 0, 1, 1);
+            const [r,g,b] = ctx.getImageData(0, 0, 1, 1).data;
+            return r > g * 2 && r > b * 2;
+          }), 'le repère rouge en bas est bien présent dans le recadrage');
+        }
+        await shot(page, 'zoom-' + nom + '-' + width);
+        await viewer.getByRole('button', { name: 'Zoomer' }).click();
+        const surface = viewer.locator('.cahier-image-scroll');
+        assert.ok(await surface.evaluate(el => el.scrollHeight > el.clientHeight));
+        const box = await surface.boundingBox();
+        const avantGlisse = await surface.evaluate(el => el.scrollTop);
+        if (mobile) {
+          const cdp = await context.newCDPSession(page);
+          const x = box.x + box.width / 2, y = box.y + box.height * .65;
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+          for (const dy of [30, 60, 90]) {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - dy }] });
+          }
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await cdp.detach();
+          await page.waitForFunction(y => document.querySelector('.cahier-visionneuse .cahier-image-scroll').scrollTop > y, avantGlisse);
+        } else {
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+          await page.mouse.down();
+          await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 90, { steps: 6 });
+          await page.mouse.up();
+          assert.ok(await surface.evaluate(el => el.scrollTop) > avantGlisse, 'déplacement par glisser');
+        }
+        await viewer.getByRole('button', { name: 'Ajuster', exact: true }).click();
+        await imageEntiere(viewer);
+        assert.equal(await surface.evaluate(el => el.scrollTop), 0);
+        if (mobile) await viewer.getByRole('button', { name: 'Fermer la visionneuse' }).tap();
+        else await page.keyboard.press('Escape');
+        await viewer.waitFor({ state: 'detached' });
+        assert.equal(await reader.evaluate(el => el.scrollTop), avant);
+        assert.ok(await thumb.evaluate(el => el === document.activeElement));
+        assert.deepEqual(errors, []);
+        await context.close();
+      }
+    }
+    console.log('ok portrait très haut et page 2 entière après rechargement, zoom déplaçable et Ajuster');
 
     // 2. Premier cours en texte collé, puis un PDF de 7 pages, lecture, recherche, reprise après rechargement.
     const pdf = await makePdf(browser, COURSE_HTML, { displayHeaderFooter: true, headerTemplate: '<div style="font-size:9px;margin-left:1cm">Cours de droit civil — L1</div>', footerTemplate: '<div></div>', margin: { top: '2cm', bottom: '2cm' } });
