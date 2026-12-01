@@ -2,14 +2,15 @@
 // d'exécution sont vérifiés séparément par la RPC zvi_outil, sous la session du compte.
 export const outilsZvi: Record<string, string> = {
   notes_lire: '', notes_creer: 'texte', notes_ajouter: 'texte', notes_modifier: 'texte cible?',
+  note_supprimer: 'cible? perimetre?', note_reecrire: 'texte cible? perimetre?',
   notes_supprimer: 'perimetre?', annotations_supprimer: 'perimetre?', annotation_creer: 'texte',
-  taches_lire: '', tache_creer: 'texte echeance?', tache_modifier: 'cible texte? echeance?',
+  taches_lire: '', taches_aujourdhui: '', tache_creer: 'texte echeance?', tache_modifier: 'cible texte? echeance?',
   tache_cocher: 'cible fait?', tache_supprimer: 'cible',
   widget_ajouter: 'cible mode? page?', widget_ouvrir: 'cible',
   widget_deplacer: 'cible mode? page? colonne? ligne?', widget_redimensionner: 'cible largeur hauteur',
   widget_retirer: 'cible', mode_ouvrir: 'cible', page_ouvrir: 'page mode?',
   cours_ouvrir: 'cible', chapitre_ouvrir: 'cible chapitre',
-  focus_demarrer: 'minutes', focus_pause: '', focus_reprendre: '', focus_arreter: '',
+  vol_demarrer: 'minutes', focus_demarrer: 'minutes', focus_pause: '', focus_reprendre: '', focus_arreter: '',
 };
 
 type Valeur = string | number | boolean;
@@ -33,12 +34,13 @@ export function lireAction(a: Record<string, unknown>, index: number): ActionZvi
     if (v === undefined && schema[i].endsWith('?')) continue;
     if (['minutes','page','colonne','ligne','largeur','hauteur'].includes(champ)) {
       if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > 1000) return null;
+      if (type === 'vol_demarrer' && (v < 5 || v > 180)) return null;
     } else if (champ === 'fait') {
       if (typeof v !== 'boolean') return null;
     } else {
       const max = champ === 'texte' ? (type.startsWith('tache') ? 140 : type === 'annotation_creer' ? 4000 : 15000) : 200;
       if (typeof v !== 'string' || v.length > max || (!v.trim() && champ !== 'echeance')) return null;
-      if (champ === 'perimetre' && !['widget','cahier','tous'].includes(v)) return null;
+      if (champ === 'perimetre' && !(type.startsWith('note_') ? ['widget','cahier'] : ['widget','cahier','tous']).includes(v)) return null;
       if (champ === 'echeance' && v !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
     }
     out[champ] = typeof v === 'string' ? v.trim() : v;

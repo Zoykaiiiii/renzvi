@@ -1869,11 +1869,11 @@ function readFlight(key) {
   return null;
 }
 
-function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key, resumed) {
+function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key, resumed, departDirect) {
   const box = $('flight');
-  if (!box.hidden) return;
+  if (!box.hidden) return false;
   const pageTitle = document.title;
-  const page = [document.querySelector('header'), $('app')];
+  const page = [document.querySelector('header'), $('app'), $('renzvi-chat')].filter(part => part && !part.inert);
   const scrollAt = scrollY;
   const visuals = new AbortController();
   let minutes = ticket.minutes, route = ticket.route, total = minutes * 60000;
@@ -2001,11 +2001,11 @@ function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key
     $('flight-cancel').textContent = renzviT('confirmCancelFlight');
     confirmTimer = setTimeout(() => { confirmTimer = null; $('flight-cancel').textContent = renzviT('cancelFlight'); }, CANCEL_CONFIRM);
   };
-  (async () => {
+  return (async () => {
     // shortcut: l'iPhone ne propose pas le plein écran aux pages web : l'écran y est couvert et seule la sortie de l'appli annule le vol.
     fullscreen = await entered;
     keepAwake();
-    let choice = resumed;
+    let choice = resumed ?? departDirect;
     if (!choice) {
       if (!await tearTicket(ticket)) return close();
       choice = await boardCabin(ticket);
@@ -2038,6 +2038,7 @@ function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key
     if (flying) import('./dash/vol-3d.js').then(({ fly3D }) => {
       fly3D($('flight-window'), viewAt, visuals.signal);
     }).catch(() => {}); // La session reste utilisable avec les vues fixes.
+    return flying;
   })();
 }
 
@@ -2308,9 +2309,9 @@ const WIDGETS = [
       const said = el('p', 'vol-said');
       said.setAttribute('role', 'status');
       const go = button('primary vol-go', renzviT('takeOff'), () => launch());
-      function launch(resumed) {
+      function launch(resumed, departDirect) {
         said.textContent = '';
-        startFlight(ticket(), (flightMinutes, endAt) => {
+        return startFlight(ticket(), (flightMinutes, endAt) => {
           if (endAt === lastLanding) return true;
           lastLanding = endAt;
           const today = dayKey(new Date(endAt));
@@ -2321,8 +2322,13 @@ const WIDGETS = [
           persist();
           draw();
           return flush?.() ?? true;
-        }, go, chosen => { length = chosen; dial.replaceWith(dial = makeDial()); persist(); draw(); }, message => { said.textContent = message; }, key, resumed);
+        }, go, chosen => { length = chosen; dial.replaceWith(dial = makeDial()); persist(); draw(); }, message => { said.textContent = message; }, key, resumed, departDirect);
       }
+      if (!apercu) body.addEventListener('renzvi:vol-demarrer', ({ detail }) => {
+        const { minutes } = detail;
+        if (!Number.isInteger(minutes) || minutes < MIN_FLIGHT || minutes > MAX_FLIGHT || !$('flight').hidden) return;
+        detail.depart = launch(null, { minutes, seat: '1A' });
+      });
       draw();
       body.append(slot, label, go, said);
       const resumed = key && readFlight(key);
@@ -3272,6 +3278,7 @@ if (!sb) {
       else action.mode = modes[0].id;
     }
     if (action.type.startsWith('widget_')) {
+      if (action.type === 'widget_ouvrir' && /^(?:le )?vol (?:de )?focus$/.test(nom(action.cible))) action.cible = 'vol';
       const candidats = identifier(WIDGETS, action.cible, 'title');
       if (candidats.length !== 1) return { ok: false, message: candidats.length ? 'Plusieurs widgets correspondent. Précise le nom.' : 'Ce widget est introuvable dans le catalogue.' };
       const id = action.cible = candidats[0].id;
@@ -3287,12 +3294,13 @@ if (!sb) {
       action.cible = cours.cible;
       if (cours.chapitre) action.chapitre = cours.chapitre;
     }
+    if (action.type === 'vol_demarrer' && !mounted.has('vol')) return { ok: false, message: 'Ajoute le Vol de focus à ton tableau.' };
     if (action.type.startsWith('focus_') && !mounted.has('minuteur')) return { ok: false, message: 'Ajoute le Minuteur focus à ton tableau.' };
     return { ok: true, action };
   }
 
   async function synchroniserOutilZvi(action) {
-    if (action.type.startsWith('notes_') && stored.notes === undefined) {
+    if (/^notes?_/.test(action.type) && stored.notes === undefined) {
       let ancien;
       try { ancien = localStorage.getItem(`renzvi:notes:${userId}`); } catch {}
       if (ancien) queueSave('notes', { text: ancien }, 'zvi');
@@ -3336,6 +3344,14 @@ if (!sb) {
       if (!await goFav('cahier')) return { ok: false, message: 'Le Cahier est indisponible.' };
       const cours = coursPourZvi(args, false);
       return { ok: cours.ok, message: cours.message };
+    }
+    if (type === 'vol_demarrer') {
+      if (!await goFav('vol')) return { ok: false, message: 'Le Vol de focus est indisponible.' };
+      const detail = { minutes: args.minutes };
+      mounted.get('vol')?.box.querySelector('.body')?.dispatchEvent(new CustomEvent('renzvi:vol-demarrer', { detail }));
+      return await detail.depart
+        ? { ok: true, message: 'Vol de ' + args.minutes + ' minutes démarré, place 1A.' }
+        : { ok: false, message: 'Le vol n’a pas pu démarrer. Vérifie qu’aucun vol n’est déjà ouvert.' };
     }
     if (type.startsWith('focus_')) {
       const live = mounted.has('minuteur') && window.renzviMinuteurLive?.();
@@ -3382,7 +3398,7 @@ if (!sb) {
       if (!await flush()) return { ok: false, message: 'Les modifications locales attendent leur enregistrement.' };
     }
     signal?.throwIfAborted();
-    const notes = action.type.startsWith('notes_');
+    const notes = /^notes?_/.test(action.type);
     const avant = action.type.startsWith('tache') ? structuredClone(stored.taches) : null;
     const verrouillerNotes = verrou => {
       if (!notes) return;
@@ -3420,6 +3436,17 @@ if (!sb) {
       reponse = { ...reponse, ...effet };
     }
     if (!await flush()) return { ok: false, message: 'La modification attend encore son enregistrement.' };
+    if (action.type === 'taches_aujourdhui') {
+      if (!Array.isArray(reponse.taches)) return { ok: false, message: 'La liste des tâches est indisponible.' };
+      const jour = Q.aujourdhui();
+      const ouvertes = reponse.taches.filter(t => t && !t.done && typeof t.text === 'string');
+      const prevues = ouvertes.filter(t => t.due === jour);
+      const retards = ouvertes.filter(t => Q.valide(t.due) && t.due < jour);
+      const sansDate = ouvertes.filter(t => !Q.valide(t.due));
+      const liste = (titre, taches, date = false) => taches.length ? [titre, ...taches.map(t => '• ' + t.text + (date ? ' · ' + Q.dateCourte(t.due) : ''))].join('\n') : '';
+      reponse.message = [liste('Prévues aujourd’hui', prevues) || 'Tu n’as aucune tâche prévue aujourd’hui.',
+        liste('En retard', retards, true), liste('Sans date', sansDate)].filter(Boolean).join('\n\n');
+    }
     return reponse;
   }
 
@@ -4811,9 +4838,24 @@ if (!sb) {
     const demande = texte.trim();
     if (demande.length > 4000) throw erreur('Ton message dépasse 4 000 caractères.');
     const fichier = fichiers?.[0];
-    // Demande générique : le serveur dénombre les espaces possibles et choisit s’il faut clarifier.
-    if (!fichier && /^(?:supprime|efface) toutes mes notes[.! ]*$/i.test(demande)) {
-      return planZvi([{ type: 'notes_supprimer' }], demande, historique, '');
+    if (!fichier) {
+      const direct = plain(demande).replaceAll('’', "'").replace(/[.!? ]+$/, '');
+      const vol = /^(?:lance|demarre) (?:un |le )?vol (?:de )?(\d{1,3}) minutes?$/.exec(direct);
+      const masse = /^(?:supprime|efface) toutes (?:mes notes|les notes du (widget(?: notes)?|cahier))$/.exec(direct);
+      let action;
+      if (/^(?:j'ai quoi a faire|qu(?:'est-ce que j'ai|e dois-je) (?:a )?faire) aujourd'hui$/.test(direct)) {
+        action = { type: 'taches_aujourdhui' };
+      } else if (/^(?:tu peux |peux-tu )?ouvr(?:ir|e) (?:le )?vol (?:de )?focus$/.test(direct)) {
+        action = { type: 'widget_ouvrir', cible: 'vol' };
+      } else if (vol) {
+        action = { type: 'vol_demarrer', minutes: Number(vol[1]) };
+      } else if (/^(?:supprime|efface) cette note$/.test(direct)) {
+        action = { type: 'note_supprimer' };
+      } else if (masse) {
+        const perimetre = masse[1]?.startsWith('widget') ? 'widget' : masse[1] ?? 'tous';
+        action = { type: 'notes_supprimer', perimetre };
+      }
+      if (action) return planZvi([action], demande, historique, '');
     }
     let image;
     if (fichier) {

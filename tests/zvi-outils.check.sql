@@ -87,14 +87,63 @@ begin
   -- l'ordre inverse ramènent jusqu'à l'absence originelle de ligne du widget.
   id:=gen_random_uuid(); second:=gen_random_uuid();
   ticket:=(public.zvi_outil('preparer',id,'tache_creer','{"texte":"Première","echeance":"2026-12-05"}')->>'confirmation')::uuid;
-  r:=public.zvi_outil('executer',id,p_confirmation=>ticket); assert r#>>'{data,items,0,due}'='2026-12-05',r::text;
   ticket2:=(public.zvi_outil('preparer',second,'tache_creer','{"texte":"Deuxième"}')->>'confirmation')::uuid;
+  r:=public.zvi_outil('executer',id,p_confirmation=>ticket); assert r#>>'{data,items,0,due}'='2026-12-05',r::text;
   r:=public.zvi_outil('executer',second,p_confirmation=>ticket2); assert jsonb_array_length(r#>'{data,items}')=2;
   assert public.zvi_outil('executer',id,p_confirmation=>ticket)#>>'{data,items,0,text}'='Deuxième';
   assert public.zvi_outil('annuler',id,p_confirmation=>ticket)->>'raison'='conflit';
   assert public.zvi_outil('annuler',second,p_confirmation=>ticket2)->>'ok'='true';
   assert public.zvi_outil('annuler',id,p_confirmation=>ticket)->>'ok'='true';
   assert not exists(select from public.widget_state where user_id=a and widget='taches');
+
+
+  -- La lecture Aujourd'hui ignore toute cible fournie par l'appelant.
+  assert public.zvi_outil('preparer',gen_random_uuid(),'taches_aujourdhui',jsonb_build_object('user_id',b))->>'raison'='arguments';
+  insert into public.widget_state(user_id,widget,data) values(a,'taches','{"items":[{"text":"À faire","done":false}]}');
+  id:=gen_random_uuid();
+  ticket:=(public.zvi_outil('preparer',id,'taches_aujourdhui')->>'confirmation')::uuid;
+  r:=public.zvi_outil('executer',id,p_confirmation=>ticket);
+  assert r#>>'{taches,0,text}'='À faire',r::text;
+  assert public.zvi_outil('preparer',gen_random_uuid(),'vol_demarrer','{"minutes":4}')->>'raison'='arguments';
+  assert public.zvi_outil('preparer',gen_random_uuid(),'vol_demarrer','{"minutes":"non"}')->>'raison'='arguments';
+  assert public.zvi_outil('preparer',gen_random_uuid(),'vol_demarrer','{"minutes":25}')->>'raison'='cible';
+  update public.widget_state set data=jsonb_set(data,'{widgets}',(data->'widgets')||'["vol"]') where user_id=a and widget='ecran';
+  id:=gen_random_uuid();
+  ticket:=(public.zvi_outil('preparer',id,'vol_demarrer','{"minutes":25}')->>'confirmation')::uuid;
+  r:=public.zvi_outil('executer',id,p_confirmation=>ticket);
+  assert r->>'outil'='vol_demarrer' and r#>>'{args,minutes}'='25' and r->>'client'='true',r::text;
+
+  -- Plusieurs notes donnent un choix, puis la modification ciblée et son annulation utilisent le reçu.
+  r:=public.zvi_outil('preparer',gen_random_uuid(),'note_supprimer');
+  assert r->>'raison'='note_ambigue' and jsonb_array_length(r->'choix')=4 and r::text not like '%privée%',r::text;
+  assert public.zvi_outil('preparer',gen_random_uuid(),'note_supprimer',jsonb_build_object('cible','c:'||cb||':c2'))->>'raison'='cible';
+  id:=gen_random_uuid();
+  r:=public.zvi_outil('preparer',id,'note_reecrire',jsonb_build_object('texte','Chapitre réécrit','cible','Chapitre A'));
+  assert r->>'confirmer'='false' and r->>'restaurable'='true',r::text; ticket:=(r->>'confirmation')::uuid;
+  r:=public.zvi_outil('executer',id,p_confirmation=>ticket);
+  assert r->>'cahier'='true' and exists(select from public.study_notes where course_id=ca and body='Chapitre réécrit'),r::text;
+  assert public.zvi_outil('executer',id,p_confirmation=>ticket)->>'deja'='true';
+  assert public.zvi_outil('annuler',id,p_confirmation=>ticket)->>'ok'='true';
+  assert exists(select from public.study_notes where course_id=ca and body='Notes du chapitre');
+
+  for outil in select unnest(array['a:'||marque,'a:'||passage,'c:'||ca||':c1','widget'])
+  loop
+    id:=gen_random_uuid();
+    r:=public.zvi_outil('preparer',id,'note_supprimer',jsonb_build_object('cible',outil));
+    assert r->>'confirmer'='false',r::text; ticket:=(r->>'confirmation')::uuid;
+    r:=public.zvi_outil('executer',id,p_confirmation=>ticket);
+    assert r->>'ok'='true' and r->>'restaurable'='true',r::text;
+    if outil='a:'||marque then
+      assert exists(select from public.study_annotations an where an.id=marque and surligne and note is null);
+    end if;
+    if outil='widget' then assert r#>>'{data,text}'='',r::text; end if;
+    r:=public.zvi_outil('annuler',id,p_confirmation=>ticket);
+    assert r->>'ok'='true',r::text;
+  end loop;
+  assert exists(select from public.study_annotations an where an.id=passage and note='note B');
+  assert exists(select from public.study_annotations an where an.id=marque and note='Modification récente' and surligne);
+  assert exists(select from public.study_notes where course_id=ca and body='Notes du chapitre');
+  assert (select data->>'text' from public.widget_state where user_id=a and widget='notes')='Saisie plus récente';
 
   for outil,args in select * from (values
     ('widget_ajouter','{"cible":"taches","mode":"study"}'::jsonb),('widget_ouvrir','{"cible":"notes"}'),

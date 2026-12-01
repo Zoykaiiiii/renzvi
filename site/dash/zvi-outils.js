@@ -18,7 +18,8 @@ function planOutilsZvi({ actions, question, demande, historique, rpc, synchronis
     }
     return { action, apres, id: crypto.randomUUID(), etat: 'pret', message: '' };
   });
-  const libelle = a => a.type === 'tache_creer' ? 'Tâche « ' + a.texte + ' »' : a.type.startsWith('notes_') ? 'Notes' : a.type.replaceAll('_', ' ');
+  const ciblee = e => ['note_supprimer', 'note_reecrire'].includes(e.action.type);
+  const libelle = a => a.type === 'tache_creer' ? 'Tâche « ' + a.texte + ' »' : /^notes?_/.test(a.type) ? 'Notes' : a.type.replaceAll('_', ' ');
   const refus = {
     reseau: 'connexion interrompue, réessaie pour vérifier le résultat.',
     session: 'reconnecte-toi pour utiliser cet outil.', offre: 'cet outil nécessite l’offre Worker.',
@@ -50,7 +51,9 @@ function planOutilsZvi({ actions, question, demande, historique, rpc, synchronis
   }
   const resume = () => [...plan.map(e => e.message).filter(Boolean), question].filter(Boolean).join('\n\n');
   async function restaurer(signal) {
+    const notesSeules = plan.some(e => e.restaurable && ciblee(e));
     for (const e of [...plan].reverse()) {
+      if (notesSeules && !ciblee(e)) continue;
       if (e.etat !== 'fait' || !e.restaurable) continue;
       const r = await appliquer(e.action, () => appeler('annuler', e, signal), signal);
       if (!r.ok) {
@@ -64,7 +67,7 @@ function planOutilsZvi({ actions, question, demande, historique, rpc, synchronis
   }
   async function avancer(signal, retenter = false) {
     for (const e of plan) {
-      if (['fait','abandon','restaure','confirmer','portee'].includes(e.etat) || (e.etat === 'echec' && !retenter)) continue;
+      if (['fait','abandon','restaure','confirmer','portee','note'].includes(e.etat) || (e.etat === 'echec' && !retenter)) continue;
       if (e.apres !== undefined && plan[e.apres]?.etat !== 'fait') {
         e.message = libelle(e.action) + ' — ' + (plan[e.apres]?.etat === 'abandon' ? 'annulée avec l’action précédente.' : 'en attente de l’action précédente.');
         if (plan[e.apres]?.etat === 'abandon') e.etat = 'abandon';
@@ -88,8 +91,15 @@ function planOutilsZvi({ actions, question, demande, historique, rpc, synchronis
           e.portees = r.portees ?? ['widget','cahier','tous'];
           continue;
         }
+        if (!r.ok && r.raison === 'note_ambigue' && r.choix?.length) {
+          e.etat = 'note';
+          e.message = r.message;
+          e.choix = r.choix;
+          continue;
+        }
         if (!r.ok || !r.confirmation) { echec(e,r); continue; }
         e.ticket = r.confirmation;
+        if (r.cible_note) e.action.cible = r.cible_note;
         if (r.confirmer) {
           e.etat = 'confirmer';
           e.message = r.message;
@@ -98,7 +108,16 @@ function planOutilsZvi({ actions, question, demande, historique, rpc, synchronis
       }
       await executer(e, signal);
     }
-    const suivant = plan.find(e => e.etat === 'portee' || e.etat === 'confirmer');
+    const suivant = plan.find(e => ['portee','confirmer','note'].includes(e.etat));
+    if (suivant?.etat === 'note') {
+      return { texte: resume(), choix: suivant.choix.map(({ id, libelle }) => ({ libelle, portee: id, suite: async s => {
+        suivant.action.cible = id;
+        delete suivant.cible;
+        suivant.etat = 'pret';
+        suivant.message = '';
+        return avancer(s);
+      } })) };
+    }
     if (suivant?.etat === 'portee') {
       const noms = { widget: 'Widget Notes', cahier: 'Notes du Cahier', tous: 'Les deux' };
       return { texte: resume(), choix: suivant.portees.map(portee => ({ libelle: noms[portee], portee, suite: async s => {
@@ -124,9 +143,10 @@ function planOutilsZvi({ actions, question, demande, historique, rpc, synchronis
         refuser: abandonner,
       }};
     }
-    const annule = plan.some(e => e.etat === 'fait' && e.restaurable);
+    const candidats = plan.some(e => e.restaurable && ciblee(e)) ? plan.filter(ciblee) : plan;
+    const annule = candidats.some(e => e.etat === 'fait' && e.restaurable);
     return { texte: resume(), reessayer: plan.some(e => e.etat === 'echec') ? s => avancer(s,true) : undefined,
-      annuler: annule ? restaurer : undefined, libelleAnnuler: plan.some(e => e.action.type.includes('supprimer') || e.action.type.includes('modifier')) ? 'Restaurer' : 'Annuler les ajouts' };
+      annuler: annule ? restaurer : undefined, libelleAnnuler: candidats.some(ciblee) ? 'Annuler' : plan.some(e => e.action.type.includes('supprimer') || e.action.type.includes('modifier')) ? 'Restaurer' : 'Annuler les ajouts' };
   }
   return { executer: avancer };
 }

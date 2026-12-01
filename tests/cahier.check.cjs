@@ -172,6 +172,74 @@ async function importFile(page, name, buffer, mimeType) {
       console.log('ok règles de découpage');
     }
 
+    // Chromium imprime une vraie image matricielle et sa légende dans le PDF.
+    const source = await browser.newPage();
+    const photo = await source.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 300, height: 180 });
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#15688c'; ctx.fillRect(0, 0, 300, 180);
+      ctx.fillStyle = '#edaa52'; ctx.fillRect(85, 42, 120, 95);
+      return c.toDataURL('image/png');
+    });
+    await source.close();
+    const figurePdf = await makePdf(browser, '<h1>Chapitre 1 Un cours illustré</h1>'
+      + '<p>La membrane protège la cellule, comme le montre la figure 1.</p>'
+      + '<figure><img src="' + photo + '" width="300" height="180"><figcaption>Figure 1 : La membrane cellulaire</figcaption></figure>'
+      + '<p>Le paragraphe suivant explique le transport illustré par la figure 2.</p>'
+      + '<figure><svg width="280" height="105"><path fill="#994320" d="M4 4h270v96H4z"/>'
+      + '<path fill="#fff" d="M50 75L100 20l50 55z"/></svg><figcaption>Figure 2 : Le transport</figcaption></figure>'
+      + para(24, 'La cellule'));
+    for (const width of [1440, 390]) {
+      const mobile = width < 500;
+      const { page, context, errors } = await openBoard(browser, base, fresh(), {
+        viewport: { width, height: 850 }, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce',
+      });
+      await importFile(page, 'illustre.pdf', figurePdf, 'application/pdf');
+      const w = cahier(page), reader = w.locator('.cahier-text');
+      const thumb = w.getByRole('button', { name: /Agrandir : Figure 1/ });
+      await thumb.waitFor();
+      assert.match(await w.locator('figcaption').first().textContent(), /Figure 1 : La membrane cellulaire · Page 1/);
+      const related = w.locator('.cahier-illustre > .cahier-block').first();
+      assert.match(await related.textContent(), /comme le montre la figure 1/i);
+      const vector = w.getByRole('button', { name: /Agrandir : Figure 2/ });
+      await vector.waitFor();
+      await reader.evaluate(el => { el.scrollTop = 80; });
+      await thumb.scrollIntoViewIfNeeded();
+      const before = await reader.evaluate(el => el.scrollTop);
+      assert.ok(before > 0);
+      const [img, text] = await Promise.all([thumb.boundingBox(), related.boundingBox()]);
+      if (mobile) assert.ok(img.y >= text.y + text.height - 1, 'illustration après le paragraphe');
+      else {
+        assert.ok(img.x >= text.x + text.width, 'illustration à droite du paragraphe');
+        const notes = await w.locator('.carnet-margin').boundingBox();
+        assert.ok(notes && notes.x >= img.x + img.width, 'notes à droite de la colonne Cours');
+      }
+      await shot(page, 'cahier-figure-' + width);
+      if (mobile) await thumb.tap(); else await thumb.click();
+      const viewer = page.getByRole('dialog', { name: /Figure 1/ });
+      await viewer.waitFor();
+      const fit = viewer.locator('.cahier-image-scroll');
+      assert.ok(await fit.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1), 'image entière à l’ouverture');
+      await viewer.getByRole('button', { name: 'Zoomer', exact: true }).click();
+      assert.ok(await fit.evaluate(el => el.scrollWidth > el.clientWidth), 'le zoom permet de parcourir l’image');
+      await fit.evaluate(el => el.scrollLeft = el.scrollWidth);
+      const close = viewer.getByRole('button', { name: 'Fermer la visionneuse' });
+      assert.ok(await close.evaluate(el => { const b = el.getBoundingClientRect(); return b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; }));
+      await shot(page, 'cahier-figure-zoom-' + width);
+      if (mobile) await close.tap(); else await page.keyboard.press('Escape');
+      await viewer.waitFor({ state: 'detached' });
+      assert.equal(await reader.evaluate(el => el.scrollTop), before);
+      assert.equal(await thumb.evaluate(el => el === document.activeElement), true);
+      assert.ok(await reader.isVisible(), 'Échap ferme seulement la visionneuse');
+      await w.getByRole('button', { name: 'Voir la page originale' }).first().click();
+      const original = page.getByRole('dialog', { name: 'Page 1 du PDF original' });
+      await original.waitFor();
+      await original.getByRole('button', { name: 'Fermer la visionneuse' }).click();
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    console.log('ok figures PDF, légende, zoom et retour exact sur ordinateur et mobile');
+
     // 2. Premier cours en texte collé, puis un PDF de 7 pages, lecture, recherche, reprise après rechargement.
     const pdf = await makePdf(browser, COURSE_HTML, { displayHeaderFooter: true, headerTemplate: '<div style="font-size:9px;margin-left:1cm">Cours de droit civil — L1</div>', footerTemplate: '<div></div>', margin: { top: '2cm', bottom: '2cm' } });
     for (const width of [1440, 320]) {
@@ -404,7 +472,7 @@ async function importFile(page, name, buffer, mimeType) {
       const img = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#ddd"/></svg>').toString('base64');
       const scan = await makePdf(browser, `<img src="${img}" style="width:100%"><h1></h1><img src="${img}">`);
       await importFile(page, 'scan.pdf', scan, 'application/pdf');
-      await page.waitForFunction(() => /pas de texte lisible/.test(document.querySelector('[data-widget=cahier] .cahier-view').innerText), null, { timeout: 15000 });
+      await page.waitForFunction(() => /PDF est un scan/.test(document.querySelector('[data-widget=cahier] .cahier-view').innerText), null, { timeout: 15000 });
       assert.strictEqual(db2.courses[0].text_chars, 0);
       assert.ok(db2.files[`cours/u1/${db2.courses[0].id}/original.pdf`], "l'original du scan est gardé");
       await w.getByRole('button', { name: 'Chapitres', exact: true }).click();

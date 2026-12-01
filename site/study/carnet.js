@@ -12,15 +12,16 @@ const CARNET = { quote: 2000, note: 4000, signet: 80, colors: [['jaune', 'jaune'
 
 // Le passage du lecteur en (page, position, longueur) → un Range dans son bloc de texte ; null s'il n'est pas affiché.
 function carnetRange(reader, page, pos, length) {
-  for (const b of reader.querySelectorAll('.cahier-block')) {
-    const start = +b.dataset.start, node = b.firstChild;
-    if (+b.dataset.page !== page || !node || pos < start || pos > start + node.length) continue;
-    const r = document.createRange();
-    r.setStart(node, pos - start);
-    r.setEnd(node, Math.min(node.length, pos - start + length));
-    return r;
-  }
-  return null;
+  const blocks = [...reader.querySelectorAll('.cahier-block')].filter(b => +b.dataset.page === page && b.firstChild);
+  const contains = (b, offset) => +b.dataset.start <= offset && offset < +b.dataset.start + b.firstChild.length;
+  const start = blocks.find(b => contains(b, pos)) ?? blocks.find(b => +b.dataset.start + b.firstChild.length === pos);
+  if (!start) return null;
+  const endAt = pos + length;
+  const end = length ? blocks.findLast(b => +b.dataset.start < endAt) ?? start : start;
+  const r = document.createRange();
+  r.setStart(start.firstChild, pos - +start.dataset.start);
+  r.setEnd(end.firstChild, Math.min(end.firstChild.length, endAt - +end.dataset.start));
+  return r;
 }
 // La position dans le texte sous un point de l'écran.
 function carnetCaret(x, y) {
