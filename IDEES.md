@@ -2,6 +2,42 @@
 
 Notées le 3 nov. 2026. Rien ici n'est décidé tant qu'il n'est pas dans CLAUDE.md.
 
+## Priorités MVP et bêta — 2 décembre 2026
+
+### P0 — Parcours quotidien à faire fonctionner en premier
+
+- **Zvi — à vérifier.** Rejouer « J’ai quoi à faire aujourd’hui ? », « Ajoute ça à mes tâches » après avoir évoqué une tâche, et « Mets la LP dans Compte à rebours vendredi ». Tester la dictée, les fautes (« compte à rembours »), les corrections en plusieurs messages et les dates relatives dans le fuseau de la personne. Vérifier que Zvi indique le widget, l’élément et, le cas échéant, la date réellement enregistrés.
+- **Bug de routage et de doublon — à reproduire.** Une demande pour Compte à rebours peut tomber dans Notes, puis « dans Compte à rebours » recrée la tâche déjà enregistrée. Rejouer la demande mixte Marketplace et LP. Vérifier après rechargement qu’il y a une seule tâche, un seul compte à rebours et que les Notes sont intactes. Simuler un échec du compte à rebours après la réussite de la tâche, puis vérifier que la correction reprend uniquement l’action en échec. Le correctif et ses tests sont dans les modifications locales. Les tests simulent les réponses du modèle. Le parcours avec Zvi en direct reste à valider. [Scénarios de test](tests/zvi-outils.check.cjs)
+- **Aujourd’hui — affichage de base en place, parcours à compléter.** Réutiliser les données de [Quotidien](#quotidien--outils-de-tous-les-jours-16-novembre-2026). « Aujourd’hui » affiche déjà les tâches du jour, les retards et les échéances à venir. Vérifier la remontée après une création par Zvi, y compris le jour même pour un compte à rebours. Depuis chaque ligne, permettre d’ouvrir le bon widget ou le bon détail, en gardant la possibilité de cocher une tâche sur place. [Code d’Aujourd’hui](site/quotidien/aujourdhui.js)
+
+**Critère de réussite.** Une personne ajoute ses tâches en une phrase, vérifie où elles ont été enregistrées et les retrouve le jour prévu sans aide.
+
+### P1 — Préparer la bêta
+
+- **iPhone et PWA — à vérifier sur un appareil réel.** Dans Safari et dans la PWA installée, ajouter une tâche, changer de page, importer un PDF dans le [Cahier](#study--idées-et-prompts-de-réalisation-7-novembre-2026), ouvrir une illustration entière dès le premier affichage, puis revenir au même passage. L’affichage de la planche entière et le retour au passage sont implémentés et couverts en navigateur. Reproduire le lag avec un cours illustré et les boutons coupés sur petit écran, puis corriger les blocages du parcours. [Tests du Cahier](tests/cahier.check.cjs)
+- **Activation et retour — à mesurer.** Reprendre [Marché et validation](#marché-et-validation) et suivre le parcours LP → inscription → première action utile réussie → retour dans les sept jours. Distinguer Quotidien, Study et Focus. Enregistrer le type d’action et sa réussite sans collecter le contenu des notes, des mails ou des cours.
+- **Hero et testeurs — à préparer.** Mettre des captures réelles du produit dans les trois cadres de la hero. Le prototype fournit déjà trois emplacements avec des visuels. Vérifier les captures sur la landing de bêta, puis inviter une dizaine de testeurs, dont des personnes qui n’ont aucun cours à importer. [Hero du prototype](prototype/app/page.tsx)
+
+### P2 — Lots à reprendre après les premiers retours
+
+- **Whop + Worker — à vérifier.** Le bac à sable du dépôt cible Pro. Tester l’achat Worker et vérifier que les droits sont attribués au compte acheteur uniquement. Reprendre les étapes Study déjà en place et valider le parcours complet chapitre → flashcards → sauvegarde → Révisions. [Bac à sable Whop](supabase/whop.md) · [Study S2 et S3](#s2--x-flashcards-et-textes-à-trous-reliés-au-cahier)
+- **Zvi proactif — à explorer.** Une bulle discrète propose le résumé du matin ou signale une échéance réelle. Son bouton ouvre le bon élément. Prévoir le report et des réglages pour les alertes.
+- **Google Drive — à explorer.** Sélectionner un PDF depuis le Cahier avec Google Picker. Étendre ensuite la sélection aux documents associés aux tâches si l’usage le justifie.
+- **Gmail — à explorer.** Ajouter « Courrier » dans la barre latérale. Lire un mail et en faire une tâche qui conserve un lien vers le message. Envisager ensuite un aperçu en widget.
+- **Agenda — à explorer.** Garder un seul Agenda Flowzvi et reprendre la piste Google Agenda comme connexion facultative pour afficher les rendez-vous externes dans cet Agenda. [Agenda de Quotidien](#quotidien--outils-de-tous-les-jours-16-novembre-2026)
+- **Boîte à idées et Marketplace — à explorer.** Reprendre les entrées [Communauté](#communauté). Commencer par les propositions, les votes et les statuts. Créditer l’auteur d’une idée livrée avec son accord et explorer le titre « Contributeur Flowzvi » et une carte partageable. Pour la Marketplace, commencer par le partage de configurations et de compositions de widgets. La création de widgets par les utilisateurs reste à cadrer.
+
+### Backlog à conserver
+
+- Modèles de Tâches, de Compte à rebours et de Temps de focus.
+- Verre poli et motion design de la LP.
+- Arbre et Constellations V2. [Présentations de l’espace](#présentations-de-lespace-labo-vues1-14-nov-2026)
+- Vol de focus réaliste. [Ticket et pistes existantes](#widget--le-ticket-de-vol-de-focus)
+
+### Prochaine tâche
+
+Rejouer le scénario Zvi qui mélange la tâche « Finaliser les fonctionnalités Marketplace » et l’échéance « Finir la LP » le vendredi 4 décembre 2026. Corriger le routage et la répétition des écritures. Vérifier après rechargement que les deux éléments remontent dans « Aujourd’hui » à leur date attendue. Pour ce dernier contrôle, donner une date explicite à la tâche aussi, afin de vérifier les deux remontées.
+
 ## Point au 10 novembre 2026 — résumé à reporter dans Notion
 
 Écrit par Claude Code à la demande de Damien. Vérifié sur `main` au commit `e83c671` et sur la base Supabase en ligne (lecture seule). Cette section prime sur les inventaires plus anciens plus bas.
