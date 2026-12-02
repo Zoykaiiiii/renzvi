@@ -4670,7 +4670,7 @@ if (!sb) {
     const style = getComputedStyle(courrierDialog);
     const connexion = courrierDialog.querySelector('.courrier-connect');
     const affiche = connexion ? { opacity: 1 } : { transform: 'none' };
-    const masque = connexion ? { opacity: 0 } : { transform: `translateX(${Math.ceil(courrierDialog.offsetWidth + parseFloat(style.right)) + 1}px)` };
+    const masque = connexion ? { opacity: 0 } : { transform: `translateX(-${Math.ceil(courrierDialog.offsetWidth + parseFloat(style.left)) + 1}px)` };
     const position = connexion ? { opacity: style.opacity } : { transform: style.transform };
     courrierAnimation?.cancel();
     courrierAnimation = courrierDialog.animate(
@@ -4735,14 +4735,14 @@ if (!sb) {
     courrierButton.disabled = true;
     try {
       if (!unmountCourrier) {
-        const css = document.querySelector('link[href="dash/courrier.css?v=3"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
-          rel: 'stylesheet', href: 'dash/courrier.css?v=3',
+        const css = document.querySelector('link[href="dash/courrier.css?v=4"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
+          rel: 'stylesheet', href: 'dash/courrier.css?v=4',
         }));
         const ready = css.sheet ? Promise.resolve() : new Promise((resolve, reject) => {
           css.onload = resolve;
           css.onerror = () => { css.remove(); reject(new Error('Mail indisponible')); };
         });
-        courrierLoading = Promise.all([import('./dash/courrier.js?v=4'), ready, retourCourrier]);
+        courrierLoading = Promise.all([import('./dash/courrier.js?v=5'), ready, retourCourrier]);
         const [{ mountCourrier }] = await courrierLoading;
         if (generation !== courrierGeneration || lock?.isLocked()) return;
         const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');

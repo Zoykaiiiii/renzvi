@@ -9,6 +9,7 @@ const clientId = 'flowzvi-test.apps.googleusercontent.com';
 const email = 'une-adresse-tres-longue-pour-la-beta@example.fr';
 const scope = 'https://www.googleapis.com/auth/gmail.readonly';
 const threadLink = id => `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#all/${id}`;
+const testImage = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
 const makeThread = (id, full) => ({
   id, snippet: 'Un suivi à préparer pour vendredi.',
   messages: [...(id === 'fil-0' ? [{
@@ -23,8 +24,11 @@ const makeThread = (id, full) => ({
     payload: {
       headers: [{ name: 'Subject', value: `Suivi ${id}` }, { name: 'From', value: 'Mina Laurent <mina@example.fr>' }],
       ...(full && {
-        mimeType: 'text/html',
-        body: { data: Buffer.from('<style>style privé</style><p>Voici le document pour vendredi.</p><img src="https://example.org/pixel.png"><script>window.emailScriptRan = true</script>').toString('base64url') },
+        mimeType: 'multipart/related',
+        parts: [
+          { mimeType: 'text/html', body: { data: Buffer.from('<style>style privé</style><p>Voici le document pour vendredi.</p><img src="cid:plan" alt="Plan intégré"><img src="https://example.org/pixel.png" alt="Image distante"><script>window.emailScriptRan = true</script>').toString('base64url') } },
+          { mimeType: 'image/gif', filename: 'plan.gif', headers: [{ name: 'Content-ID', value: '<plan>' }], body: { attachmentId: 'plan-test' } },
+        ],
       }),
     },
   }],
@@ -112,6 +116,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.equal(method, 'GET');
     const name = url.pathname.split('/').at(-1);
     if (expired || authorization === rejectedToken) return { status: 401, json: {} };
+    if (name === 'plan-test') return { json: { data: testImage.toString('base64url') } };
     if (name === 'threads') {
       const rows = url.searchParams.get('labelIds') === 'CATEGORY_SOCIAL' ? ids.slice(0, 1) : ids;
       return { json: { threads: rows.map(id => ({ id })) } };
@@ -158,7 +163,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     let trackerLoaded = false;
-    await page.route('https://example.org/pixel.png', route => { trackerLoaded = true; return route.abort(); });
+    await page.route('https://example.org/pixel.png', route => { trackerLoaded = true; return route.fulfill({ contentType: 'image/gif', body: testImage }); });
     await page.addInitScript(id => document.addEventListener('DOMContentLoaded', () => {
       const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
       if (!gmail) return;
@@ -256,7 +261,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     const resizeButton = await expand.boundingBox();
     const title = await dialog.getByRole('heading', { name: 'Mail', exact: true }).boundingBox();
     const close = dialog.getByRole('button', { name: 'Fermer Mail' });
-    assert.ok(dock.width >= 0.60 * 1440 && dock.width <= 0.65 * 1440 && dock.x + dock.width >= 1420);
+    assert.ok(dock.width >= 0.60 * 1440 && dock.width <= 0.65 * 1440 && dock.x >= 0 && dock.x < 20);
     assert.ok(title.x < resizeButton.x && resizeButton.x < (await close.boundingBox()).x);
     assert.equal(await dialog.locator('h1 use[href="#renzvi-square"]').count(), 4);
     assert.deepEqual(await page.locator('#board').boundingBox(), dashboardBefore);
@@ -284,7 +289,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.equal(await dialog.getByRole('link', { name: 'Ouvrir dans Gmail' }).getAttribute('href'), threadLink(ids[0]));
     const account = page.getByLabel('Réglages du compte Gmail');
     const headerBefore = await account.boundingBox();
-    assert.equal(await dialog.locator('img').count(), 1);
+    assert.equal(await account.locator('img').count(), 1);
     const folders = await dialog.getByRole('navigation', { name: 'Dossiers' }).boundingBox();
     const conversations = await dialog.getByRole('region', { name: 'Conversations' }).boundingBox();
     const reader = await dialog.getByRole('region', { name: 'Message ouvert' }).boundingBox();
@@ -308,7 +313,11 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     await dialog.getByText('Le premier message.').waitFor();
     await earlier.click();
     assert.deepEqual(await account.boundingBox(), headerBefore);
+    await page.waitForFunction(() => document.querySelector('img[alt="Plan intégré"]')?.naturalWidth === 1);
     assert.equal(trackerLoaded, false);
+    await dialog.getByRole('button', { name: 'Afficher les images distantes' }).click();
+    await page.waitForFunction(() => document.querySelector('img[alt="Image distante"]')?.naturalWidth === 1);
+    assert.equal(trackerLoaded, true);
     assert.equal(await page.evaluate(() => window.emailScriptRan), undefined);
     assert.equal(await dialog.getByRole('link', { name: 'Ouvrir dans Gmail' }).getAttribute('href'), threadLink(ids[0]));
     if (out) {
@@ -435,7 +444,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       animation.finish();
       return { start, end: el.getBoundingClientRect().x, duration: animation.effect.getTiming().duration };
     });
-    assert.ok(enter.start >= 1440 && enter.end < 1440);
+    assert.ok(enter.start <= -dock.width && enter.end === dock.x);
     assert.equal(enter.duration, 200);
     await dialog.locator('.courrier-row').first().waitFor();
     assert.equal(consentCount, 2);
@@ -453,8 +462,8 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       animation.finish();
       return { midpoint, duration, endpoint };
     });
-    assert.ok(exit.midpoint > dock.x + 100 && exit.midpoint < exit.endpoint, JSON.stringify(exit));
-    assert.ok(exit.endpoint >= 1440);
+    assert.ok(exit.midpoint < dock.x - 100 && exit.midpoint > exit.endpoint, JSON.stringify(exit));
+    assert.ok(exit.endpoint <= -dock.width);
     assert.equal(exit.duration, 200);
     await dialog.waitFor({ state: 'hidden' });
     await page.reload();

@@ -10,7 +10,8 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { differenceInMinutes, format, isToday, isYesterday } from 'date-fns'
 import { fr } from 'date-fns/locale/fr'
 import { Archive, ArrowDownUp, Check, ChevronDown, ChevronLeft, ExternalLink, FileText, Inbox, Mail, MailPlus, Menu as MenuIcon, Reply, Search, Send, ShieldAlert, Star, Trash2, X, type LucideIcon } from 'lucide-react'
-import { useRef, useState, type ComponentProps, type FormEvent, type ReactNode, type Ref } from 'react'
+import type { MailImage } from './gmail-client'
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode, type Ref } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { cn } from '@/lib/utils'
 
@@ -31,7 +32,7 @@ export const MAIL_FOLDERS: MailFolder[] = [
   { id: 'SPAM', label: 'Spam', icon: ShieldAlert },
   { id: 'TRASH', label: 'Corbeille', icon: Trash2 },
 ]
-export type ThreadMessage = { id: string; from: string; fromEmail: string; body: string; date?: Date; avatar?: string }
+export type ThreadMessage = { id: string; from: string; fromEmail: string; body: string; images?: MailImage[]; date?: Date; avatar?: string }
 export type Email = {
   id: string
   from: string
@@ -194,7 +195,24 @@ function DraftEditor({ body, onBodyChange, gmailUrl, reply = false }: {
   )
 }
 
+function MessageImage({ image }: { image: MailImage }) {
+  const [src, setSrc] = useState(image.src)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!image.load) return
+    const controller = new AbortController()
+    image.load(controller.signal).then(url => {
+      if (!controller.signal.aborted) setSrc(url)
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [image])
+  if (failed) return <span role="status">Image indisponible · {image.alt}</span>
+  return src && <img className="mail-message-image" src={src} alt={image.alt} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+}
+
 function MailMessage({ message, earlier }: { message: ThreadMessage; earlier?: boolean }) {
+  const [showRemote, setShowRemote] = useState(false)
+  const images = message.images ?? []
   return (
     <article className={cn('cw:wrap-anywhere', earlier ? 'cw:rounded-lg cw:border cw:border-border cw:bg-muted/40 cw:p-4' : 'cw:px-3')}>
       <header className="cw:mb-4 cw:flex cw:items-start cw:gap-3">
@@ -209,9 +227,12 @@ function MailMessage({ message, earlier }: { message: ThreadMessage; earlier?: b
           <div translate="no" className="cw:text-xs cw:text-muted-foreground">{message.fromEmail}</div>
         </div>
       </header>
-      <p translate={message.body ? 'no' : undefined} className="cw:text-sm cw:whitespace-pre-wrap">
+      {(message.body || !images.length) && <p translate={message.body ? 'no' : undefined} className="cw:text-sm cw:whitespace-pre-wrap">
         {message.body || 'Ouvre la conversation dans Gmail pour consulter le contenu de ce message.'}
-      </p>
+      </p>}
+      {images.some(image => image.remote) && !showRemote &&
+        <Button variant="outline" onClick={() => setShowRemote(true)}>Afficher les images distantes</Button>}
+      {images.map((image, index) => (!image.remote || showRemote) && <MessageImage key={index} image={image} />)}
     </article>
   )
 }
@@ -255,7 +276,7 @@ function MailDisplay({ email, detailStatus, source, taskAction, onBack, replyDra
           </Button>
         )}
         {expanded && earlier.map(message => <MailMessage key={message.id} message={message} earlier />)}
-        {latest && <MailMessage message={latest} />}
+        {latest && <MailMessage key={latest.id} message={latest} />}
         {replying && source && <div className="mail-draft mail-reply">
           <DraftEditor reply body={replyDraft} onBodyChange={onReplyChange} gmailUrl={source} />
         </div>}

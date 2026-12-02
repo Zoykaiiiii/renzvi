@@ -24,7 +24,7 @@ type Part = {
   mimeType?: string
   filename?: string
   headers?: { name: string; value: string }[]
-  body?: { data?: string }
+  body?: { data?: string; attachmentId?: string }
   parts?: Part[]
 }
 export type Message = { id: string; snippet?: string; internalDate?: string; labelIds?: string[]; payload?: Part }
@@ -32,28 +32,58 @@ export type Thread = { id: string; snippet?: string; messages?: Message[] }
 export const header = (message: Message | undefined, name: string) =>
   message?.payload?.headers?.find(field => field.name.toLowerCase() === name)?.value ?? ''
 
-export function plainText(part?: Part) {
-  function collect(node: Part | undefined, mime: string): string[] {
-    if (!node || node.filename || node.mimeType === 'message/rfc822') return []
-    if (node.mimeType === mime && node.body?.data) {
+export type MailImage = { alt: string; src?: string; remote?: boolean; load?: (signal: AbortSignal) => Promise<string> }
+
+const raster = /^image\/(?:png|jpeg|gif|webp|avif|bmp)$/i
+const imageData = (mime: string, data: string) => `data:${mime};base64,${data.replace(/-/g, '+').replace(/_/g, '/')}`
+
+export function messageContent(message: Message, read: GmailRead) {
+  const images: MailImage[] = []
+  const embedded = new Map<string, MailImage>()
+  const plain: string[] = [], html: string[] = []
+  function visit(part: Part) {
+    const { mimeType = '', body, filename } = part
+    if (mimeType === 'message/rfc822') return
+    if (raster.test(mimeType) && body) {
+      const id = part.headers?.find(h => h.name.toLowerCase() === 'content-id')?.value.trim().replace(/^<|>$/g, '')
+      const image: MailImage = { alt: filename || 'Image du message' }
+      if (body.data) image.src = imageData(mimeType, body.data)
+      else if (body.attachmentId) {
+        const path = `messages/${encodeURIComponent(message.id)}/attachments/${encodeURIComponent(body.attachmentId)}`
+        image.load = async signal => imageData(mimeType, (await read<{ data: string }>(path, signal)).data)
+      } else return
+      if (id) embedded.set(id, image)
+      else images.push(image)
+    } else if (!filename && body?.data && (mimeType === 'text/plain' || mimeType === 'text/html')) {
       try {
-        const raw = atob(node.body.data.replace(/-/g, '+').replace(/_/g, '/'))
-        return [new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0)))]
-      } catch { return [] }
+        const raw = atob(body.data.replace(/-/g, '+').replace(/_/g, '/'))
+        const text = new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0)))
+        const parts = mimeType === 'text/plain' ? plain : html
+        parts.push(text)
+      } catch { /* Partie illisible. Les autres parties restent disponibles. */ }
     }
-    const children = (node.parts ?? []).flatMap(child => collect(child, mime))
-    return node.mimeType === 'multipart/alternative' ? children.slice(0, 1) : children
+    part.parts?.forEach(visit)
   }
-  const plain = collect(part, 'text/plain').join('\n\n').trim()
-  if (plain) return plain
-  return collect(part, 'text/html').map(html => {
-    // Le fragment reste inerte et seul son texte passe dans l’interface.
+  if (message.payload) visit(message.payload)
+  const htmlText = html.map(source => {
     const template = document.createElement('template')
-    template.innerHTML = html
+    template.innerHTML = source
     template.content.querySelectorAll('head,style,script,template,iframe,object').forEach(node => node.remove())
+    for (const img of Array.from(template.content.querySelectorAll('img'))) {
+      const src = img.getAttribute('src')?.trim() || ''
+      const alt = img.alt || 'Image du message'
+      if (/^cid:/i.test(src)) {
+        const id = src.slice(4)
+        const image = embedded.get(id)
+        if (image) { images.push({ ...image, alt: img.alt || image.alt }); embedded.delete(id) }
+      } else if (/^https?:\/\//i.test(src)) images.push({ src, alt, remote: true })
+      else if (/^data:image\/(?:png|jpeg|gif|webp|avif|bmp);base64,[a-z0-9+/=\s]+$/i.test(src)) images.push({ src, alt })
+    }
     template.content.querySelectorAll('br,p,div,li,blockquote,section,tr').forEach(node => node.after('\n'))
-    return template.content.textContent?.trim() ?? ''
-  }).filter(Boolean).join('\n\n')
+    return template.content.textContent?.trim() || ''
+  })
+  images.push(...embedded.values())
+  return { body: plain.join('\n\n').trim() || htmlText.filter(Boolean).join('\n\n'), images }
 }
 
 export async function listThreads(read: GmailRead, label: string, query: string, page: string, signal: AbortSignal) {

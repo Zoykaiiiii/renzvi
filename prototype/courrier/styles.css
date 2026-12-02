@@ -39,7 +39,7 @@
   --mail-right-gap: max(var(--mail-gutter), env(safe-area-inset-right));
   --mail-left-gap: max(var(--mail-gutter), env(safe-area-inset-left));
   position: fixed;
-  inset: calc(var(--mail-viewport-top, 0px) + var(--mail-top-gap)) var(--mail-right-gap) auto auto;
+  inset: calc(var(--mail-viewport-top, 0px) + var(--mail-top-gap)) auto auto var(--mail-left-gap);
   width: min(max(64vw, 800px), 100% - var(--mail-left-gap) - var(--mail-right-gap));
   height: calc(var(--mail-viewport-height, 100dvh) - var(--mail-top-gap) - var(--mail-bottom-gap));
   max-width: none;
@@ -381,3 +381,5 @@
 @media (prefers-reduced-motion: reduce) {
   .mail-app *, .mail-app *::before, .mail-app *::after { transition-duration: 0s !important; }
 }
+
+.mail-message-image { display: block; max-width: 100%; height: auto; margin-block: 8px; }

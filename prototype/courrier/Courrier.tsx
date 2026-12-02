@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowDown, ChevronDown, Mail, Maximize2, Minimize2, X } from 'lucide-react'
-import { header, listThreads, plainText, type Thread } from '../components/ui/gmail-client'
+import { header, listThreads, messageContent, type Message, type Thread } from '../components/ui/gmail-client'
 import EmailApplication01, { MAIL_FOLDERS, type Email } from '@/components/ui/shadcn-studio-email-application-01'
 import { useGmailSession, type GmailReturn, type GmailSessionRequest } from './session'
 function messageDate(raw?: string) {
@@ -61,7 +61,7 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState<Thread>()
   const [reading, setReading] = useState(false)
-  const [detail, setDetail] = useState<Thread>()
+  const [detail, setDetail] = useState<{ id: string; messages: (Message & ReturnType<typeof messageContent>)[] }>()
   const [detailError, setDetailError] = useState('')
   const [detailRevision, setDetailRevision] = useState(0)
   const [taskFeedback, setTaskFeedback] = useState<{ id: string; text: string }>()
@@ -157,7 +157,11 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
     setDetail(undefined)
     setDetailError('')
     gmail.read<Thread>(`threads/${encodeURIComponent(selectedId)}?format=full`, controller.signal)
-      .then(thread => { if (!controller.signal.aborted) setDetail(thread) })
+      .then(thread => {
+        if (controller.signal.aborted) return
+        const messages = (thread.messages ?? []).map(message => ({ ...message, ...messageContent(message, gmail.read) }))
+        setDetail({ id: thread.id, messages })
+      })
       .catch(() => { if (!controller.signal.aborted) setDetailError('Impossible de joindre Gmail. Réessaie.') })
     return () => controller.abort()
   }, [connected, email, selectedId, detailRevision])
@@ -213,7 +217,8 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
         id: message.id,
         from: sender(from),
         fromEmail: from.match(/<([^<>]+)>\s*$/)?.[1] ?? from,
-        body: plainText(message.payload),
+        body: message.body,
+        images: message.images,
         date: messageDate(message.internalDate),
       }
     }),
