@@ -64,7 +64,7 @@ for(const k of ['sb-127-auth-token','sb-localhost-auth-token'])localStorage.setI
 // Les anciens tests sont écrits pour la grille : elle reste la disposition de la démo, sauf avec ?pages=1 (la disposition de tout le monde).
 if(q.has('pages'))localStorage.removeItem('renzvi:vue-defaut');else localStorage.setItem('renzvi:vue-defaut','grille');})()</script>`;
 
-function start(port = 0, mockGmail) {
+function start(port = 0, { mockGmail, gmailSession } = {}) {
   const bacs = new Map(); // sub -> { rows, files, saves, panne }
   const bac = sub => {
     if (!bacs.has(sub)) {
@@ -86,6 +86,10 @@ function start(port = 0, mockGmail) {
       if (mockGmail && route.startsWith('/__gmail/')) {
         const { status = 200, json: response } = mockGmail(url, req.headers.authorization, req.method);
         return json(res, status, response);
+      }
+      if (gmailSession && req.method === 'POST' && route === '/functions/v1/gmail') {
+        const data = await body(req);
+        return json(res, 200, gmailSession(JSON.parse(data), req.headers));
       }
       if (route.startsWith('/rest/v1/')) {
         const table = route.slice(9);

@@ -1,61 +1,4 @@
-const scope = 'https://www.googleapis.com/auth/gmail.readonly'
-const scriptUrl = 'https://accounts.google.com/gsi/client'
-
-type TokenResponse = { access_token?: string; expires_in?: string | number; scope?: string }
-type Identity = {
-  initTokenClient: (options: {
-    client_id: string
-    scope: string
-    include_granted_scopes: boolean
-    callback: (response: TokenResponse) => void
-    error_callback: () => void
-  }) => { requestAccessToken: (options: { prompt: string }) => void }
-}
-
-let identityRequest: Promise<Identity> | undefined
-export function loadGoogle() {
-  if (identityRequest) return identityRequest
-  const request = new Promise<Identity>((resolve, reject) => {
-    const identity = () => (window as Window & { google?: { accounts?: { oauth2?: Identity } } }).google?.accounts?.oauth2
-    const loaded = identity()
-    if (loaded) return resolve(loaded)
-    const script = document.createElement('script')
-    script.src = scriptUrl
-    script.async = true
-    script.onload = () => {
-      const oauth = identity()
-      if (oauth) resolve(oauth)
-      else { script.remove(); reject(new Error('Google indisponible')) }
-    }
-    script.onerror = () => { script.remove(); reject(new Error('Google indisponible')) }
-    document.head.append(script)
-  })
-  identityRequest = request.catch(error => {
-    identityRequest = undefined
-    throw error
-  })
-  return identityRequest
-}
-
-export function authorize(google: Identity, clientId: string) {
-  return new Promise<{ token: string; expiresAt: number }>((resolve, reject) => {
-    const client = google.initTokenClient({
-      client_id: clientId,
-      scope,
-      include_granted_scopes: false,
-      callback(response) {
-        const seconds = Number(response.expires_in)
-        if (!response.access_token || !response.scope?.split(' ').includes(scope) || !Number.isFinite(seconds) || seconds <= 0) {
-          reject(new Error('Autorisation Gmail refusée'))
-          return
-        }
-        resolve({ token: response.access_token, expiresAt: Date.now() + seconds * 1000 })
-      },
-      error_callback: () => reject(new Error('Fenêtre Google fermée ou bloquée')),
-    })
-    client.requestAccessToken({ prompt: 'select_account' })
-  })
-}
+export type GmailRead = <T>(path: string, signal: AbortSignal) => Promise<T>
 
 export class GmailError extends Error {
   constructor(readonly status: number) { super('Gmail indisponible') }
@@ -113,15 +56,15 @@ export function plainText(part?: Part) {
   }).filter(Boolean).join('\n\n')
 }
 
-export async function listThreads(token: string, label: string, query: string, page: string, signal: AbortSignal) {
+export async function listThreads(read: GmailRead, label: string, query: string, page: string, signal: AbortSignal) {
   const params = new URLSearchParams({ maxResults: '20' })
   if (label) params.set('labelIds', label)
   if (label === 'SPAM' || label === 'TRASH') params.set('includeSpamTrash', 'true')
   if (query) params.set('q', query)
   if (page) params.set('pageToken', page)
-  const result = await gmail<{ threads?: { id: string }[]; nextPageToken?: string }>(token, `threads?${params}`, signal)
+  const result = await read<{ threads?: { id: string }[]; nextPageToken?: string }>(`threads?${params}`, signal)
   const summaries = await Promise.all((result.threads ?? []).map(({ id }) =>
-    gmail<Thread>(token, `threads/${encodeURIComponent(id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`, signal)
+    read<Thread>(`threads/${encodeURIComponent(id)}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`, signal)
       .catch(error => {
         if (error instanceof GmailError && error.status === 404) return null
         throw error

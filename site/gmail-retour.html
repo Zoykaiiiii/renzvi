@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>Retour à Mail</title>
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  let destination = '/dashboard.html';
+  try {
+    const pending = JSON.parse(sessionStorage.getItem('flowzvi:mail-oauth'));
+    if (pending?.state && pending.state === params.get('state')) {
+      sessionStorage.removeItem('flowzvi:mail-oauth');
+      const target = new URL(pending.returnTo, location.origin);
+      if (target.origin === location.origin && ['/dashboard.html', '/espace'].includes(target.pathname)) destination = target.href;
+      const code = params.get('code');
+      sessionStorage.setItem('flowzvi:mail-return', JSON.stringify(code && !params.has('error')
+        ? { code, state: pending.state }
+        : { cancelled: true }));
+    }
+  } catch {}
+  location.replace(destination);
+})();
+</script>
+<p><a href="/dashboard.html">Revenir à Flowzvi</a></p>
+</html>

@@ -4667,11 +4667,13 @@ if (!sb) {
       return null;
     }
     const style = getComputedStyle(courrierDialog);
-    const horsEcran = `translateX(${Math.ceil(courrierDialog.offsetWidth + parseFloat(style.right)) + 1}px)`;
-    const position = style.transform;
+    const connexion = courrierDialog.querySelector('.courrier-connect');
+    const affiche = connexion ? { opacity: 1 } : { transform: 'none' };
+    const masque = connexion ? { opacity: 0 } : { transform: `translateX(${Math.ceil(courrierDialog.offsetWidth + parseFloat(style.right)) + 1}px)` };
+    const position = connexion ? { opacity: style.opacity } : { transform: style.transform };
     courrierAnimation?.cancel();
     courrierAnimation = courrierDialog.animate(
-      fermeture ? [{ transform: position }, { transform: horsEcran }] : [{ transform: horsEcran }, { transform: 'none' }],
+      fermeture ? [position, masque] : [masque, affiche],
       { duration: 200, easing: 'cubic-bezier(.2,.65,.35,1)', fill: 'both' },
     );
     return courrierAnimation;
@@ -4711,8 +4713,33 @@ if (!sb) {
         const [{ mountCourrier }] = await courrierLoading;
         if (generation !== courrierGeneration) return;
         const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
+        const mailUserId = userId;
+        let returned;
+        try {
+          returned = JSON.parse(sessionStorage.getItem('flowzvi:mail-return')) ?? undefined;
+          sessionStorage.removeItem('flowzvi:mail-return');
+        } catch {}
         unmountCourrier = mountCourrier($('courrier-root'), {
-          clientId: !gmail.dataset.origin || gmail.dataset.origin === location.origin ? gmail.content : '',
+          configured: !!gmail.content && (!gmail.dataset.origin || gmail.dataset.origin === location.origin),
+          returned,
+          requestSession: async body => {
+            const { data } = await sb.auth.getSession();
+            if (generation !== courrierGeneration || !data.session || data.session.user.id !== mailUserId) throw new Error('Session Flowzvi indisponible');
+            const response = await fetch(`${SUPABASE_URL}/functions/v1/gmail`, {
+              method: 'POST',
+              headers: {
+                apikey: SUPABASE_KEY,
+                Authorization: `Bearer ${data.session.access_token}`,
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XmlHttpRequest',
+              },
+              body: JSON.stringify(body),
+              cache: 'no-store',
+              signal: AbortSignal.timeout(30_000),
+            });
+            if (!response.ok) throw new Error('Connexion Gmail indisponible');
+            return response.json();
+          },
           gmailIcon: document.querySelector('meta[name="flowzvi-gmail-icon"]').content,
           onClose: fermerCourrier,
           addTask: async (subject, source) => {
@@ -4751,6 +4778,11 @@ if (!sb) {
   function actualiserCourrier() {
     courrierButton.hidden = planActuel !== 'worker' || $('screen').hidden;
     if (courrierButton.hidden && (courrierLoading || unmountCourrier)) viderCourrier();
+    if (!courrierButton.hidden && !unmountCourrier && !courrierLoading) {
+      try {
+        if (sessionStorage.getItem('flowzvi:mail-return')) courrierButton.click();
+      } catch {}
+    }
   }
 
   // ---------- Favoris : un raccourci vers un widget déjà sur l'écran, jamais une copie ----------

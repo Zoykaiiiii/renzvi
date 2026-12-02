@@ -37,6 +37,7 @@ test('Mail est réservé à Worker et indique la configuration manquante', async
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const url = `${demo.url}/dashboard.html?profil=simple&bac=courriervide`;
     const bac = demo.bac('simple', 'courriervide');
+    bac.rows.ecran.look = { theme: 'light', fini: 'poli', poliFlou: 16, titre: 'fraunces', texte: 'inter', coins: 'nets' };
     const actualiserPlan = async (plan, nom) => {
       bac.abonnement = { plan, statut: 'actif' };
       await page.locator('#menu').evaluate(menu => menu.dispatchEvent(new ToggleEvent('toggle', { newState: 'open' })));
@@ -58,18 +59,40 @@ test('Mail est réservé à Worker et indique la configuration manquante', async
     await page.locator('#bar-toggle').click();
     assert.equal(await command.locator('span').evaluate(element => getComputedStyle(element).clipPath), 'none');
     await command.click();
-    await page.getByRole('heading', { name: 'Retrouve tes mails ici' }).waitFor();
-    assert.ok(await page.getByRole('button', { name: 'Connecter Gmail' }).isDisabled());
-    await page.getByText('La connexion Gmail n’est pas configurée dans cet environnement.').waitFor();
-    await page.getByRole('button', { name: 'Agrandir Mail' }).click();
+    const modal = page.getByRole('dialog', { name: 'Connecter Gmail' });
+    const close = modal.getByRole('button', { name: 'Fermer Mail' });
+    const cancel = modal.getByRole('button', { name: 'Annuler' });
+    assert.ok(await modal.getByRole('button', { name: 'Continuer avec Google' }).isDisabled());
+    await modal.getByText('La connexion Gmail n’est pas configurée dans cet environnement.').waitFor();
+    const style = await modal.evaluate(el => ({
+      color: getComputedStyle(el).color,
+      bodyColor: getComputedStyle(document.body).color,
+      radius: getComputedStyle(el).borderRadius,
+      filter: getComputedStyle(el).backdropFilter,
+      titleFont: getComputedStyle(el.querySelector('h1')).fontFamily,
+      textFont: getComputedStyle(el.querySelector('p')).fontFamily,
+    }));
+    assert.equal(style.color, style.bodyColor);
+    assert.equal(style.radius, '8px');
+    assert.match(style.filter, /^blur\(16px\)/);
+    assert.match(style.titleFont, /^Fraunces/);
+    assert.match(style.textFont, /^Inter/);
+    assert.ok(await close.evaluate(el => document.activeElement === el));
+    await page.keyboard.press('Tab');
+    assert.ok(await cancel.evaluate(el => document.activeElement === el));
     await page.keyboard.press('Escape');
-    await page.getByRole('dialog', { name: 'Mail' }).waitFor({ state: 'hidden' });
+    await modal.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.activeElement?.id === 'open-courrier');
     await command.click();
-    await page.getByRole('dialog', { name: 'Mail' }).waitFor();
-    await page.getByRole('button', { name: 'Agrandir Mail' }).waitFor();
+    await cancel.click();
+    await modal.waitFor({ state: 'hidden' });
+    await command.click();
+    await close.press('Enter');
+    await modal.waitFor({ state: 'hidden' });
+    await command.click();
+    await modal.waitFor();
     await actualiserPlan('pro', 'Pro');
-    await page.getByRole('dialog', { name: 'Mail' }).waitFor({ state: 'hidden' });
+    await modal.waitFor({ state: 'hidden' });
     assert.equal(await entree.isVisible(), false);
   } finally { await browser.close(); demo.close(); }
 });
@@ -78,14 +101,17 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
   const useWebKit = Boolean(process.env.COURRIER_WEBKIT);
   const ids = Array.from({ length: 16 }, (_, index) => `fil-${index}`);
   let expired = false;
+  let linked = false;
   let consentCount = 0;
+  let restoreCount = 0;
+  let accessNumber = 0;
+  let rejectedToken;
   let fullReads = 0;
   function mockGmail(url, authorization, method) {
-    assert.equal(authorization, 'Bearer test-token');
+    assert.match(authorization, /^Bearer test-token-\d+$/);
     assert.equal(method, 'GET');
     const name = url.pathname.split('/').at(-1);
-    if (name === 'profile') { consentCount++; return { json: { emailAddress: email } }; }
-    if (expired) return { status: 401, json: {} };
+    if (expired || authorization === rejectedToken) return { status: 401, json: {} };
     if (name === 'threads') {
       const rows = url.searchParams.get('labelIds') === 'CATEGORY_SOCIAL' ? ids.slice(0, 1) : ids;
       return { json: { threads: rows.map(id => ({ id })) } };
@@ -94,8 +120,36 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     if (full) fullReads++;
     return { json: makeThread(name, full) };
   }
-  const demo = await start(0, useWebKit ? mockGmail : undefined);
+  const ready = () => ({ status: 'ready', email, token: `test-token-${++accessNumber}`, expiresAt: Date.now() + 3600_000 });
+  const state = () => `test-state-${consentCount}`;
+  const demo = await start(0, {
+    mockGmail: useWebKit ? mockGmail : undefined,
+    gmailSession(body, headers) {
+      assert.match(headers.authorization, /^Bearer /);
+      assert.equal(headers['x-requested-with'], 'XmlHttpRequest');
+      if (body.action === 'start') {
+        consentCount++;
+        const params = new URLSearchParams({ state: state(), redirect_uri: `${demo.url}/gmail-retour.html`, scope });
+        return { status: 'authorize', url: `https://accounts.google.com/o/oauth2/v2/auth?${params}` };
+      }
+      if (body.action === 'finish') {
+        assert.equal(body.state, state());
+        assert.equal(body.code, 'test-code');
+        linked = true;
+        return ready();
+      }
+      if (body.action === 'disconnect') {
+        linked = false;
+        return { status: 'missing' };
+      }
+      assert.equal(body.action, 'restore');
+      restoreCount++;
+      if (!linked) return { status: 'missing' };
+      return expired ? { status: 'reconnect', email } : ready();
+    },
+  });
   demo.bac('simple', 'courrier').abonnement = { plan: 'worker', statut: 'actif' };
+  demo.bac('simple', 'courrier').rows.ecran.look = { theme: 'dark', fini: 'classique' };
   const browser = await (useWebKit ? webkit : chromium).launch();
   const out = process.env.COURRIER_SCREENSHOTS;
   if (out) mkdirSync(out, { recursive: true });
@@ -107,24 +161,15 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     await page.route('https://example.org/pixel.png', route => { trackerLoaded = true; return route.abort(); });
     await page.addInitScript(id => document.addEventListener('DOMContentLoaded', () => {
       const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
+      if (!gmail) return;
       gmail.content = id;
       delete gmail.dataset.origin;
-      document.querySelector('meta[name="flowzvi-gmail-icon"]').content = '/dash/google-g.png';
+      document.querySelector('meta[name="flowzvi-gmail-icon"]').content = '/dash/gmail.png';
     }), clientId);
-    await page.addInitScript(({ clientId, scope, useWebKit }) => {
+    await page.addInitScript(useWebKit => {
       Object.defineProperty(navigator, 'clipboard', {
         value: { writeText: text => { window.copiedDraft = text; return Promise.resolve(); } },
       });
-      window.googleConsentRequests = 0;
-      window.google = { accounts: { oauth2: { initTokenClient(config) {
-        if (config.client_id !== clientId || config.scope !== scope || config.include_granted_scopes !== false) {
-          throw Error('Autorisation trop large');
-        }
-        return { requestAccessToken() {
-          window.googleConsentRequests++;
-          config.callback({ access_token: 'test-token', expires_in: 3600, scope });
-        } };
-      } } } };
       if (useWebKit) {
         // La simulation évite les requêtes externes que WebKit refuse dans ce navigateur de test.
         const fetch = window.fetch.bind(window);
@@ -132,7 +177,14 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
           ? fetch(input.replace('https://gmail.googleapis.com/', '/__gmail/'), init)
           : fetch(input, init);
       }
-    }, { clientId, scope, useWebKit });
+    }, useWebKit);
+    await page.route('https://accounts.google.com/o/oauth2/v2/auth?**', route => {
+      const params = new URL(route.request().url()).searchParams;
+      const callback = new URL(params.get('redirect_uri'));
+      callback.searchParams.set('state', params.get('state'));
+      callback.searchParams.set('code', 'test-code');
+      return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(callback.href)})</script>` });
+    });
     if (!useWebKit) await page.route('https://gmail.googleapis.com/gmail/v1/users/me/**', async route => {
       const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization' };
       const request = route.request();
@@ -145,12 +197,41 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     const dashboardBefore = await page.locator('#board').boundingBox();
     const welcomeBefore = await page.locator('#hello').textContent();
     await command.click();
-    await page.getByRole('button', { name: 'Continuer avec Google' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Mail' });
+    const setup = page.getByRole('dialog', { name: 'Connecter Gmail' });
+    const continueWithGoogle = setup.getByRole('button', { name: 'Continuer avec Google' });
+    await setup.getByText('Consulte tes mails et transforme un message en tâche.').waitFor();
+    await page.locator('.courrier-google:enabled').waitFor();
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const box = await setup.boundingBox();
+      assert.equal(box.width, Math.min(440, width - 16));
+      assert.ok(Math.abs(box.x + box.width / 2 - width / 2) < 1);
+      assert.ok(Math.abs(box.y + box.height / 2 - 450) < 1);
+      assert.equal(await setup.locator('.courrier-connect').evaluate(el => getComputedStyle(el).padding), '28px');
+      assert.equal(await setup.locator('h1').evaluate(el => getComputedStyle(el).fontSize), '22px');
+      assert.equal(await setup.locator('#courrier-description').evaluate(el => getComputedStyle(el).fontSize), '14px');
+      const logos = await setup.locator('.courrier-connect-logos > *').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().toJSON()));
+      assert.ok(logos.every(icon => Math.abs(icon.x + icon.width / 2 - width / 2) < 1), JSON.stringify({ width, box, logos }));
+      assert.ok(logos[0].bottom < logos[1].top && logos[1].bottom < logos[2].top);
+      assert.ok([logos[0], logos[2]].every(icon => icon.width === 48 && icon.height === 48));
+      assert.deepEqual(await setup.locator('.courrier-connect-tile').evaluateAll(tiles => tiles.map(tile => getComputedStyle(tile).borderRadius)), ['10px', '10px']);
+      assert.ok(await setup.evaluate(el => el.scrollWidth === el.clientWidth));
+      const [cancel, proceed] = await setup.locator('.courrier-connect-actions button').evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().toJSON()));
+      assert.ok(cancel.right < proceed.left && cancel.top === proceed.top);
+      assert.ok(await setup.locator('.courrier-connect-gmail img').evaluate(img => img.complete && img.naturalWidth > 0));
+      if (out) await page.screenshot({ path: `${out}/connexion-gmail-${width}.png` });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await continueWithGoogle.click();
+    const dialog = page.getByRole('dialog', { name: 'Mail', exact: true });
     const firstRow = dialog.locator('.courrier-row').first();
     const gmailAlert = dialog.getByRole('alert');
     await firstRow.or(gmailAlert).first().waitFor();
-    assert.ok(await firstRow.isVisible(), `${await dialog.innerText()} (Google : ${await page.evaluate(() => window.googleConsentRequests)}, profil : ${consentCount})`);
+    assert.ok(await firstRow.isVisible(), await dialog.innerText());
+    assert.equal(consentCount, 1);
+    assert.deepEqual(await page.evaluate(() => [
+      sessionStorage.getItem('flowzvi:mail-oauth'), sessionStorage.getItem('flowzvi:mail-return'),
+    ]), [null, null]);
     const expand = dialog.getByRole('button', { name: 'Agrandir Mail' });
     const reduce = dialog.getByRole('button', { name: 'Réduire Mail' });
     const dock = await dialog.boundingBox();
@@ -298,15 +379,20 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     await dialog.getByRole('button', { name: 'Créer une tâche' }).click();
     await dialog.getByText('Tâche enregistrée').waitFor();
     assert.equal(demo.bac('simple', 'courrier').rows.taches.items.filter(task => task.source === threadLink(ids[10])).length, 1);
-    expired = true;
     await back.click();
+    rejectedToken = `Bearer test-token-${accessNumber}`;
+    const beforeRenewal = restoreCount;
     await dialog.getByRole('button', { name: 'Non lus' }).click();
-    await dialog.getByText('Ta connexion Gmail a expiré').waitFor();
-    await dialog.getByRole('button', { name: 'Reconnecter Gmail' }).waitFor();
-    assert.equal(await dialog.locator('.courrier-row').count(), 0);
+    await firstRow.waitFor();
+    assert.equal(restoreCount, beforeRenewal + 1);
+    assert.equal(consentCount, 1);
+    expired = true;
+    await dialog.getByRole('button', { name: 'Tous', exact: true }).click();
+    await setup.getByText('Ta connexion Gmail a expiré', { exact: false }).waitFor();
+    assert.equal(await dialog.count(), 0);
     assert.equal(consentCount, 1);
     expired = false;
-    await dialog.getByRole('button', { name: 'Reconnecter Gmail' }).click();
+    await continueWithGoogle.click();
     await dialog.locator('.courrier-row').first().waitFor();
     assert.equal(consentCount, 2);
     await close.click();
@@ -329,7 +415,6 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.equal(enter.duration, 200);
     await dialog.locator('.courrier-row').first().waitFor();
     assert.equal(consentCount, 2);
-    assert.equal(await page.evaluate(() => window.googleConsentRequests), 2);
     assert.deepEqual(await dialog.boundingBox(), dock);
     const exit = await close.evaluate(async button => {
       const panel = button.closest('dialog');
@@ -337,20 +422,35 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       const [animation] = panel.getAnimations();
       const duration = animation.effect.getTiming().duration;
       const endpoint = new DOMMatrix(animation.effect.getKeyframes().at(-1).transform).m41 + panel.offsetLeft;
-      const positions = [];
-      while (panel.open) {
-        positions.push(panel.getBoundingClientRect().x);
-        await new Promise(resolve => requestAnimationFrame(resolve));
-      }
-      return { positions, duration, endpoint };
+      animation.pause();
+      animation.currentTime = duration / 2;
+      await animation.ready;
+      const midpoint = panel.getBoundingClientRect().x;
+      animation.finish();
+      return { midpoint, duration, endpoint };
     });
-    assert.ok(exit.positions.some(position => position > dock.x + 100), JSON.stringify(exit.positions));
+    assert.ok(exit.midpoint > dock.x + 100 && exit.midpoint < exit.endpoint, JSON.stringify(exit));
     assert.ok(exit.endpoint >= 1440);
     assert.equal(exit.duration, 200);
     await dialog.waitFor({ state: 'hidden' });
     await page.reload();
     await task.waitFor();
     assert.equal(await task.getAttribute('href'), threadLink(ids[10]));
+    const beforeReloadRestore = restoreCount;
+    await command.click();
+    await firstRow.waitFor();
+    assert.equal(restoreCount, beforeReloadRestore + 1);
+    assert.equal(consentCount, 2);
+    assert.equal(await dialog.getByRole('button', { name: 'Continuer avec Google' }).count(), 0);
+    await account.click();
+    await dialog.getByRole('button', { name: 'Déconnecter de Mail' }).click();
+    await continueWithGoogle.waitFor();
+    await setup.getByRole('button', { name: 'Fermer Mail' }).click();
+    await setup.waitFor({ state: 'hidden' });
+    await page.reload();
+    await task.waitFor();
+    await command.click();
+    await continueWithGoogle.waitFor();
     assert.deepEqual(errors, []);
   } finally { await browser.close(); demo.close(); }
 });

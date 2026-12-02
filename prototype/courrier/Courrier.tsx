@@ -1,15 +1,22 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ChevronDown, Mail, Maximize2, Minimize2, X } from 'lucide-react'
-import { authorize, gmail, GmailError, header, listThreads, loadGoogle, plainText, type Thread } from '../components/ui/gmail-client'
+import { ArrowDown, ChevronDown, Mail, Maximize2, Minimize2, X } from 'lucide-react'
+import { header, listThreads, plainText, type Thread } from '../components/ui/gmail-client'
 import EmailApplication01, { MAIL_FOLDERS, type Email } from '@/components/ui/shadcn-studio-email-application-01'
+import { useGmailSession, type GmailReturn, type GmailSessionRequest } from './session'
 function messageDate(raw?: string) {
   const date = new Date(Number(raw))
   return Number(raw) > 0 && Number.isFinite(date.getTime()) ? date : undefined
 }
 const sender = (from: string) => from.replace(/<[^<>]+>\s*$/, '').trim().replace(/^"|"$/g, '') || from || 'Expéditeur inconnu'
 const subject = (thread: Thread) => header(thread.messages?.[0], 'subject') || '(Sans objet)'
+const flowzviMark = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <use href="#renzvi-square" x="2" y="2" /><use href="#renzvi-square" x="13" y="2" />
+    <use href="#renzvi-square" x="2" y="13" /><use href="#renzvi-square" x="13" y="13" />
+  </svg>
+)
 
 function mailSummary(thread: Thread): Email {
   const messages = thread.messages ?? []
@@ -29,20 +36,20 @@ function mailSummary(thread: Thread): Email {
 }
 
 type Props = {
-  clientId: string
+  configured: boolean
+  requestSession: GmailSessionRequest
+  returned?: GmailReturn
   gmailIcon: string
   addTask: (subject: string, source: string) => Promise<void>
   onClose: () => void
 }
 
-export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Props) {
+export default function Courrier({ configured, requestSession, returned, gmailIcon, addTask, onClose }: Props) {
   const [expanded, setExpanded] = useState(false)
-  const [identity, setIdentity] = useState<Awaited<ReturnType<typeof loadGoogle>>>()
-  const [session, setSession] = useState<Awaited<ReturnType<typeof authorize>>>()
-  const [email, setEmail] = useState('')
-  const [expired, setExpired] = useState(false)
-  const [connecting, setConnecting] = useState(false)
-  const [error, setError] = useState('')
+  const gmail = useGmailSession(configured, requestSession, returned)
+  const { email, error } = gmail
+  const connected = gmail.status === 'ready'
+  const expired = gmail.status === 'reconnect'
   const [folder, setFolder] = useState('INBOX')
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -66,14 +73,6 @@ export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Prop
   const selectedButton = useRef<HTMLButtonElement>(null)
   const listScroll = useRef(0)
 
-  function loadIdentity() {
-    setError('')
-    loadGoogle().then(setIdentity, () => setError('Google est indisponible. Réessaie.'))
-  }
-  useEffect(() => {
-    if (clientId) loadIdentity()
-  }, [clientId])
-
   useEffect(() => {
     const dialog = shell.current?.closest('dialog')
     const viewport = window.visualViewport
@@ -95,7 +94,6 @@ export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Prop
   }, [])
 
   function clearMailbox() {
-    setSession(undefined)
     setFolder('INBOX')
     setSearch('')
     setQuery('')
@@ -108,41 +106,21 @@ export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Prop
     setTaskFeedback(undefined)
   }
 
-  function expire() {
-    clearMailbox()
-    setExpired(true)
-  }
-
-  function handleGmailError(error: unknown, render: (text: string) => void) {
-    if (error instanceof GmailError && error.status === 401) expire()
-    else render('Impossible de joindre Gmail. Réessaie.')
-  }
-
-  async function connect() {
-    if (!identity || connecting) return
-    setError('')
-    setConnecting(true)
-    try {
-      const access = await authorize(identity, clientId)
-      const profile = await gmail<{ emailAddress: string }>(access.token, 'profile', AbortSignal.timeout(15_000))
-      if (!profile.emailAddress) throw new Error('Adresse Gmail absente')
-      clearMailbox()
-      setEmail(profile.emailAddress)
-      setExpired(false)
-      setSession(access)
-    } catch {
-      setError('La connexion à Gmail a échoué ou a été annulée.')
-    } finally { setConnecting(false) }
-  }
+  useEffect(() => {
+    if (!connected) clearMailbox()
+  }, [connected])
 
   useEffect(() => {
-    if (!session) return
-    const deadline = window.setTimeout(expire, Math.max(0, session.expiresAt - Date.now()))
-    return () => clearTimeout(deadline)
-  }, [session])
+    const dialog = shell.current?.closest('dialog')
+    if (connected) dialog?.removeAttribute('aria-describedby')
+    else dialog?.setAttribute('aria-describedby', 'courrier-description')
+    if (dialog?.open && !dialog.contains(document.activeElement)) {
+      dialog.querySelector<HTMLButtonElement>('.courrier-close')?.focus({ preventScroll: true })
+    }
+  }, [connected])
 
   async function loadList(page = '', controller = new AbortController()) {
-    if (!session) return
+    if (!connected) return
     listRequests.current?.abort()
     listRequests.current = controller
     setListLoading(true)
@@ -153,12 +131,12 @@ export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Prop
       if (list.current) list.current.scrollTop = 0
     }
     try {
-      const result = await listThreads(session.token, folder, [query, unread ? 'is:unread' : ''].filter(Boolean).join(' '), page, controller.signal)
+      const result = await listThreads(gmail.read, folder, [query, unread ? 'is:unread' : ''].filter(Boolean).join(' '), page, controller.signal)
       if (controller.signal.aborted) return
       setThreads(previous => page ? [...previous, ...result.threads.filter(thread => !previous.some(item => item.id === thread.id))] : result.threads)
       setNextPage(result.nextPage)
-    } catch (error) {
-      if (!controller.signal.aborted) handleGmailError(error, setListError)
+    } catch {
+      if (!controller.signal.aborted) setListError('Impossible de joindre Gmail. Réessaie.')
     } finally {
       if (!controller.signal.aborted) setListLoading(false)
     }
@@ -169,20 +147,20 @@ export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Prop
     setReading(false)
     void loadList()
     return () => listRequests.current?.abort()
-  }, [session, folder, query, unread, revision])
+  }, [connected, email, folder, query, unread, revision])
 
   const selectedId = selected?.id
   const taskStatus = taskFeedback?.id === selectedId ? taskFeedback?.text ?? '' : ''
   useEffect(() => {
-    if (!session || !selectedId) return
+    if (!connected || !selectedId) return
     const controller = new AbortController()
     setDetail(undefined)
     setDetailError('')
-    gmail<Thread>(session.token, `threads/${encodeURIComponent(selectedId)}?format=full`, controller.signal)
+    gmail.read<Thread>(`threads/${encodeURIComponent(selectedId)}?format=full`, controller.signal)
       .then(thread => { if (!controller.signal.aborted) setDetail(thread) })
-      .catch(error => { if (!controller.signal.aborted) handleGmailError(error, setDetailError) })
+      .catch(() => { if (!controller.signal.aborted) setDetailError('Impossible de joindre Gmail. Réessaie.') })
     return () => controller.abort()
-  }, [session, selectedId, detailRevision])
+  }, [connected, email, selectedId, detailRevision])
 
   function openThread(id: string, button: HTMLButtonElement) {
     const thread = threads.find(item => item.id === id)
@@ -240,26 +218,43 @@ export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Prop
       }
     }),
   }
+  if (!connected) {
+    const checking = gmail.status === 'checking'
+    const retry = gmail.status === 'retry'
+    return (
+      <section className="courrier courrier-connect" ref={shell}>
+        <button type="button" className="courrier-icon courrier-close" aria-label="Fermer Mail" onClick={onClose}>
+          <X size={24} strokeWidth={1.5} aria-hidden="true" />
+        </button>
+        <div className="courrier-connect-logos" aria-hidden="true">
+          <span className="courrier-connect-tile">{flowzviMark}</span>
+          <ArrowDown size={22} strokeWidth={1.5} />
+          <span className="courrier-connect-tile courrier-connect-gmail"><img src={gmailIcon || '/dash/gmail.png'} width="32" height="32" alt="" /></span>
+        </div>
+        <h1 id="courrier-title">Connecter Gmail</h1>
+        <p id="courrier-description">Consulte tes mails et transforme un message en tâche.</p>
+        {checking && <p className="courrier-connect-status" role="status">Vérification de la connexion Gmail…</p>}
+        {expired && <p className="courrier-connect-status">Ta connexion Gmail a expiré. <span translate="no">{email}</span></p>}
+        {!configured && <p className="courrier-connect-status">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
+        {error && <p className="courrier-connect-status" role="alert">{error}</p>}
+        <div className="courrier-connect-actions">
+          <button type="button" className="courrier-cancel" onClick={onClose}>Annuler</button>
+          <button type="button" className="courrier-google" disabled={!configured || checking || gmail.busy} onClick={retry ? gmail.retry : gmail.connect}>
+            {!retry && <img src="/dash/google-g.png" width="18" height="18" alt="" />}
+            {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : 'Continuer avec Google'}
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   const accountIcon = gmailIcon ? <img src={gmailIcon} alt="" width="18" height="18" /> : <Mail size={18} aria-hidden="true" />
   const resizeLabel = expanded ? 'Réduire Mail' : 'Agrandir Mail'
-  const connectLabel = expired ? 'Reconnecter Gmail' : 'Continuer avec Google'
-  const connectButton = (
-    <button type="button" className="courrier-google" disabled={!identity || connecting} onClick={connect}>
-      <img src="/dash/google-g.png" width="18" height="18" alt="" />
-      {connecting ? 'Connexion…' : connectLabel}
-    </button>
-  )
 
   return (
     <section className="courrier" ref={shell} data-expanded={expanded}>
       <header className="courrier-head">
-        <h1 id="courrier-title">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <use href="#renzvi-square" x="2" y="2" /><use href="#renzvi-square" x="13" y="2" />
-            <use href="#renzvi-square" x="2" y="13" /><use href="#renzvi-square" x="13" y="13" />
-          </svg>
-          Mail
-        </h1>
+        <h1 id="courrier-title">{flowzviMark}Mail</h1>
         {email && (
           <details className="courrier-account">
             <summary aria-label="Réglages du compte Gmail">
@@ -268,10 +263,9 @@ export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Prop
             <div className="courrier-account-detail">
               <strong>Compte Gmail</strong>
               <span translate="no">{email}</span>
-              {expired ? connectButton : <button type="button" className="courrier-control" onClick={() => {
-                clearMailbox()
-                setEmail('')
-              }}>Déconnecter de Mail</button>}
+              <button type="button" className="courrier-control" disabled={gmail.busy} onClick={gmail.disconnect}>
+                {gmail.busy ? 'Déconnexion…' : 'Déconnecter de Mail'}
+              </button>
               {error && <p role="alert">{error}</p>}
             </div>
           </details>
@@ -281,57 +275,41 @@ export default function Courrier({ clientId, gmailIcon, addTask, onClose }: Prop
         </button>
         <button type="button" className="courrier-icon courrier-close" aria-label="Fermer Mail" title="Fermer Mail" onClick={onClose}><X size={20} aria-hidden="true" /></button>
       </header>
-      {!session ? (
-        <div className="courrier-connect">
-          <div className="courrier-connect-content">
-            <Mail className="courrier-envelope" size={44} strokeWidth={1.25} aria-hidden="true" />
-            <h3>{expired ? 'Ta connexion Gmail a expiré' : 'Retrouve tes mails ici'}</h3>
-            <p>{expired ? 'Reconnecte ton compte pour retrouver tes conversations.' : 'Consulte tes conversations et transforme un mail à suivre en tâche.'}</p>
-            {!email && <div className="courrier-provider">{accountIcon}<span>Gmail</span></div>}
-            {clientId ? (identity || !error ? connectButton : <button className="courrier-control" onClick={loadIdentity}>Réessayer</button>) : (
-              <><button type="button" className="courrier-control" disabled aria-describedby="courrier-config">Connecter Gmail</button>
-              <p id="courrier-config">La connexion Gmail n’est pas configurée dans cet environnement.</p></>
-            )}
-            {error && <p role="alert">{error}</p>}
-          </div>
-        </div>
-      ) : (
-        <EmailApplication01
-          mailData={threads.map(mailSummary)}
-          folders={MAIL_FOLDERS}
-          folder={folder}
-          onFolderChange={setFolder}
-          search={search}
-          onSearchChange={value => { setSearch(value); if (!value) setQuery('') }}
-          onSearchSubmit={submitSearch}
-          unread={unread}
-          onUnreadChange={setUnread}
-          selectedEmail={selectedEmail}
-          onSelect={openThread}
-          reading={reading}
-          onBack={backToList}
-          listRef={list}
-          readerRef={reader}
-          loading={listLoading}
-          listStatus={<div className="courrier-list-status">
-            {listLoading && <p role="status">Chargement des conversations…</p>}
-            {listError && <><p role="alert">{listError}</p>
-              <button type="button" className="courrier-control" onClick={() => nextPage ? void loadList(nextPage) : setRevision(value => value + 1)}>Réessayer</button></>}
-            {!listLoading && !listError && !threads.length && <p>{query ? 'Aucun résultat.' : 'Aucune conversation.'}</p>}
-            {!listLoading && !listError && nextPage && <button type="button" className="courrier-control" onClick={() => void loadList(nextPage)}>Charger la suite</button>}
-          </div>}
-          detailStatus={detailError ? <div role="alert"><p>{detailError}</p>
-            <button type="button" className="courrier-control" onClick={() => setDetailRevision(value => value + 1)}>Réessayer</button></div> :
-            !currentDetail ? <p role="status">Chargement du message…</p> : undefined}
-          source={selectedId && currentDetail && email ? conversationUrl(selectedId) : undefined}
-          composeUrl={email ? `https://mail.google.com/mail/u/${encodeURIComponent(email)}/?view=cm&fs=1` : undefined}
-          taskAction={selected ? {
-            disabled: !currentDetail || savingTask || taskStatus === 'Tâche enregistrée',
-            status: taskStatus,
-            onClick: () => void createTask(selected),
-          } : undefined}
-        />
-      )}
+      <EmailApplication01
+        mailData={threads.map(mailSummary)}
+        folders={MAIL_FOLDERS}
+        folder={folder}
+        onFolderChange={setFolder}
+        search={search}
+        onSearchChange={value => { setSearch(value); if (!value) setQuery('') }}
+        onSearchSubmit={submitSearch}
+        unread={unread}
+        onUnreadChange={setUnread}
+        selectedEmail={selectedEmail}
+        onSelect={openThread}
+        reading={reading}
+        onBack={backToList}
+        listRef={list}
+        readerRef={reader}
+        loading={listLoading}
+        listStatus={<div className="courrier-list-status">
+          {listLoading && <p role="status">Chargement des conversations…</p>}
+          {listError && <><p role="alert">{listError}</p>
+            <button type="button" className="courrier-control" onClick={() => nextPage ? void loadList(nextPage) : setRevision(value => value + 1)}>Réessayer</button></>}
+          {!listLoading && !listError && !threads.length && <p>{query ? 'Aucun résultat.' : 'Aucune conversation.'}</p>}
+          {!listLoading && !listError && nextPage && <button type="button" className="courrier-control" onClick={() => void loadList(nextPage)}>Charger la suite</button>}
+        </div>}
+        detailStatus={detailError ? <div role="alert"><p>{detailError}</p>
+          <button type="button" className="courrier-control" onClick={() => setDetailRevision(value => value + 1)}>Réessayer</button></div> :
+          !currentDetail ? <p role="status">Chargement du message…</p> : undefined}
+        source={selectedId && currentDetail && email ? conversationUrl(selectedId) : undefined}
+        composeUrl={email ? `https://mail.google.com/mail/u/${encodeURIComponent(email)}/?view=cm&fs=1` : undefined}
+        taskAction={selected ? {
+          disabled: !currentDetail || savingTask || taskStatus === 'Tâche enregistrée',
+          status: taskStatus,
+          onClick: () => void createTask(selected),
+        } : undefined}
+      />
     </section>
   )
 }

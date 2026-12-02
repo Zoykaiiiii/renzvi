@@ -30,6 +30,15 @@ alter default privileges in schema public grant execute on functions to anon, au
 alter default privileges in schema public grant usage, select on sequences to anon, authenticated, service_role;
 SQL
 for f in supabase/migrations/*.sql; do psql < "$f"; done
+psql <<'SQL'
+do $$
+begin
+  if exists (select 1 from unnest(array['anon', 'authenticated', 'service_role']) as roles(role)
+    where has_table_privilege(role, 'renzvi_internal.gmail_connections', 'select,insert,update,delete')) then
+    raise exception 'Les connexions Gmail sont accessibles via un rôle API';
+  end if;
+end $$;
+SQL
 psql < tests/zvi-outils.check.sql
 echo 'Outils Zvi, sessions et isolation des comptes : OK'
 psql < tests/verrou-compte.check.sql
