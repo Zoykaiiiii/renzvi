@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import Courrier from '../components/ui/shadcn-studio-email-application-01'
+import Courrier from './Courrier'
 
 export function mountCourrier(element: HTMLElement, props: React.ComponentProps<typeof Courrier>) {
   const root = createRoot(element)

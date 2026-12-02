@@ -201,6 +201,7 @@ body:not(.drawer-open) .mark span{display:none}
 .bar-foot{margin-top:auto}
 .bar-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--ink);font-size:14px;font-weight:500;text-align:left;transition:background-color .15s,transform .15s}
 .bar-btn:hover{background:var(--tint)}
+#open-courrier[aria-expanded=true]{background:var(--tint)}
 .bar-btn:active{transform:scale(.98)}
 .bar-btn svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round}
 .bar-btn.primary{height:auto;padding:0 12px;border-radius:12px;background:var(--ink);color:var(--paper)}
@@ -1114,7 +1115,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     <div class="bar-main">
       <button class="primary icon bar-btn" id="open-add" type="button" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>Ajouter un widget</span></button>
       <button class="bar-btn" id="open-modes" type="button" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.500"/><path d="M8 2.500v2M8 11.500v2M2.500 8h2M11.500 8h2"/></svg><span class="bar-two"><span>Changer de mode</span><small id="mode-now"></small></span></button>
-      <button class="bar-btn" id="open-courrier" type="button" aria-haspopup="dialog" aria-controls="courrier-dialog" hidden><span>Courrier</span></button>
+      <button class="bar-btn" id="open-courrier" type="button" aria-haspopup="dialog" aria-controls="courrier-dialog" aria-expanded="false" hidden><span>Mail</span></button>
     </div>
     <section class="favs" id="favs" aria-labelledby="favs-title" hidden>
       <div class="favs-head"><h2 id="favs-title">Favoris</h2><button class="favs-edit" id="favs-edit" type="button" aria-label="Gérer les favoris">Gérer</button></div>
@@ -1362,7 +1363,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
   </div>
   <section class="cat-view" id="cat-view" aria-label="Aperçu du widget choisi"></section>
 </dialog>
-<dialog id="courrier-dialog" aria-label="Courrier"><div id="courrier-root"></div></dialog>
+<dialog id="courrier-dialog" aria-labelledby="courrier-title"><div id="courrier-root"></div></dialog>
 <dialog class="glass pw" id="paywall" aria-labelledby="pw-title">
   <div class="pw-head">
     <div>
@@ -4657,10 +4658,40 @@ if (!sb) {
 
   const courrierButton = $('open-courrier');
   const courrierDialog = $('courrier-dialog');
-  let courrierLoading = null, unmountCourrier = null;
+  let courrierLoading = null, unmountCourrier = null, courrierAnimation = null;
   let courrierGeneration = 0;
   courrierButton.prepend(window.renzviIcone('courrier'));
+  function animerCourrier(fermeture) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      courrierAnimation?.cancel();
+      return null;
+    }
+    const style = getComputedStyle(courrierDialog);
+    const horsEcran = `translateX(${Math.ceil(courrierDialog.offsetWidth + parseFloat(style.right)) + 1}px)`;
+    const position = style.transform;
+    courrierAnimation?.cancel();
+    courrierAnimation = courrierDialog.animate(
+      fermeture ? [{ transform: position }, { transform: horsEcran }] : [{ transform: horsEcran }, { transform: 'none' }],
+      { duration: 200, easing: 'cubic-bezier(.2,.65,.35,1)', fill: 'both' },
+    );
+    return courrierAnimation;
+  }
+  async function fermerCourrier() {
+    if (!courrierDialog.open || courrierDialog.hasAttribute('data-closing')) return;
+    courrierDialog.setAttribute('data-closing', '');
+    const animation = animerCourrier(true);
+    if (animation) await animation.finished.catch(() => {});
+    if (courrierDialog.hasAttribute('data-closing')) courrierDialog.close();
+  }
+  courrierDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    void fermerCourrier();
+  });
   courrierDialog.addEventListener('close', () => {
+    courrierAnimation?.cancel();
+    courrierAnimation = null;
+    courrierDialog.removeAttribute('data-closing');
+    courrierButton.setAttribute('aria-expanded', 'false');
     if (loaded && visible(courrierButton)) focusMenu(courrierButton);
   });
   courrierButton.onclick = async () => {
@@ -4674,7 +4705,7 @@ if (!sb) {
         }));
         const ready = css.sheet ? Promise.resolve() : new Promise((resolve, reject) => {
           css.onload = resolve;
-          css.onerror = () => { css.remove(); reject(new Error('Courrier indisponible')); };
+          css.onerror = () => { css.remove(); reject(new Error('Mail indisponible')); };
         });
         courrierLoading = Promise.all([import('./dash/courrier.js'), ready]);
         const [{ mountCourrier }] = await courrierLoading;
@@ -4683,11 +4714,11 @@ if (!sb) {
         unmountCourrier = mountCourrier($('courrier-root'), {
           clientId: !gmail.dataset.origin || gmail.dataset.origin === location.origin ? gmail.content : '',
           gmailIcon: document.querySelector('meta[name="flowzvi-gmail-icon"]').content,
-          onClose: () => courrierDialog.close(),
+          onClose: fermerCourrier,
           addTask: async (subject, source) => {
             if (!gmailSource(source)) throw new Error('Cette conversation est introuvable.');
             if (ecritureZvi) await ecritureZvi;
-            if (generation !== courrierGeneration) throw new Error('Courrier est fermé.');
+            if (generation !== courrierGeneration) throw new Error('Mail est fermé.');
             const widget = stored.taches ?? {};
             const items = listOf(widget.items);
             if (!items.some(task => task.source === source)) {
@@ -4701,8 +4732,11 @@ if (!sb) {
         });
       }
       courrierDialog.showModal();
+      animerCourrier(false);
+      courrierButton.setAttribute('aria-expanded', 'true');
+      courrierDialog.querySelector('.courrier-close')?.focus({ preventScroll: true });
     } catch {
-      $('custom-live').textContent = 'Courrier est indisponible. Réessaie.';
+      $('custom-live').textContent = 'Mail est indisponible. Réessaie.';
     } finally {
       courrierLoading = null;
       courrierButton.disabled = false;

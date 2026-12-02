@@ -1,321 +1,432 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Archive, ArrowLeft, Check, ChevronDown, FileText, Inbox, Mail, Search, Send, ShieldAlert, Trash2, X } from 'lucide-react'
-import { authorize, gmail, GmailError, header, listThreads, loadGoogle, plainText, type Thread } from './gmail-client'
+// Adapté du bloc libre Email Application 01, © 2025 shadcn/studio, licence MIT.
+import { Dialog } from '@base-ui/react/dialog'
+import { Avatar } from '@base-ui/react/avatar'
+import { Button as ButtonPrimitive } from '@base-ui/react/button'
+import { Input } from '@base-ui/react/input'
+import { Menu } from '@base-ui/react/menu'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { differenceInMinutes, format, isToday, isYesterday } from 'date-fns'
+import { fr } from 'date-fns/locale/fr'
+import { Archive, ArrowDownUp, Check, ChevronDown, ChevronLeft, ExternalLink, FileText, Inbox, Mail, MailPlus, Menu as MenuIcon, Reply, Search, Send, ShieldAlert, Star, Trash2, X, type LucideIcon } from 'lucide-react'
+import { useRef, useState, type ComponentProps, type FormEvent, type ReactNode, type Ref } from 'react'
+import { Group, Panel, Separator } from 'react-resizable-panels'
+import { cn } from '@/lib/utils'
 
-const folders = [
-  { id: 'INBOX', label: 'Boîte de réception', icon: Inbox },
+export const MAIL_LABELS = [
+  { id: 'CATEGORY_SOCIAL', label: 'Réseaux sociaux', color: 'cw:bg-violet-500' }, // taste-skill-ignore: couleur de catégorie du bloc fourni.
+  { id: 'CATEGORY_UPDATES', label: 'Notifications', color: 'cw:bg-teal-500' },
+  { id: 'CATEGORY_FORUMS', label: 'Forums', color: 'cw:bg-orange-500' },
+  { id: 'CATEGORY_PERSONAL', label: 'Principale', color: 'cw:bg-lime-500' },
+  { id: 'CATEGORY_PROMOTIONS', label: 'Promotions', color: 'cw:bg-pink-500' },
+]
+
+export type MailFolder = { id: string; label: string; icon: LucideIcon }
+export const MAIL_FOLDERS: MailFolder[] = [
+  { id: 'INBOX', label: 'Réception', icon: Inbox },
   { id: 'DRAFT', label: 'Brouillons', icon: FileText },
   { id: 'SENT', label: 'Envoyés', icon: Send },
   { id: '', label: 'Tous les messages', icon: Archive },
   { id: 'SPAM', label: 'Spam', icon: ShieldAlert },
   { id: 'TRASH', label: 'Corbeille', icon: Trash2 },
 ]
-const dates = new Intl.DateTimeFormat('fr', { day: 'numeric', month: 'short' })
-const minutes = new Intl.DateTimeFormat('fr', { dateStyle: 'medium', timeStyle: 'short' })
-function dateLabel(raw: string | undefined, format = dates) {
-  const value = Number(raw)
-  return value > 0 && Number.isFinite(value) ? format.format(value) : ''
+export type ThreadMessage = { id: string; from: string; fromEmail: string; body: string; date?: Date; avatar?: string }
+export type Email = {
+  id: string
+  from: string
+  avatar?: string
+  subject: string
+  preview: string
+  date?: Date
+  isRead: boolean
+  isStarred: boolean
+  labels: string[]
+  messageCount: number
+  messages?: ThreadMessage[]
 }
-const sender = (from: string) => from.replace(/<[^<>]+>\s*$/, '').trim().replace(/^"|"$/g, '') || from || 'Expéditeur inconnu'
-const subject = (thread: Thread) => header(thread.messages?.[0], 'subject') || '(Sans objet)'
 
 type Props = {
-  clientId: string
-  gmailIcon: string
-  addTask: (subject: string, source: string) => Promise<void>
-  onClose: () => void
+  mailData: Email[]
+  folders: MailFolder[]
+  folder: string
+  onFolderChange: (folder: string) => void
+  search: string
+  onSearchChange: (search: string) => void
+  onSearchSubmit: (event: FormEvent) => void
+  unread: boolean
+  onUnreadChange: (unread: boolean) => void
+  selectedEmail?: Email
+  onSelect: (id: string, button: HTMLButtonElement) => void
+  reading: boolean
+  onBack: () => void
+  listRef?: Ref<HTMLDivElement>
+  readerRef?: Ref<HTMLElement>
+  loading?: boolean
+  listStatus?: ReactNode
+  detailStatus?: ReactNode
+  source?: string
+  composeUrl?: string
+  taskAction?: { onClick: () => void; disabled: boolean; status: string }
 }
 
-export default function EmailApplication01({ clientId, gmailIcon, addTask, onClose }: Props) {
-  const [identity, setIdentity] = useState<Awaited<ReturnType<typeof loadGoogle>>>()
-  const [session, setSession] = useState<Awaited<ReturnType<typeof authorize>>>()
-  const [email, setEmail] = useState('')
-  const [expired, setExpired] = useState(false)
-  const [connecting, setConnecting] = useState(false)
-  const [error, setError] = useState('')
-  const [folder, setFolder] = useState('INBOX')
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
-  const [unread, setUnread] = useState(false)
-  const [threads, setThreads] = useState<Thread[]>([])
-  const [nextPage, setNextPage] = useState('')
-  const [listLoading, setListLoading] = useState(false)
-  const [listError, setListError] = useState('')
-  const [revision, setRevision] = useState(0)
-  const [selected, setSelected] = useState<Thread>()
-  const [detail, setDetail] = useState<Thread>()
-  const [detailError, setDetailError] = useState('')
-  const [detailRevision, setDetailRevision] = useState(0)
-  const [taskFeedback, setTaskFeedback] = useState<{ id: string; text: string }>()
-  const [savingTask, setSavingTask] = useState(false)
-  const list = useRef<HTMLDivElement>(null)
-  const reader = useRef<HTMLDivElement>(null)
-  const listRequests = useRef<AbortController>(null)
-  const selectedButton = useRef<HTMLButtonElement>(null)
-  const listScroll = useRef(0)
+const buttonVariants = cva(
+  'cw:inline-flex cw:shrink-0 cw:items-center cw:justify-center cw:gap-2 cw:rounded-lg cw:text-sm cw:font-medium cw:transition-colors cw:disabled:opacity-50 cw:[&_svg]:size-4 cw:[&_svg]:shrink-0',
+  {
+    variants: {
+      variant: {
+        default: 'cw:bg-primary cw:text-primary-foreground cw:hover:bg-primary/80',
+        ghost: 'cw:hover:bg-muted',
+        outline: 'cw:border cw:border-border cw:bg-background cw:hover:bg-muted',
+      },
+      size: { default: 'cw:h-8 cw:px-2.5', icon: 'cw:size-8' },
+    },
+    defaultVariants: { variant: 'default', size: 'default' },
+  },
+)
 
-  function loadIdentity() {
-    setError('')
-    loadGoogle().then(setIdentity, () => setError('Google est indisponible. Réessaie.'))
+function Button({ className, variant, size, ...props }: ComponentProps<typeof ButtonPrimitive> & VariantProps<typeof buttonVariants>) {
+  return <ButtonPrimitive {...props} className={cn(buttonVariants({ variant, size }), typeof className === 'string' && className)} />
+}
+
+function ContactAvatar({ name, src, small = false }: { name: string; src?: string; small?: boolean }) {
+  const initials = name.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase()
+  return (
+    <Avatar.Root aria-hidden="true" className={cn('cw:flex cw:shrink-0 cw:overflow-hidden cw:rounded-full cw:bg-muted', small ? 'cw:size-9' : 'cw:size-10')}>
+      {src && <Avatar.Image src={src} alt="" referrerPolicy="no-referrer" className="cw:size-full cw:object-cover" />}
+      <Avatar.Fallback className="cw:flex cw:size-full cw:items-center cw:justify-center cw:text-xs cw:font-medium cw:text-muted-foreground">{initials}</Avatar.Fallback>
+    </Avatar.Root>
+  )
+}
+
+const relativeTime = new Intl.RelativeTimeFormat('fr', { style: 'short' })
+
+function mailDate(date?: Date) {
+  if (!date) return ''
+  if (isToday(date)) {
+    const minutes = differenceInMinutes(date, new Date())
+    if (!minutes) return 'À l’instant'
+    return Math.abs(minutes) < 60 ? relativeTime.format(minutes, 'minute') : relativeTime.format(Math.trunc(minutes / 60), 'hour')
   }
-  useEffect(() => {
-    if (clientId) loadIdentity()
-  }, [clientId])
+  if (isYesterday(date)) return 'Hier'
+  return format(date, 'd MMM', { locale: fr })
+}
 
-  function clearMailbox() {
-    setSession(undefined)
-    setFolder('INBOX')
-    setSearch('')
-    setQuery('')
-    setUnread(false)
-    setThreads([])
-    setNextPage('')
-    setSelected(undefined)
-    setDetail(undefined)
-    setTaskFeedback(undefined)
-  }
+const orderOptions = [
+  { id: 'default', label: 'Ordre Gmail' },
+  { id: 'newest', label: 'Plus récents' },
+  { id: 'oldest', label: 'Plus anciens' },
+] as const
 
-  function expire() {
-    clearMailbox()
-    setExpired(true)
-  }
+function MailNav({ folders, folder, onChange, onCompose }: {
+  folders: MailFolder[]
+  folder: string
+  onChange: (id: string) => void
+  onCompose?: () => void
+}) {
+  return (
+    <>
+      {onCompose && <div className="mail-compose-entry">
+        <Button className="mail-compose-trigger cw:w-full" onClick={onCompose} aria-label="Nouveau mail" title="Nouveau mail">
+          <MailPlus aria-hidden="true" /><span className="mail-nav-label">Nouveau mail</span>
+        </Button>
+      </div>}
+      <nav aria-label="Dossiers" className="mail-nav cw:min-h-0 cw:flex-1 cw:overflow-auto">
+        <div className="cw:grid cw:gap-1">
+          {folders.map(({ id, label, icon: Icon }) => (
+            <Button key={id} variant="ghost" aria-label={label} title={label} aria-current={id === folder || undefined} onClick={() => onChange(id)}
+              className="mail-folder cw:justify-start cw:whitespace-nowrap cw:aria-current:bg-accent">
+              <Icon aria-hidden="true" /><span className="mail-nav-label cw:truncate">{label}</span>
+            </Button>
+          ))}
+        </div>
+        <div className="cw:my-3 cw:border-t cw:border-border" />
+        <p className="mail-nav-label cw:px-2 cw:pb-2 cw:text-xs cw:text-muted-foreground">Catégories</p>
+        <div className="cw:grid cw:gap-1">
+          {MAIL_LABELS.map(({ id, label, color }) => (
+            <Button key={id} variant="ghost" aria-label={label} title={label} aria-current={id === folder || undefined} onClick={() => onChange(id)}
+              className="mail-folder cw:justify-start cw:aria-current:bg-accent">
+              <span className={cn('cw:size-2 cw:shrink-0 cw:rounded-full', color)} aria-hidden="true" /><span className="mail-nav-label cw:truncate">{label}</span>
+            </Button>
+          ))}
+        </div>
+      </nav>
+    </>
+  )
+}
 
-  function handleGmailError(error: unknown, render: (text: string) => void) {
-    if (error instanceof GmailError && error.status === 401) expire()
-    else render('Impossible de joindre Gmail. Réessaie.')
-  }
+const emptyDraft = { to: '', subject: '', body: '' }
 
-  async function connect() {
-    if (!identity || connecting) return
-    setError('')
-    setConnecting(true)
+function DraftEditor({ body, onBodyChange, gmailUrl, reply = false }: {
+  body: string
+  onBodyChange: (value: string) => void
+  gmailUrl: string
+  reply?: boolean
+}) {
+  const field = useRef<HTMLTextAreaElement>(null)
+  const [copyStatus, setCopyStatus] = useState('')
+
+  async function copy() {
     try {
-      const access = await authorize(identity, clientId)
-      const profile = await gmail<{ emailAddress: string }>(access.token, 'profile', AbortSignal.timeout(15_000))
-      if (!profile.emailAddress) throw new Error('Adresse Gmail absente')
-      clearMailbox()
-      setEmail(profile.emailAddress)
-      setExpired(false)
-      setSession(access)
+      await navigator.clipboard.writeText(body)
+      setCopyStatus('Texte copié.')
     } catch {
-      setError('La connexion à Gmail a échoué ou a été annulée.')
-    } finally { setConnecting(false) }
-  }
-
-  useEffect(() => {
-    if (!session) return
-    const deadline = window.setTimeout(expire, Math.max(0, session.expiresAt - Date.now()))
-    return () => clearTimeout(deadline)
-  }, [session])
-
-  async function loadList(page = '', controller = new AbortController()) {
-    if (!session) return
-    listRequests.current?.abort()
-    listRequests.current = controller
-    setListLoading(true)
-    setListError('')
-    if (!page) {
-      setThreads([])
-      setNextPage('')
-      if (list.current) list.current.scrollTop = 0
-    }
-    try {
-      const result = await listThreads(session.token, folder, [query, unread ? 'is:unread' : ''].filter(Boolean).join(' '), page, controller.signal)
-      if (controller.signal.aborted) return
-      setThreads(previous => page ? [...previous, ...result.threads.filter(thread => !previous.some(item => item.id === thread.id))] : result.threads)
-      setNextPage(result.nextPage)
-    } catch (error) {
-      if (!controller.signal.aborted) handleGmailError(error, setListError)
-    } finally {
-      if (!controller.signal.aborted) setListLoading(false)
+      field.current?.select()
+      setCopyStatus('Le texte est sélectionné. Copie-le depuis ton appareil.')
     }
   }
 
-  useEffect(() => {
-    setSelected(undefined)
-    void loadList()
-    return () => listRequests.current?.abort()
-  }, [session, folder, query, unread, revision])
+  return (
+    <>
+      <label className="mail-field">
+        {reply ? 'Ta réponse' : 'Message'}
+        <textarea ref={field} value={body} onChange={event => { setCopyStatus(''); onBodyChange(event.target.value) }} autoFocus={reply} />
+      </label>
+      <p className="mail-draft-help">Copie ton texte puis envoie-le dans Gmail.</p>
+      <div className="mail-draft-actions">
+        <Button variant="outline" disabled={!body.trim()} onClick={() => void copy()}>Copier le texte</Button>
+        <a href={gmailUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
+          <ExternalLink aria-hidden="true" /> Continuer dans Gmail
+        </a>
+      </div>
+      <span className="mail-draft-help" role="status">{copyStatus}</span>
+    </>
+  )
+}
 
-  const selectedId = selected?.id
-  const taskStatus = taskFeedback?.id === selectedId ? taskFeedback?.text ?? '' : ''
-  useEffect(() => {
-    if (!session || !selectedId) return
-    const controller = new AbortController()
-    setDetail(undefined)
-    setDetailError('')
-    gmail<Thread>(session.token, `threads/${encodeURIComponent(selectedId)}?format=full`, controller.signal)
-      .then(thread => { if (!controller.signal.aborted) setDetail(thread) })
-      .catch(error => { if (!controller.signal.aborted) handleGmailError(error, setDetailError) })
-    return () => controller.abort()
-  }, [session, selectedId, detailRevision])
+function MailMessage({ message, earlier }: { message: ThreadMessage; earlier?: boolean }) {
+  return (
+    <article className={cn('cw:wrap-anywhere', earlier ? 'cw:rounded-lg cw:border cw:border-border cw:bg-muted/40 cw:p-4' : 'cw:px-3')}>
+      <header className="cw:mb-4 cw:flex cw:items-start cw:gap-3">
+        <ContactAvatar name={message.from} src={message.avatar} small />
+        <div className="cw:min-w-0 cw:flex-1">
+          <div className="cw:flex cw:flex-wrap cw:items-baseline cw:justify-between cw:gap-x-2">
+            <strong translate="no" className="cw:text-sm cw:font-semibold">{message.from}</strong>
+            <time dateTime={message.date?.toISOString()} className="cw:shrink-0 cw:text-xs cw:text-muted-foreground">
+              {message.date && format(message.date, "d MMM yyyy 'à' HH:mm", { locale: fr })}
+            </time>
+          </div>
+          <div translate="no" className="cw:text-xs cw:text-muted-foreground">{message.fromEmail}</div>
+        </div>
+      </header>
+      <p translate={message.body ? 'no' : undefined} className="cw:text-sm cw:whitespace-pre-wrap">
+        {message.body || 'Ouvre la conversation dans Gmail pour consulter le contenu de ce message.'}
+      </p>
+    </article>
+  )
+}
 
-  function openThread(thread: Thread, button: HTMLButtonElement) {
-    selectedButton.current = button
-    listScroll.current = list.current?.scrollTop ?? 0
-    setTaskFeedback(undefined)
-    setSelected(thread)
-    if (window.matchMedia('(max-width: 760px)').matches) {
-      requestAnimationFrame(() => reader.current?.querySelector('button')?.focus({ preventScroll: true }))
-    }
+function MailDisplay({ email, detailStatus, source, taskAction, onBack, replyDraft, onReplyChange }: {
+  email: Email
+  detailStatus?: ReactNode
+  source?: string
+  taskAction?: Props['taskAction']
+  onBack: () => void
+  replyDraft: string
+  onReplyChange: (value: string) => void
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const [replying, setReplying] = useState(Boolean(replyDraft))
+  const earlier = email.messages?.slice(0, -1) ?? []
+  const latest = email.messages?.at(-1)
+  const labelBadges = MAIL_LABELS.filter(label => email.labels.includes(label.id))
+
+  return (
+    <>
+      <Button variant="ghost" className="mail-return mail-compact-only" onClick={onBack}><ChevronLeft aria-hidden="true" /> Conversations</Button>
+      <div className="mail-message-scroll">
+        <div className="mail-message-heading">
+          {(email.isStarred || labelBadges.length > 0) && <div className="mail-message-labels">
+            {email.isStarred && <Star className="cw:size-4 cw:fill-current" aria-label="Suivi" />}
+            {labelBadges.map(({ id, label, color }) => (
+              <span key={id} className="cw:inline-flex cw:items-center cw:gap-1.5 cw:rounded-full cw:border cw:border-border cw:px-2 cw:py-0.5 cw:text-xs">
+                <span className={cn('cw:size-1.5 cw:rounded-full', color)} aria-hidden="true" />{label}
+              </span>
+            ))}
+          </div>}
+          <h3 translate="no" tabIndex={-1}>{email.subject}</h3>
+          {!latest && <p translate="no" className="cw:mt-1 cw:text-sm cw:text-muted-foreground">{email.from}</p>}
+        </div>
+        {detailStatus}
+        {earlier.length > 0 && (
+          <Button variant="ghost" className="mail-earlier cw:text-muted-foreground" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+            <ChevronDown className={cn('cw:transition-transform', expanded && 'cw:rotate-180')} aria-hidden="true" />
+            {earlier.length} {earlier.length === 1 ? 'message précédent' : 'messages précédents'}
+          </Button>
+        )}
+        {expanded && earlier.map(message => <MailMessage key={message.id} message={message} earlier />)}
+        {latest && <MailMessage message={latest} />}
+        {replying && source && <div className="mail-draft mail-reply">
+          <DraftEditor reply body={replyDraft} onBodyChange={onReplyChange} gmailUrl={source} />
+        </div>}
+      </div>
+      <div className="mail-message-actions">
+        {source && latest && <Button variant={replying ? 'ghost' : 'default'} aria-expanded={replying} onClick={() => setReplying(value => !value)}>
+          <Reply aria-hidden="true" /> {replying ? 'Masquer la réponse' : 'Répondre'}
+        </Button>}
+        {taskAction && <Button variant="outline" onClick={taskAction.onClick} disabled={taskAction.disabled}>
+          <Check aria-hidden="true" /> Créer une tâche
+        </Button>}
+        {source && !replying && <a href={source} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'ghost' })}>
+          <ExternalLink aria-hidden="true" /> Ouvrir dans Gmail
+        </a>}
+        {taskAction && <span role="status" className={taskAction.status ? 'mail-draft-help cw:w-full' : 'cw:sr-only'}>{taskAction.status}</span>}
+      </div>
+    </>
+  )
+}
+
+const splitHandle = 'cw:relative cw:flex cw:w-px cw:items-center cw:justify-center cw:bg-border cw:before:absolute cw:before:inset-y-0 cw:before:-inset-x-1'
+
+export default function EmailApplication01({
+  mailData, folders, folder, onFolderChange, search, onSearchChange, onSearchSubmit, unread, onUnreadChange,
+  selectedEmail, onSelect, reading, onBack, listRef, readerRef, loading, listStatus, detailStatus, source, composeUrl, taskAction,
+}: Props) {
+  const shell = useRef<HTMLElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [order, setOrder] = useState<(typeof orderOptions)[number]['id']>('default')
+  const [composing, setComposing] = useState(false)
+  const [draft, setDraft] = useState(emptyDraft)
+  const [replies, setReplies] = useState<Record<string, string>>({})
+  const title = [...folders, ...MAIL_LABELS].find(item => item.id === folder)?.label ?? 'Mail'
+  const newMailUrl = composeUrl ? new URL(composeUrl) : undefined
+  if (newMailUrl) {
+    if (draft.to.trim()) newMailUrl.searchParams.set('to', draft.to.trim())
+    if (draft.subject.trim()) newMailUrl.searchParams.set('su', draft.subject.trim())
   }
 
-  function backToList() {
-    setSelected(undefined)
+  function openComposer() {
+    setComposing(true)
+    requestAnimationFrame(() => shell.current?.querySelector<HTMLElement>('.mail-new-message h3')?.focus({ preventScroll: true }))
+  }
+
+  function closeComposer() {
+    setComposing(false)
     requestAnimationFrame(() => {
-      if (list.current) list.current.scrollTop = listScroll.current
-      selectedButton.current?.focus({ preventScroll: true })
+      const trigger = [...(shell.current?.querySelectorAll<HTMLButtonElement>('.mail-compose-trigger') ?? [])]
+        .find(button => button.getClientRects().length)
+      if (trigger) trigger.focus({ preventScroll: true })
+      else onBack()
     })
   }
 
-  const conversationUrl = (id: string) => `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#all/${encodeURIComponent(id)}`
-
-  async function createTask(thread: Thread) {
-    setSavingTask(true)
-    try {
-      await addTask(subject(thread), conversationUrl(thread.id))
-      setTaskFeedback({ id: thread.id, text: 'Tâche enregistrée' })
-    } catch (error) {
-      setTaskFeedback({ id: thread.id, text: error instanceof Error ? error.message : 'Impossible d’enregistrer la tâche.' })
-    } finally { setSavingTask(false) }
+  function changeFolder(id: string) {
+    setComposing(false)
+    onFolderChange(id)
   }
 
-  function submitSearch(event: FormEvent) {
-    event.preventDefault()
-    setQuery(search.trim())
-  }
-
-  const folderName = folders.find(item => item.id === folder)?.label
-  const accountIcon = gmailIcon ? <img src={gmailIcon} alt="" width="20" height="20" /> : <Mail size={20} aria-hidden="true" />
-  const connectLabel = expired ? 'Reconnecter Gmail' : 'Continuer avec Google'
-  const connectButton = (
-    <button type="button" className="courrier-google" disabled={!identity || connecting} onClick={connect}>
-      <img src="/dash/google-g.png" width="18" height="18" alt="" />
-      {connecting ? 'Connexion…' : connectLabel}
-    </button>
-  )
+  // shortcut: le tri porte sur les conversations chargées, étendre côté service si Gmail expose un ordre de requête.
+  const visibleMail = order === 'default' ? mailData : [...mailData].sort((a, b) => {
+    const delta = (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0)
+    return order === 'oldest' ? delta : -delta
+  })
 
   return (
-    <section className="courrier" aria-label="Courrier">
-      <header className="courrier-head">
-        <h1 id="courrier-title">Courrier</h1>
-        {email && (
-          <details className="courrier-account">
-            <summary aria-label="Réglages du compte Gmail">
-              {accountIcon}<span translate={expired ? undefined : 'no'}>{expired ? 'Reconnecter Gmail' : email}</span><ChevronDown size={14} aria-hidden="true" />
-            </summary>
-            <div className="courrier-account-detail">
-              <strong>Compte Gmail</strong>
-              <span translate="no">{email}</span>
-              {expired ? connectButton : <button type="button" className="courrier-control" onClick={() => {
-                clearMailbox()
-                setEmail('')
-              }}>Déconnecter de Courrier</button>}
-              {error && <p role="alert">{error}</p>}
-            </div>
-          </details>
-        )}
-        <button type="button" className="courrier-icon" aria-label="Fermer Courrier" onClick={onClose}><X size={20} aria-hidden="true" /></button>
-      </header>
-      {!session ? (
-        <div className="courrier-connect">
-          <div className="courrier-connect-content">
-            <Mail className="courrier-envelope" size={44} strokeWidth={1.25} aria-hidden="true" />
-            <h3>{expired ? 'Ta connexion Gmail a expiré' : 'Retrouve tes mails ici'}</h3>
-            <p>{expired ? 'Reconnecte ton compte pour retrouver tes conversations.' : 'Consulte tes conversations et transforme un mail à suivre en tâche.'}</p>
-            {!email && <div className="courrier-provider">{accountIcon}<span>Gmail</span></div>}
-            {clientId ? (identity || !error ? connectButton : <button className="courrier-control" onClick={loadIdentity}>Réessayer</button>) : (
-              <><button type="button" className="courrier-control" disabled aria-describedby="courrier-config">Connecter Gmail</button>
-              <p id="courrier-config">La connexion Gmail n’est pas configurée dans cet environnement.</p></>
-            )}
-            {error && <p role="alert">{error}</p>}
-          </div>
-        </div>
-      ) : (
-        <div className="courrier-layout" data-reading={Boolean(selected)}>
-          <nav className="courrier-folders" aria-label="Dossiers">
-            <h3>Dossiers</h3>
-            {folders.map(({ id, label, icon: Icon }) => (
-              <button key={id} type="button" aria-current={folder === id ? 'true' : undefined} onClick={() => setFolder(id)}>
-                <Icon size={17} strokeWidth={1.65} aria-hidden="true" />{label}
-              </button>
-            ))}
-          </nav>
-          <section className="courrier-list" aria-label="Conversations">
-            <div className="courrier-list-head">
-              <h3>{folderName}</h3>
-              <label className="courrier-mobile-folder">
-                <span className="visually-hidden">Dossier</span>
-                <select value={folder} onChange={event => setFolder(event.target.value)}>
-                  {folders.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-                </select>
-              </label>
-              <div className="courrier-filters" aria-label="Filtrer les conversations">
-                <button type="button" aria-pressed={!unread} onClick={() => setUnread(false)}>Tous</button>
-                <button type="button" aria-pressed={unread} onClick={() => setUnread(true)}>Non lus</button>
+    <section className="mail-app cw:flex cw:h-full cw:flex-col" ref={shell} data-reading={reading || composing} data-ui>
+      <Group orientation="horizontal" className="mail-group cw:items-stretch cw:overflow-hidden">
+        <Panel id="mail-folders" data-mail-pane="folders" defaultSize={174} minSize={144} maxSize={245} groupResizeBehavior="preserve-pixel-size" className="cw:bg-card">
+          <div className="cw:flex cw:h-full cw:min-h-0 cw:flex-col"><MailNav folders={folders} folder={folder} onChange={changeFolder} onCompose={composeUrl ? openComposer : undefined} /></div>
+        </Panel>
+        <Separator className={splitHandle} aria-label="Redimensionner les dossiers"><span className="cw:pointer-events-none cw:z-10 cw:h-6 cw:w-1 cw:rounded-lg cw:bg-border" /></Separator>
+        <Panel id="mail-list" data-mail-pane="list" defaultSize="35%" minSize={245}>
+          <section className="courrier-list cw:flex cw:h-full cw:min-h-0 cw:flex-col" aria-label="Conversations">
+            <div className="mail-list-header">
+              <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+                <Dialog.Trigger render={<Button variant="ghost" size="icon" className="mail-compact-only" aria-label="Ouvrir les dossiers" />}><MenuIcon aria-hidden="true" /></Dialog.Trigger>
+                <Dialog.Portal container={shell}>
+                  <Dialog.Backdrop className="cw:absolute cw:inset-0 cw:z-20 cw:bg-black/30" />
+                  <Dialog.Popup className="cw:absolute cw:inset-y-0 cw:left-0 cw:z-30 cw:flex cw:w-3/4 cw:max-w-sm cw:flex-col cw:overflow-hidden cw:border-r cw:border-border cw:bg-card cw:shadow-lg">
+                    <div className="cw:flex cw:items-center cw:justify-between cw:border-b cw:border-border cw:p-3">
+                      <Dialog.Title className="cw:font-semibold">Dossiers</Dialog.Title>
+                      <Dialog.Close render={<Button variant="ghost" size="icon" aria-label="Fermer les dossiers" />}><X aria-hidden="true" /></Dialog.Close>
+                    </div>
+                    <MailNav folders={folders} folder={folder} onChange={id => { changeFolder(id); setMenuOpen(false) }} />
+                  </Dialog.Popup>
+                </Dialog.Portal>
+              </Dialog.Root>
+              <h2 className="cw:min-w-0 cw:flex-1 cw:truncate cw:text-lg cw:font-semibold" title={title}>{title}</h2>
+              <div role="group" aria-label="Filtrer les conversations" className="mail-filters cw:flex cw:shrink-0 cw:gap-0.5 cw:rounded-lg cw:p-[3px]">
+                {['Tous', 'Non lus'].map((label, i) => (
+                  <button key={label} type="button" aria-pressed={unread === Boolean(i)} onClick={() => onUnreadChange(Boolean(i))}
+                    className="cw:h-7 cw:rounded-md cw:px-2 cw:text-xs cw:whitespace-nowrap cw:text-muted-foreground">{label}</button>
+                ))}
               </div>
-              <form className="courrier-search" onSubmit={submitSearch}>
-                <input type="search" aria-label="Rechercher dans les mails" placeholder="Rechercher un mail" value={search} onChange={event => {
-                  setSearch(event.target.value)
-                  if (!event.target.value) setQuery('')
-                }} />
-                <button type="submit" className="courrier-icon" aria-label="Rechercher"><Search size={17} aria-hidden="true" /></button>
+              {composeUrl && <Button variant="default" size="icon" className="mail-compose-trigger mail-compact-only" aria-label="Nouveau mail" title="Nouveau mail" onClick={openComposer}><MailPlus aria-hidden="true" /></Button>}
+            </div>
+            <div className="mail-list-search">
+              <form onSubmit={onSearchSubmit} className="cw:flex cw:min-w-0 cw:flex-1 cw:items-center cw:rounded-lg cw:border cw:border-border cw:focus-within:border-ring">
+                <Button type="submit" size="icon" variant="ghost" aria-label="Rechercher"><Search aria-hidden="true" /></Button>
+                <Input type="search" className="cw:h-full cw:min-w-0 cw:flex-1 cw:pr-2 cw:text-sm" aria-label="Rechercher dans les mails" placeholder="Rechercher un mail" value={search} onChange={event => onSearchChange(event.target.value)} />
               </form>
+              <Menu.Root>
+                <Menu.Trigger render={<Button variant="outline" size="icon" aria-label="Trier les conversations" />}><ArrowDownUp aria-hidden="true" /></Menu.Trigger>
+                <Menu.Portal container={shell}>
+                  <Menu.Positioner sideOffset={4} align="end" className="cw:z-10">
+                    <Menu.Popup className="cw:min-w-36 cw:rounded-lg cw:border cw:border-border cw:bg-background cw:p-1 cw:shadow-md">
+                      <Menu.RadioGroup value={order} onValueChange={value => setOrder(value as typeof order)}>
+                        {orderOptions.map(item => <Menu.RadioItem key={item.id} value={item.id} closeOnClick className="cw:flex cw:cursor-default cw:items-center cw:justify-between cw:gap-2 cw:rounded-md cw:px-2 cw:py-1.5 cw:text-sm cw:outline-none cw:data-highlighted:bg-muted">
+                          {item.label}<Menu.RadioItemIndicator><Check className="cw:size-4" aria-hidden="true" /></Menu.RadioItemIndicator>
+                        </Menu.RadioItem>)}
+                      </Menu.RadioGroup>
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.Root>
             </div>
-            <div className="courrier-scroll" ref={list} aria-busy={listLoading}>
-              {threads.map(thread => {
-                const last = thread.messages?.at(-1)
-                const from = sender(header(last, 'from'))
-                const isUnread = thread.messages?.some(message => message.labelIds?.includes('UNREAD'))
-                return (
-                  <button type="button" key={thread.id} className="courrier-row" aria-current={selectedId === thread.id ? 'true' : undefined}
-                    data-unread={isUnread || undefined} onClick={event => openThread(thread, event.currentTarget)}>
-                    <span className="courrier-avatar" aria-hidden="true">{from.trim().split(/\s+/).slice(0, 2).map(name => Array.from(name)[0]).join('').toUpperCase()}</span>
-                    <span className="courrier-row-text">
-                      <span className="courrier-row-top"><span>{from}</span><time>{dateLabel(last?.internalDate)}</time></span>
-                      <span className="courrier-subject">{subject(thread)}</span>
-                      {thread.snippet && <span className="courrier-snippet">{thread.snippet}</span>}
-                      {isUnread && <span className="visually-hidden">Non lu</span>}
+            <div className="courrier-scroll cw:min-h-0 cw:flex-1 cw:overflow-y-auto cw:overflow-x-hidden cw:overscroll-contain" ref={listRef} aria-busy={loading}>
+              {visibleMail.map(email => (
+                <button key={email.id} type="button" aria-current={!composing && selectedEmail?.id === email.id || undefined} data-unread={!email.isRead || undefined}
+                  onClick={event => { setComposing(false); onSelect(email.id, event.currentTarget) }}
+                  className="courrier-row cw:flex cw:w-full cw:items-center cw:gap-3 cw:rounded-lg cw:border cw:border-transparent cw:text-left">
+                  <ContactAvatar name={email.from} src={email.avatar} />
+                  <span className="cw:flex cw:min-w-0 cw:flex-1 cw:flex-col cw:gap-1">
+                    <span className="cw:flex cw:items-center cw:gap-2">
+                      <span translate="no" className={cn('cw:min-w-0 cw:flex-1 cw:truncate cw:text-sm', !email.isRead && 'cw:font-semibold')}>{email.from}</span>
+                      {email.isStarred && <Star className="cw:size-3.5 cw:shrink-0 cw:fill-current" aria-label="Suivi" />}
+                      <time dateTime={email.date?.toISOString()} className="cw:shrink-0 cw:text-[11px] cw:text-muted-foreground cw:tabular-nums">{mailDate(email.date)}</time>
                     </span>
-                  </button>
-                )
-              })}
-              {listLoading && <p className="courrier-list-status" role="status">Chargement des conversations…</p>}
-              {listError && <div className="courrier-list-status"><p role="alert">{listError}</p>
-                <button type="button" className="courrier-control" onClick={() => nextPage ? void loadList(nextPage) : setRevision(value => value + 1)}>Réessayer</button></div>}
-              {!listLoading && !listError && !threads.length && <p className="courrier-list-status">{query ? 'Aucun résultat.' : 'Aucune conversation.'}</p>}
-              {!listLoading && !listError && nextPage && <button type="button" className="courrier-control courrier-more" onClick={() => void loadList(nextPage)}>Charger la suite</button>}
+                    <span className="cw:flex cw:min-w-0 cw:items-center cw:gap-1 cw:text-xs">
+                      <span translate="no" className={cn('cw:min-w-0 cw:flex-1 cw:truncate', !email.isRead && 'cw:font-semibold')}>
+                        {email.subject}{email.messageCount > 1 && <span className="cw:ml-1 cw:font-normal cw:text-muted-foreground">({email.messageCount})</span>}
+                      </span>
+                      {MAIL_LABELS.filter(label => email.labels.includes(label.id)).map(({ id, label, color }) => (
+                        <span key={id} title={label} className={cn('cw:size-1.5 cw:shrink-0 cw:rounded-full', color)} />
+                      ))}
+                    </span>
+                    {email.preview && <span translate="no" className="cw:truncate cw:text-xs cw:text-muted-foreground">{email.preview}</span>}
+                    {!email.isRead && <span className="cw:sr-only">Non lu</span>}
+                  </span>
+                </button>
+              ))}
+              {listStatus}
             </div>
           </section>
-          <section className="courrier-reader" ref={reader} aria-label="Message ouvert">
-            {selected ? <>
-              <div className="courrier-reader-head">
-                <button type="button" className="courrier-back" onClick={backToList}><ArrowLeft size={17} aria-hidden="true" /> Conversations</button>
-                <div className="courrier-subject-line">
-                  <h3 translate="no">{subject(selected)}</h3>
-                  <button type="button" className="courrier-task" disabled={!detail || savingTask || taskStatus === 'Tâche enregistrée'}
-                    onClick={() => void createTask(selected)}><Check size={17} aria-hidden="true" /> Créer une tâche</button>
+        </Panel>
+        <Separator className={splitHandle} aria-label="Redimensionner les conversations"><span className="cw:pointer-events-none cw:z-10 cw:h-6 cw:w-1 cw:rounded-lg cw:bg-border" /></Separator>
+        <Panel id="mail-reader" data-mail-pane="reader" minSize={298}>
+          <section ref={readerRef} className="cw:flex cw:h-full cw:min-h-0 cw:flex-col cw:overflow-hidden" aria-label="Message ouvert">
+            {composing && newMailUrl ? (
+              <div className="mail-message-scroll mail-new-message">
+                <Button variant="ghost" onClick={closeComposer}><ChevronLeft aria-hidden="true" /> Retour</Button>
+                <h3 tabIndex={-1}>Nouveau mail</h3>
+                <div className="mail-draft">
+                  <label className="mail-field">Destinataire<Input type="email" autoComplete="off" value={draft.to} onValueChange={to => setDraft(previous => ({ ...previous, to }))} /></label>
+                  <label className="mail-field">Objet<Input value={draft.subject} onValueChange={subject => setDraft(previous => ({ ...previous, subject }))} /></label>
+                  <DraftEditor body={draft.body} onBodyChange={body => setDraft({ ...draft, body })} gmailUrl={newMailUrl.href} />
                 </div>
-                <span className="courrier-task-status" role="status">{taskStatus}</span>
               </div>
-              <div className="courrier-scroll courrier-messages" key={selected.id}>
-                {detailError ? <div role="alert"><p>{detailError}</p><button className="courrier-control" onClick={() => setDetailRevision(value => value + 1)}>Réessayer</button></div> :
-                  !detail ? <p role="status">Chargement du message…</p> : detail.messages?.map(message => {
-                    const from = header(message, 'from')
-                    const body = plainText(message.payload)
-                    return <article key={message.id} className="courrier-message">
-                      <header><div><strong translate="no">{sender(from)}</strong><span translate="no">{from}</span></div><time>{dateLabel(message.internalDate, minutes)}</time></header>
-                      {body ? <p translate="no">{body}</p> : <p>Ouvre la conversation dans Gmail pour consulter le contenu de ce message.</p>}
-                    </article>
-                  })}
-                {detail && email && <a className="courrier-source" href={conversationUrl(selected.id)} target="_blank" rel="noopener noreferrer">Ouvrir dans Gmail</a>}
+            ) : selectedEmail ? (
+              <MailDisplay key={selectedEmail.id} email={selectedEmail} detailStatus={detailStatus} source={source} taskAction={taskAction} onBack={onBack}
+                replyDraft={replies[selectedEmail.id] ?? ''} onReplyChange={body => setReplies(previous => ({ ...previous, [selectedEmail.id]: body }))} />
+            ) : (
+              <div className="mail-reader-empty">
+                <Mail className="cw:size-6" aria-hidden="true" />
+                <p>Ouvre une conversation pour la lire ici.</p>
               </div>
-            </> : <div className="courrier-reader-empty"><Mail size={36} strokeWidth={1.25} aria-hidden="true" /><p>Sélectionne une conversation pour la lire ici.</p></div>}
+            )}
           </section>
-        </div>
-      )}
+        </Panel>
+      </Group>
     </section>
   )
 }
