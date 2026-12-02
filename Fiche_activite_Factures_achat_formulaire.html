@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma fiche d'activité · Factures d'achat</title>
+<style>
+:root{--bg:#eef3f7;--paper:#fff;--ink:#17232e;--muted:#5b6977;--line:#cfdbe5;--brand:#1f4e79;--bar:#2e75b6;--soft:#d6e4f0;--tip:#b45f06;--tipbg:#fdf0d9;--ok:#1f7a3f;--ko:#b3261e;--kobg:#fbe5e3}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,Arial,sans-serif;font-size:16px;line-height:1.5;padding:20px 16px 60px}
+.wrap{max-width:820px;margin:0 auto;display:grid;gap:16px}
+.title{background:var(--brand);color:#fff;border-radius:14px;padding:18px 22px}
+.title h1{margin:0;font-size:clamp(22px,4.5vw,30px)}
+.title p{margin:4px 0 0;color:#d6e4f0;font-size:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card > h2{margin:0;background:var(--bar);color:#fff;font-size:16px;letter-spacing:.03em;padding:10px 18px;text-transform:uppercase}
+.body{padding:16px 18px;display:grid;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label.f{display:grid;gap:4px;font-weight:600;font-size:15px;min-width:0}
+label.f span.h, .h{font-weight:400;font-size:13.5px;color:var(--tip);font-style:italic}
+input[type=text],textarea,select{font:inherit;font-weight:400;color:var(--ink);background:#fbfdff;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;width:100%;min-width:0}
+textarea{min-height:76px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--bar);outline-offset:2px}
+.bad{border-color:var(--ko)!important;background:var(--kobg)!important}
+.count{font-size:12.5px;color:var(--muted);text-align:right;font-weight:400}
+.radios{display:flex;flex-wrap:wrap;gap:8px 18px}
+.radios label,.checks label{display:flex;gap:8px;align-items:flex-start;font-weight:400;cursor:pointer}
+.checks{display:grid;gap:8px}
+.comp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.comp b{font-size:15px}
+.tool{display:grid;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.tool input[type=text]{font-size:15px}
+.info{background:var(--tipbg);border:2px solid var(--tip);border-radius:12px;padding:12px 16px;font-size:15px}
+.info b{color:var(--tip)}
+.fixed{background:var(--soft);border-radius:10px;padding:8px 12px;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;font-weight:700;border-radius:12px;padding:11px 20px;cursor:pointer;border:2px solid var(--brand);background:#fff;color:var(--brand)}
+button.pri{background:var(--brand);color:#fff}
+.msg{font-weight:600}
+.msg.ko{color:var(--ko)}.msg.ok{color:var(--ok)}
+ul.errs{margin:6px 0 0;padding-left:20px;color:var(--ko);font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">
+    <h1>Ma fiche descriptive d'activité</h1>
+    <p>Analyser et comptabiliser les factures d'achat · Baccalauréat professionnel AGOrA · Portfolio</p>
+  </div>
+
+  <div class="info">
+    <b>Comment faire ?</b> Choisissez la mission, puis répondez aux questions <b>avec vos propres mots</b>, en regardant votre copie corrigée.
+    Les phrases en orange vous disent où chercher. À la fin, cliquez sur <b>« Générer ma fiche Word »</b> : votre fiche se télécharge, déjà mise en page.
+    Ouvrez-la, relisez-la, puis <b>Fichier › Enregistrer sous › PDF</b> et déposez le PDF sur Pronote.
+    <br><span class="h">Vos réponses restent enregistrées sur cet ordinateur : vous pouvez fermer la page et revenir plus tard.</span>
+  </div>
+
+  <!-- 1 -->
+  <section class="card"><h2>1. Identification de l'élève et de l'activité</h2><div class="body">
+    <label class="f">Pour quelle mission rédigez-vous votre fiche ?
+      <select id="mission"><option value="m1">Mission 1 · Analyser différentes factures d'achats</option><option value="m2">Mission 2 · Saisir en comptabilité les achats de biens et services</option></select>
+    </label>
+    <div class="grid">
+      <label class="f">Nom<input type="text" data-k="nom" autocomplete="family-name"></label>
+      <label class="f">Prénom<input type="text" data-k="prenom" autocomplete="given-name"></label>
+      <label class="f">Classe<input type="text" data-k="classe" placeholder="1re AGOrA …"></label>
+    </div>
+    <div class="fixed" id="intitule"></div>
+    <div class="grid">
+      <label class="f">Date de réalisation <span class="h">Regardez Pronote › Cahier de textes.</span><input type="text" data-k="date" placeholder="ex. 24/11/2026"></label>
+      <label class="f">Durée <span class="h">Indiquée dans Pronote.</span><input type="text" data-k="duree"></label>
+    </div>
+    <div class="f" style="display:grid;gap:6px"><b style="font-size:15px">Cadre de réalisation</b>
+      <div class="radios" data-r="cadre">
+        <label><input type="radio" name="cadre" value="Au lycée"> Au lycée</label>
+        <label><input type="radio" name="cadre" value="En entreprise / PFMP"> En entreprise / PFMP</label>
+        <label><input type="radio" name="cadre" value="À distance"> À distance</label>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- 2 -->
+  <section class="card"><h2>2. Contexte / mise en situation professionnelle</h2><div class="body">
+    <p class="h" style="margin:0" id="ctxhint"></p>
+    <label class="f">Qui ? L'organisation, son activité, la personne qui vous confie le travail, le PGI utilisé
+      <textarea data-k="qui" data-min="60" placeholder="Je suis … chez … , une entreprise qui … Ma tutrice est …"></textarea><span class="count"></span></label>
+    <label class="f">Quoi ? La mission qui vous a été confiée
+      <textarea data-k="quoi" data-min="60" id="quoiPh"></textarea><span class="count"></span></label>
+    <label class="f">Pourquoi ? À quoi sert ce travail pour l'entreprise
+      <textarea data-k="pourquoi" data-min="40" placeholder="Ce travail permet à l'entreprise de …"></textarea><span class="count"></span></label>
+  </div></section>
+
+  <!-- 3 -->
+  <section class="card"><h2>3. Compétences du référentiel mobilisées</h2><div class="body">
+    <div class="fixed" id="bloc"></div>
+    <p class="h" style="margin:0">Pour chaque compétence, cochez votre niveau <b>selon votre correction</b>.</p>
+    <div id="comps" style="display:grid;gap:10px"></div>
+  </div></section>
+
+  <!-- 4 -->
+  <section class="card"><h2>4. Outils et logiciels utilisés</h2><div class="body">
+    <b style="font-size:15px">Outils numériques / logiciels <span class="h">Cochez ceux que vous avez utilisés et dites à quoi chacun vous a servi.</span></b>
+    <div id="tools" style="display:grid;gap:8px"></div>
+    <b style="font-size:15px">Supports / ressources utilisés <span class="h">Cochez les documents que vous avez utilisés.</span></b>
+    <div class="checks" id="supports"></div>
+  </div></section>
+
+  <!-- 5 -->
+  <section class="card"><h2>5. Auto-évaluation de l'élève</h2><div class="body">
+    <label class="f">Ce que j'ai bien réussi <span class="h">Regardez les réponses validées sur votre copie corrigée.</span>
+      <textarea data-k="reussi" data-min="60" placeholder="J'ai réussi à … / Je suis fier(ère) de …"></textarea><span class="count"></span></label>
+    <label class="f">Difficultés rencontrées <span class="h">Regardez les réponses corrigées en rouge : dites lesquelles et pourquoi.</span>
+      <textarea data-k="diff" data-min="50" placeholder="J'ai eu du mal à … parce que …"></textarea><span class="count"></span></label>
+    <label class="f">Comment je les ai surmontées
+      <textarea data-k="solution" data-min="40" placeholder="Pour y arriver, j'ai … (relu le vocabulaire, demandé de l'aide, regardé la vidéo…)"></textarea><span class="count"></span></label>
+    <div class="grid" style="grid-template-columns:1fr">
+      <label class="f">Ce que j'ai appris · savoir <span class="h">Une notion que je connais maintenant.</span><input type="text" data-k="savoir" data-min="20" placeholder="J'ai appris que …"></label>
+      <label class="f">Ce que j'ai appris · savoir-faire <span class="h">Ce que je sais faire maintenant.</span><input type="text" data-k="savoirfaire" data-min="20" placeholder="Je sais maintenant …"></label>
+      <label class="f">Ce que j'ai appris · savoir-être <span class="h">Une attitude professionnelle (rigueur, organisation…).</span><input type="text" data-k="savoiretre" data-min="20" placeholder="J'ai été … / J'ai appris à être …"></label>
+    </div>
+    <label class="f">Axes de progrès envisagés <span class="h">Un ou deux objectifs précis.</span>
+      <textarea data-k="progres" data-min="40" placeholder="La prochaine fois, je vais …"></textarea><span class="count"></span></label>
+  </div></section>
+
+  <!-- 6 -->
+  <section class="card"><h2>6. Travaux joints au portfolio</h2><div class="body">
+    <p class="h" style="margin:0">Cochez les fichiers que vous joignez à votre portfolio.</p>
+    <div class="checks" id="travaux"></div>
+    <label class="f">Autre document (facultatif)<input type="text" data-k="autre"></label>
+  </div></section>
+
+  <section class="card"><div class="body">
+    <div class="btns"><button class="pri" id="gen">Générer ma fiche Word</button><button id="reset">Effacer cette mission</button></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <ul class="errs" id="errs"></ul>
+  </div></section>
+</div>
+
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<script>
+(function(){
+const M = {
+ m1:{tit:"Analyser et comptabiliser les factures d'achat · Mission 1 : analyser différentes factures d'achats",short:"mission1",duree:"1 h 30",
+     hint:"Où trouver : la « Mise en situation » et le début de la mission 1 ; « Suite de la mission 1 » avant les docs 1 à 5.",
+     quoi:"On m'a demandé de … (combien de factures ? de quels fournisseurs ? pour quoi faire ?)",
+     comps:["Identifier la pièce justificative d'un achat et les obligations liées à la facture (facture électronique)",
+            "Analyser des factures d'achats : repérer le fournisseur, la date d'émission, le numéro et les montants HT, TVA, TTC (timbre d'analyse)",
+            "Assurer le suivi des transactions fournisseurs : classer les factures par date d'émission"],
+     tools:["Word (zones à compléter, cases à cocher, Surligneur)","Pronote (consignes, dépôt du PDF)","Vidéo de co-intervention"],
+     sup:["Docs 1 à 5 : factures Distrifroid, Mutuelle de l'Est, Garage Moselle Auto, Bureau Plus, TéléCom Pro Est","Annexe 1 : suivi des transactions fournisseurs",
+          "Rappel juridique (Code de commerce, art. L123-12) et vocabulaire professionnel","Synthèse et podcast"],
+     trav:["nom_prénom_mission1_factures_fournisseurs.pdf : ma copie de la mission 1","Ma copie corrigée par le professeur"]},
+ m2:{tit:"Analyser et comptabiliser les factures d'achat · Mission 2 : saisir en comptabilité les achats de biens et services",short:"mission2",duree:"1 h 30",
+     hint:"Où trouver : le début de la mission 2 (17 novembre 2026, saisie dans Odoo) et la fiche outil Odoo.",
+     quoi:"On m'a demandé de … (quel journal ? combien de factures ? dans quel logiciel ?)",
+     comps:["Calculer et contrôler les montants HT, TVA et TTC d'une facture d'achat",
+            "Choisir les comptes du plan comptable pour enregistrer un achat (classe 6, TVA déductible, fournisseurs)",
+            "Assurer le suivi des enregistrements des factures d'achats à l'aide d'un PGI : journal des achats, partie double, saisie dans Odoo"],
+     tools:["Word (zones à compléter, tableaux)","PGI Odoo (saisie d'une facture fournisseur)","Pronote (consignes, dépôt du PDF)"],
+     sup:["Doc. 6 : extrait du journal des achats","Doc. 7 : comptes utilisés dans Odoo","Annexes 2, 3 et 4 (montants, intitulés des comptes, journal des achats)",
+          "Fiche outil « Saisir une facture fournisseur dans Odoo »","Synthèse et podcast"],
+     trav:["nom_prénom_mission2_factures_fournisseurs.pdf : ma copie de la mission 2","Ma copie corrigée par le professeur"]}
+};
+const BLOC="Bloc 2 · Organiser et suivre l'activité de production (de biens ou de services)";
+const LV=["En cours d'acquisition","Acquis","Maîtrisé"];
+const $=id=>document.getElementById(id);
+const KEY="fiche-activite-factures-achat-v1";
+let ALL={};try{ALL=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){}
+let mis="m1";try{mis=localStorage.getItem(KEY+"-m")||"m1";}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(ALL));localStorage.setItem(KEY+"-m",mis);}catch(e){}};
+const D=()=>(ALL[mis]=ALL[mis]||{lv:{},tools:{},toolsTxt:{},sup:{},trav:{}});
+const COMMON=["nom","prenom","classe"];
+
+function counter(el){const c=el.parentElement.querySelector(".count");if(!c)return;const n=el.value.trim().length,m=+el.dataset.min||0;
+  c.textContent=m?(n>=m?"✓ ":"")+n+" caractères"+(n<m?" (au moins "+m+")":""):"";}
+function render(){
+  const m=M[mis],d=D();$("mission").value=mis;
+  $("intitule").innerHTML="<b>Intitulé de l'activité :</b> "+m.tit;
+  $("ctxhint").textContent=m.hint;$("quoiPh").placeholder=m.quoi;
+  $("bloc").innerHTML="<b>Bloc de compétences :</b> "+BLOC;
+  document.querySelectorAll("[data-k]").forEach(el=>{const k=el.dataset.k;
+    el.value=COMMON.includes(k)?(ALL.common&&ALL.common[k])||"":(d[k]!==undefined?d[k]:(k==="duree"?m.duree:""));
+    el.classList.remove("bad");counter(el);});
+  document.querySelectorAll('input[name=cadre]').forEach(r=>r.checked=d.cadre===r.value);
+  $("comps").innerHTML=m.comps.map((c,i)=>`<div class="comp"><b>${c}</b><div class="radios">${LV.map(l=>`<label><input type="radio" name="lv${i}" value="${l}" ${d.lv[i]===l?"checked":""}> ${l}</label>`).join("")}</div></div>`).join("");
+  $("tools").innerHTML=m.tools.map((t,i)=>`<div class="tool"><label style="display:flex;gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" data-t="${i}" ${d.tools[i]?"checked":""}> ${t}</label>
+    <input type="text" data-tt="${i}" placeholder="Il m'a servi à …" value="${(d.toolsTxt[i]||"").replace(/"/g,"&quot;")}" ${d.tools[i]?"":"hidden"}></div>`).join("");
+  $("supports").innerHTML=m.sup.map((t,i)=>`<label><input type="checkbox" data-s="${i}" ${d.sup[i]?"checked":""}> ${t}</label>`).join("");
+  $("travaux").innerHTML=m.trav.map((t,i)=>`<label><input type="checkbox" data-w="${i}" ${d.trav[i]?"checked":""}> ${t}</label>`).join("");
+  $("errs").innerHTML="";$("msg").textContent="";
+}
+$("mission").addEventListener("change",e=>{mis=e.target.value;store();render();});
+document.addEventListener("input",e=>{const el=e.target,d=D();
+  if(el.dataset.k){if(COMMON.includes(el.dataset.k)){ALL.common=ALL.common||{};ALL.common[el.dataset.k]=el.value;}else d[el.dataset.k]=el.value;counter(el);el.classList.remove("bad");}
+  if(el.dataset.tt!==undefined)d.toolsTxt[el.dataset.tt]=el.value;store();});
+document.addEventListener("change",e=>{const el=e.target,d=D();
+  if(el.name==="cadre")d.cadre=el.value;
+  if(/^lv\d$/.test(el.name))d.lv[el.name.slice(2)]=el.value;
+  if(el.dataset.t!==undefined){d.tools[el.dataset.t]=el.checked;document.querySelector(`[data-tt="${el.dataset.t}"]`).hidden=!el.checked;}
+  if(el.dataset.s!==undefined)d.sup[el.dataset.s]=el.checked;
+  if(el.dataset.w!==undefined)d.trav[el.dataset.w]=el.checked;store();});
+let confirmReset=false;
+$("reset").addEventListener("click",()=>{if(!confirmReset){confirmReset=true;$("reset").textContent="Cliquez encore pour confirmer";setTimeout(()=>{confirmReset=false;$("reset").textContent="Effacer cette mission";},4000);return;}
+  confirmReset=false;$("reset").textContent="Effacer cette mission";delete ALL[mis];store();render();});
+
+function check(){
+  const m=M[mis],d=D(),errs=[];
+  const need=(k,label)=>{const el=document.querySelector(`[data-k="${k}"]`);const v=el.value.trim(),min=+el.dataset.min||1;
+    if(v.length<min){errs.push(label+(v?` : développez un peu (au moins ${min} caractères)`:" : à compléter"));el.classList.add("bad");}};
+  need("nom","Nom");need("prenom","Prénom");need("classe","Classe");need("date","Date de réalisation");need("duree","Durée");
+  if(!d.cadre)errs.push("Cadre de réalisation : cochez une case");
+  need("qui","Contexte · Qui ?");need("quoi","Contexte · Quoi ?");need("pourquoi","Contexte · Pourquoi ?");
+  m.comps.forEach((c,i)=>{if(!d.lv[i])errs.push(`Compétence ${i+1} : cochez votre niveau`);});
+  const tl=m.tools.map((_,i)=>i).filter(i=>d.tools[i]);
+  if(!tl.length)errs.push("Outils : cochez au moins un logiciel");
+  tl.forEach(i=>{if(!(d.toolsTxt[i]||"").trim()){errs.push(`Outils : dites à quoi vous a servi « ${m.tools[i].split(" (")[0]} »`);document.querySelector(`[data-tt="${i}"]`).classList.add("bad");}});
+  if(!m.sup.some((_,i)=>d.sup[i]))errs.push("Supports : cochez au moins un document");
+  need("reussi","Ce que j'ai bien réussi");need("diff","Difficultés rencontrées");need("solution","Comment je les ai surmontées");
+  need("savoir","Savoir");need("savoirfaire","Savoir-faire");need("savoiretre","Savoir-être");need("progres","Axes de progrès");
+  if(!m.trav.some((_,i)=>d.trav[i])&&!(d.autre||"").trim())errs.push("Travaux joints : cochez au moins un fichier");
+  return errs;
+}
+
+/* ---------- génération Word ---------- */
+function build(){
+  const X=window.docx,m=M[mis],d=D(),c=ALL.common||{};
+  const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,ShadingType,BorderStyle,AlignmentType,Footer}=X;
+  const F="Arial",BRD={style:BorderStyle.SINGLE,size:4,color:"9DB7CF"},NOB={style:BorderStyle.NONE,size:0,color:"FFFFFF"};
+  const B={top:BRD,bottom:BRD,left:BRD,right:BRD},NB={top:NOB,bottom:NOB,left:NOB,right:NOB};
+  const W=10204;
+  const r=(t,o={})=>new TextRun({text:t,font:F,size:o.size||19,bold:o.bold,italics:o.it,color:o.color||"17232E"});
+  const p=(runs,o={})=>new Paragraph({children:Array.isArray(runs)?runs:[runs],spacing:{after:o.after??40,before:o.before||0},alignment:o.align,keepNext:o.keep});
+  const cell=(kids,w,o={})=>new TableCell({children:kids,width:{size:w,type:WidthType.DXA},borders:o.nb?NB:B,
+     shading:o.fill?{type:ShadingType.CLEAR,color:"auto",fill:o.fill}:undefined,margins:{top:60,bottom:60,left:110,right:110},columnSpan:o.span,verticalAlign:o.va});
+  const tbl=(rows,widths)=>new Table({width:{size:W,type:WidthType.DXA},columnWidths:widths,rows:rows.map(cs=>new TableRow({children:cs,cantSplit:true}))});
+  const gap=(h=120,keep)=>new Paragraph({children:[],spacing:{after:0,before:0,line:h},keepNext:keep});
+  const bar=t=>[gap(160,true),tbl([[cell([p(r(t.toUpperCase(),{bold:true,color:"FFFFFF",size:22}),{after:0,keep:true})],W,{fill:"2E75B6",nb:true})]],[W]),gap(100,true)];
+  const lab=t=>cell([p(r(t,{bold:true,color:"1F4E79"}),{after:0})],2700,{fill:"D6E4F0"});
+  const val=(t,w,span)=>cell([p(r(t),{after:0})],w,{span});
+  const ml=(text)=>String(text||"").split(/\n+/).filter(x=>x.trim()).map(x=>p(r(x.trim())));
+  const box=(title,text)=>tbl([[cell([p(r("✦  "+title,{bold:true,color:"1F4E79"}),{after:0})],W,{fill:"D6E4F0"})],[cell(ml(text).length?ml(text):[p(r(""))],W)]],[W]);
+  const kids=[];
+  kids.push(tbl([[cell([p(r("FICHE DESCRIPTIVE D'ACTIVITÉ",{bold:true,color:"FFFFFF",size:32}),{align:AlignmentType.CENTER,after:20}),
+                      p(r("Baccalauréat professionnel AGOrA · Portfolio des compétences professionnelles",{color:"D6E4F0",size:18}),{align:AlignmentType.CENTER,after:0})],W,{fill:"1F4E79",nb:true})]],[W]));
+  kids.push(...bar("1. Identification de l'élève et de l'activité"));
+  const cadre=["Au lycée","En entreprise / PFMP","À distance"].map(x=>(d.cadre===x?"☒ ":"☐ ")+x).join("      ");
+  kids.push(tbl([[lab("Nom · Prénom"),val(`${(c.nom||"").toUpperCase()} ${c.prenom||""}`,3800),cell([p(r("Classe",{bold:true,color:"1F4E79"}),{after:0})],1300,{fill:"D6E4F0"}),val(c.classe||"",2404)],
+                 [lab("Intitulé de l'activité"),val(m.tit,7504,3)],
+                 [lab("Date de réalisation"),val(d.date||"",3800),cell([p(r("Durée",{bold:true,color:"1F4E79"}),{after:0})],1300,{fill:"D6E4F0"}),val(d.duree||m.duree,2404)],
+                 [lab("Cadre de réalisation"),val(cadre,7504,3)]],[2700,3800,1300,2404]));
+  kids.push(...bar("2. Contexte / mise en situation professionnelle"));
+  kids.push(tbl([[cell([...ml(d.qui),...ml(d.quoi),...ml(d.pourquoi)],W)]],[W]));
+  kids.push(...bar("3. Compétences du référentiel mobilisées"));
+  const hd=t=>cell([p(r(t,{bold:true,color:"1F4E79"}),{after:0})],0,{fill:"D6E4F0"});
+  const cw=[2900,4500,2804];
+  kids.push(tbl([[cell([p(r("Pôle / Bloc de compétences",{bold:true,color:"1F4E79"}),{after:0})],cw[0],{fill:"D6E4F0"}),
+                  cell([p(r("Compétence(s) visée(s)",{bold:true,color:"1F4E79"}),{after:0})],cw[1],{fill:"D6E4F0"}),
+                  cell([p(r("Niveau de maîtrise perçu",{bold:true,color:"1F4E79"}),{after:0})],cw[2],{fill:"D6E4F0"})],
+                 ...m.comps.map((cp,i)=>[cell([p(r(i?"Bloc 2 (idem)":BLOC),{after:0})],cw[0]),cell([p(r(cp),{after:0})],cw[1]),
+                   cell(LV.map(l=>p(r((d.lv[i]===l?"☒ ":"☐ ")+l,{bold:d.lv[i]===l}),{after:0})),cw[2])])],cw));
+  kids.push(...bar("4. Outils et logiciels utilisés"));
+  const tl=m.tools.map((t,i)=>d.tools[i]?p([r("• "+t.split(" (")[0]+" : ",{bold:true}),r(d.toolsTxt[i]||"")]):null).filter(Boolean);
+  const sl=m.sup.map((t,i)=>d.sup[i]?p(r("• "+t)):null).filter(Boolean);
+  kids.push(tbl([[cell([p(r("Outils numériques / logiciels",{bold:true,color:"1F4E79"}),{after:0})],W/2,{fill:"D6E4F0"}),cell([p(r("Supports / ressources utilisés",{bold:true,color:"1F4E79"}),{after:0})],W/2,{fill:"D6E4F0"})],
+                 [cell(tl.length?tl:[p(r(""))],W/2),cell(sl.length?sl:[p(r(""))],W/2)]],[W/2,W/2]));
+  kids.push(...bar("5. Auto-évaluation de l'élève"));
+  kids.push(box("Ce que j'ai bien réussi",d.reussi),gap(80));
+  kids.push(box("Difficultés rencontrées et comment je les ai surmontées",(d.diff||"")+"\n"+(d.solution||"")),gap(80));
+  kids.push(tbl([[cell([p(r("✦  Ce que cette activité m'a appris (savoir, savoir-faire, savoir-être)",{bold:true,color:"1F4E79"}),{after:0})],W,{fill:"D6E4F0"})],
+                 [cell([p([r("Savoir : ",{bold:true}),r(d.savoir||"")]),p([r("Savoir-faire : ",{bold:true}),r(d.savoirfaire||"")]),p([r("Savoir-être : ",{bold:true}),r(d.savoiretre||"")])],W)]],[W]),gap(80));
+  kids.push(box("Axes de progrès envisagés",d.progres));
+  kids.push(...bar("6. Travaux joints au portfolio"));
+  const wl=m.trav.map((t,i)=>d.trav[i]?p(r("• "+t.replace("nom_prénom",`${slug(c.nom)||"nom"}_${slug(c.prenom)||"prénom"}`))):null).filter(Boolean);
+  if((d.autre||"").trim())wl.push(p(r("• "+d.autre.trim())));
+  kids.push(tbl([[cell(wl.length?wl:[p(r(""))],W)]],[W]));
+  kids.push(gap(200));
+  kids.push(tbl([[cell([p(r("Visa de l'élève",{bold:true,color:"1F4E79"}),{after:0})],W/2,{fill:"D6E4F0"}),cell([p(r("Visa et appréciation du professeur",{bold:true,color:"1F4E79"}),{after:0})],W/2,{fill:"D6E4F0"})],
+                 [cell([p(r("")),p(r("")),p(r(""))],W/2),cell([p(r("")),p(r("")),p(r(""))],W/2)]],[W/2,W/2]));
+  return new Document({creator:`${c.prenom||""} ${c.nom||""}`,title:"Fiche descriptive d'activité · "+m.tit,
+    styles:{default:{document:{run:{font:F,size:19}}}},
+    sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:680,bottom:680,left:850,right:850}}},
+      footers:{default:new Footer({children:[p(r("Fiche descriptive d'activité · Analyser et comptabiliser les factures d'achat · "+(mis==="m1"?"Mission 1":"Mission 2"),{size:15,color:"5B6977"}))]})},
+      children:kids}]});
+}
+const slug=s=>String(s||"").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+$("gen").addEventListener("click",async()=>{
+  const msg=$("msg"),ul=$("errs");ul.innerHTML="";msg.className="msg";
+  const errs=check();
+  if(errs.length){msg.className="msg ko";msg.textContent=`Il reste ${errs.length} point(s) à compléter avant de générer votre fiche :`;ul.innerHTML=errs.map(e=>`<li>${e}</li>`).join("");
+    const b=document.querySelector(".bad");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});return;}
+  if(!window.docx){msg.className="msg ko";msg.textContent="Le générateur Word n'a pas pu se charger : vérifiez votre connexion internet, puis rechargez la page (vos réponses sont conservées).";return;}
+  try{
+    const blob=await window.docx.Packer.toBlob(build());const c=ALL.common||{};
+    const name=`${slug(c.nom)||"nom"}_${slug(c.prenom)||"prenom"}_fiche_activite_${M[mis].short}_factures_achat.docx`;
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    msg.className="msg ok";msg.textContent=`Votre fiche « ${name} » est téléchargée (dossier Téléchargements). Ouvrez-la dans Word, relisez-la, puis enregistrez-la en PDF et déposez-la sur Pronote.`;
+  }catch(e){msg.className="msg ko";msg.textContent="Erreur pendant la création du fichier : "+e.message;}
+});
+render();
+})();
+</script>
+</body>
+</html>
