@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="flowzvi-gmail-client-id" content="">
+<meta name="flowzvi-gmail-icon" content="">
 <meta name="flowzvi-drive-client-id" content="">
 <meta name="flowzvi-drive-api-key" content="">
 <meta name="flowzvi-drive-project-number" content="">
@@ -609,6 +611,9 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 .row label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px;padding:8px 0;cursor:pointer}
 .row input{flex:none;width:18px;height:18px;accent-color:var(--accent)}
 .row span{min-width:0;overflow-wrap:anywhere}
+.task-source{display:grid;place-items:center;flex:none;width:32px;height:36px;color:var(--slate);border-radius:var(--r-control)}
+.task-source:hover{background:var(--tint);color:var(--ink)}
+.task-source svg{width:16px;height:16px}
 .row.done span{color:var(--slate);text-decoration:line-through}
 
 .notes{flex:1;width:100%;min-height:132px;padding:0;border:0;background:none;resize:none;line-height:1.55}
@@ -1109,6 +1114,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     <div class="bar-main">
       <button class="primary icon bar-btn" id="open-add" type="button" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>Ajouter un widget</span></button>
       <button class="bar-btn" id="open-modes" type="button" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.500"/><path d="M8 2.500v2M8 11.500v2M2.500 8h2M11.500 8h2"/></svg><span class="bar-two"><span>Changer de mode</span><small id="mode-now"></small></span></button>
+      <button class="bar-btn" id="open-courrier" type="button" aria-haspopup="dialog" aria-controls="courrier-dialog" hidden><span>Courrier</span></button>
     </div>
     <section class="favs" id="favs" aria-labelledby="favs-title" hidden>
       <div class="favs-head"><h2 id="favs-title">Favoris</h2><button class="favs-edit" id="favs-edit" type="button" aria-label="Gérer les favoris">Gérer</button></div>
@@ -1356,6 +1362,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
   </div>
   <section class="cat-view" id="cat-view" aria-label="Aperçu du widget choisi"></section>
 </dialog>
+<dialog id="courrier-dialog" aria-label="Courrier"><div id="courrier-root"></div></dialog>
 <dialog class="glass pw" id="paywall" aria-labelledby="pw-title">
   <div class="pw-head">
     <div>
@@ -1405,6 +1412,7 @@ const SUPABASE_KEY = 'sb_publishable_-RJvqWleUNCM9vu5TumV6w_r2SUd8mQ';
 const WHOP_TEST = false;
 // Limites choisies pour rester sous les 64 Ko par widget imposés par la base, même en caractères spéciaux.
 const MAX_TASKS = 100, MAX_TASK_LENGTH = 140, MAX_HABITS = 12, MAX_HABIT_LENGTH = 60, MAX_NOTES_LENGTH = 15000;
+const gmailSource = url => typeof url === 'string' && /^https:\/\/mail\.google\.com\/mail\/u\/[\w.%+@-]+\/#all\/[\w-]+$/.test(url);
 const SAVE_DELAY = 600, SAVE_RETRY = 5000;
 const BREATH_CHOICES = [1, 3, 5], BREATH_IN = 4000, BREATH_OUT = 6000;
 const BREAKS = [
@@ -2391,7 +2399,16 @@ const WIDGETS = [
           input.focus();
         });
         remove.ariaLabel = `Supprimer : ${task.text}`;
-        li.append(label, dueButton(task), remove);
+        li.append(label);
+        if (gmailSource(task.source)) {
+          const source = Object.assign(el('a', 'task-source'), {
+            href: task.source, target: '_blank', rel: 'noopener noreferrer', title: 'Ouvrir dans Gmail',
+            ariaLabel: `Ouvrir la conversation Gmail de « ${task.text} »`,
+          });
+          source.append(window.renzviIcone('courrier'));
+          li.append(source);
+        }
+        li.append(dueButton(task), remove);
         return li;
       }
       // L'échéance : une pastille (« Aujourd'hui », « En retard · 12 nov. », « Ven. 21 nov. »), ou une petite icône pour en mettre une.
@@ -2606,30 +2623,44 @@ const WIDGETS = [
   },
   {
     id: 'compte', title: 'Compte à rebours', desc: "Un examen, des vacances, un événement : combien de jours il reste.",
-    render({ body, meta, data, save }) {
-      const validDate = iso => {
-        if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
-        const [y, m, d] = iso.split('-').map(Number), t = new Date(y, m - 1, d);
-        return t.getFullYear() === y && t.getMonth() === m - 1 && t.getDate() === d;
-      };
+    render({ body, meta, data, save, peer, ajouterCompte }) {
       const daysUntil = iso => {
         const [y, m, d] = iso.split('-').map(Number), now = new Date();
         return Math.round((new Date(y, m - 1, d) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
       };
       const label = n => n > 1 ? `J-${n}` : n === 1 ? 'Demain' : n === 0 ? "Aujourd'hui" : `Passé (${plural(-n, 'jour')})`;
-      let items = listOf(data?.items).filter(e => typeof e?.title === 'string' && validDate(e.date)).slice(0, MAX_COUNTDOWNS);
+      const lire = d => listOf(d?.items).filter(e => typeof e?.title === 'string' && dateCompteValide(e.date)).slice(0, MAX_COUNTDOWNS);
+      let items = lire(data), candidat;
       const note = el('p', 'note');
       note.hidden = true;
       const title = Object.assign(el('input'), { type: 'text', placeholder: 'Quel événement ?', maxLength: MAX_COUNTDOWN_TITLE, ariaLabel: "Nom de l'événement", autocomplete: 'off' });
       const date = Object.assign(el('input'), { type: 'date', ariaLabel: "Date de l'événement" });
       const form = el('form', 'add stack');
       form.append(title, window.renzviDateInput?.(date) ?? date, Object.assign(el('button', 'ghost', 'Ajouter'), { type: 'submit' }));
-      form.onsubmit = e => {
+      const ajouter = form.querySelector('button[type=submit]');
+      form.onsubmit = async e => {
         e.preventDefault();
+        if (ajouter.disabled) return;
         const text = title.value.trim();
         note.hidden = false;
         if (!text) note.textContent = "Donne un nom à l'événement.";
-        else if (!validDate(date.value)) note.textContent = 'Choisis une date.';
+        else if (!dateCompteValide(date.value)) note.textContent = 'Choisis une date.';
+        else if (ajouterCompte) {
+          if (candidat?.titre !== text || candidat.date !== date.value) candidat = { id: crypto.randomUUID(), titre: text, date: date.value };
+          ajouter.disabled = true;
+          note.hidden = true;
+          let r;
+          try { r = await ajouterCompte(candidat.id, candidat); }
+          catch { r = {ok: false}; }
+          ajouter.disabled = false;
+          if (r.ok) {
+            if (title.value.trim() === candidat.titre && date.value === candidat.date) title.value = date.value = '';
+            candidat = null;
+          } else {
+            note.hidden = false;
+            note.textContent = r.message || 'L’enregistrement a été interrompu. Réessaie.';
+          }
+        }
         else if (items.length >= MAX_COUNTDOWNS) note.textContent = `Tu suis déjà ${MAX_COUNTDOWNS} événements. Supprimes-en un pour continuer.`;
         else {
           items.push({ id: crypto.randomUUID(), title: text, date: date.value });
@@ -2659,6 +2690,7 @@ const WIDGETS = [
       }
       draw();
       body.append(form, note, empty, list);
+      if (ajouterCompte) return qEcouter('compte', 'compte', () => { items = lire(peer('compte')); draw(); });
     },
   },
   {
@@ -3313,9 +3345,9 @@ if (!sb) {
 
   // Pendant l'aller-retour, une tâche peut encore être cochée depuis Aujourd'hui. Rejouer uniquement
   // les champs réellement édités sur le résultat serveur conserve aussi ses créations et suppressions.
-  function fusionnerTachesZvi(avant, depuisServeur) {
+  function fusionnerItemsZvi(avant, iciWidget, depuisServeur) {
     const depart = new Map(listOf(avant?.items).map(t => [t.id, t]));
-    const ici = new Map(listOf(stored.taches?.items).map(t => [t.id, t]));
+    const ici = new Map(listOf(iciWidget?.items).map(t => [t.id, t]));
     const items = listOf(depuisServeur.items).filter(t => !depart.has(t.id) || ici.has(t.id)).map(t => {
       const ancien = depart.get(t.id), edite = ici.get(t.id);
       if (!ancien || !edite) return t;
@@ -3402,7 +3434,8 @@ if (!sb) {
     }
     signal?.throwIfAborted();
     const notes = /^notes?_/.test(action.type);
-    const avant = action.type.startsWith('tache') ? structuredClone(stored.taches) : null;
+    const liste = action.type.startsWith('tache') ? 'taches' : action.type === 'compte_ajouter' ? 'compte' : null;
+    const avant = liste && structuredClone(stored[liste]);
     const verrouillerNotes = verrou => {
       if (!notes) return;
       notesZvi = verrou;
@@ -3416,9 +3449,9 @@ if (!sb) {
     try {
       reponse = await appelServeur();
       if (!reponse?.ok) return reponse;
-      if (reponse.widget === 'notes' || reponse.widget === 'taches') {
+      if (['notes','taches','compte'].includes(reponse.widget)) {
         if (!reponse.data || typeof reponse.data !== 'object') return { ok: false, message: 'Le contenu confirmé du widget est indisponible.' };
-        if (reponse.widget === 'taches' && pending.has('taches')) queueSave('taches', fusionnerTachesZvi(avant, reponse.data), 'zvi');
+        if (liste && reponse.widget === liste && pending.has(liste)) queueSave(liste, fusionnerItemsZvi(avant, stored[liste], reponse.data), 'zvi');
         else publierWidget(reponse.widget, reponse.data, 'zvi');
       }
       if (reponse.cahier) document.dispatchEvent(new Event('renzvi:zvi-notes-cahier'));
@@ -3451,6 +3484,32 @@ if (!sb) {
         liste('En retard', retards, true), liste('Sans date', sansDate)].filter(Boolean).join('\n\n');
     }
     return reponse;
+  }
+
+  async function ajouterCompte(id, {titre, date, datePrecedente, creerSiAbsent}, signal) {
+    const delai = AbortSignal.timeout(20000);
+    const {data, error} = await sb.rpc(datePrecedente ? 'zvi_compte_corriger' : 'compte_ajouter',
+      {p_id: id, p_titre: titre, p_date: date, ...(datePrecedente && {p_date_precedente:datePrecedente,p_creer_si_absent:creerSiAbsent})})
+      .abortSignal(signal ? AbortSignal.any([signal, delai]) : delai);
+    if (error?.code === 'PGRST202') return {ok: false, raison: 'outil_absent', message: 'L’outil Compte à rebours attend sa mise à jour serveur.'};
+    if (error || typeof data?.ok !== 'boolean') return {ok: false, raison: 'reseau'};
+    if (data.ok && (data.widget !== 'compte' || !listOf(data.data?.items).some(item => item?.id === id))) return {ok: false, raison: 'reseau'};
+    return data.ok ? {...data, message: `Compte à rebours ${datePrecedente ? 'corrigé' : 'ajouté'} : ${titre}, ${Q.dateLongue(date)}.`} : data;
+  }
+
+  async function enregistrerCompte(id, action, signal, formulaire = false) {
+    const resultat = await avecOutilZvi({...action, type: 'compte_ajouter'}, () => ajouterCompte(id, action, signal), signal);
+    if (formulaire && resultat.raison === 'outil_absent') {
+      const widget = stored.compte ?? {};
+      const items = listOf(widget.items).filter(item => typeof item?.title === 'string' && dateCompteValide(item.date));
+      if (!items.some(item => item.id === id)) {
+        if (items.length >= MAX_COUNTDOWNS) return {ok: false, message: `Tu suis déjà ${MAX_COUNTDOWNS} événements. Supprimes-en un pour continuer.`};
+        queueSave('compte', { ...widget, items: [...items, { id, title: action.titre, date: action.date }] });
+      }
+      return {ok: await flush()};
+    }
+    if (resultat.ok) showSaved('Enregistré');
+    return resultat;
   }
 
   // Retirer un widget de la page (corbeille en mode édition) : il quitte l'écran en se fondant, son contenu reste
@@ -3543,7 +3602,7 @@ if (!sb) {
       head.append(entry.zoomBtn, entry.backBtn);
     }
     // Un widget qui plante ne doit pas emporter tout l'écran.
-    try { entry.cleanup = w.render({ body, meta, user, sb, flush, data: stored[w.id], save: data => queueSave(w.id, data), peer: id => stored[id], savePeer: (id, data) => queueSave(id, data, w.id), focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)], lectureSeule: w.id === 'notes' && notesZvi }); }
+    try { entry.cleanup = w.render({ body, meta, user, sb, flush, data: stored[w.id], save: data => queueSave(w.id, data), peer: id => stored[id], savePeer: (id, data) => queueSave(id, data, w.id), focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)], lectureSeule: w.id === 'notes' && notesZvi, ajouterCompte: (id, action) => enregistrerCompte(id, action, undefined, true) }); }
     catch (e) { console.error(w.id, e); body.replaceChildren(el('p', 'msg', "Ce widget n'a pas pu se charger.")); }
     $('board').append(box);
     mounted.set(w.id, entry);
@@ -4596,6 +4655,69 @@ if (!sb) {
   const visible = b => b.checkVisibility?.() ?? !!b.offsetParent;
   const focusMenu = b => (visible(b) ? b : $('bar-toggle')).focus();
 
+  const courrierButton = $('open-courrier');
+  const courrierDialog = $('courrier-dialog');
+  let courrierLoading = null, unmountCourrier = null;
+  let courrierGeneration = 0;
+  courrierButton.prepend(window.renzviIcone('courrier'));
+  courrierDialog.addEventListener('close', () => {
+    if (loaded && visible(courrierButton)) focusMenu(courrierButton);
+  });
+  courrierButton.onclick = async () => {
+    if (courrierButton.hidden || courrierLoading || courrierDialog.open) return;
+    const generation = courrierGeneration;
+    courrierButton.disabled = true;
+    try {
+      if (!unmountCourrier) {
+        const css = document.querySelector('link[href="dash/courrier.css"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
+          rel: 'stylesheet', href: 'dash/courrier.css',
+        }));
+        const ready = css.sheet ? Promise.resolve() : new Promise((resolve, reject) => {
+          css.onload = resolve;
+          css.onerror = () => { css.remove(); reject(new Error('Courrier indisponible')); };
+        });
+        courrierLoading = Promise.all([import('./dash/courrier.js'), ready]);
+        const [{ mountCourrier }] = await courrierLoading;
+        if (generation !== courrierGeneration) return;
+        unmountCourrier = mountCourrier($('courrier-root'), {
+          clientId: document.querySelector('meta[name="flowzvi-gmail-client-id"]').content,
+          gmailIcon: document.querySelector('meta[name="flowzvi-gmail-icon"]').content,
+          onClose: () => courrierDialog.close(),
+          addTask: async (subject, source) => {
+            if (!gmailSource(source)) throw new Error('Cette conversation est introuvable.');
+            if (ecritureZvi) await ecritureZvi;
+            if (generation !== courrierGeneration) throw new Error('Courrier est fermé.');
+            const widget = stored.taches ?? {};
+            const items = listOf(widget.items);
+            if (!items.some(task => task.source === source)) {
+              if (items.length >= MAX_TASKS) throw new Error(`Ta liste est pleine (${MAX_TASKS} tâches).`);
+              const text = subject.trim().slice(0, MAX_TASK_LENGTH) || 'Message Gmail';
+              const task = { id: crypto.randomUUID(), text, done: false, source };
+              queueSave('taches', { ...widget, items: [task, ...items] }, 'courrier');
+            }
+            if (!await flush()) throw new Error('Enregistrement en attente. Réessaie.');
+          },
+        });
+      }
+      courrierDialog.showModal();
+    } catch {
+      $('custom-live').textContent = 'Courrier est indisponible. Réessaie.';
+    } finally {
+      courrierLoading = null;
+      courrierButton.disabled = false;
+    }
+  };
+  function viderCourrier() {
+    courrierGeneration++;
+    unmountCourrier?.();
+    unmountCourrier = null;
+    if (courrierDialog.open) courrierDialog.close();
+  }
+  function actualiserCourrier() {
+    courrierButton.hidden = planActuel !== 'worker' || $('screen').hidden;
+    if (courrierButton.hidden && (courrierLoading || unmountCourrier)) viderCourrier();
+  }
+
   // ---------- Favoris : un raccourci vers un widget déjà sur l'écran, jamais une copie ----------
   const favIds = () => screen.favoris.filter(id => screen.widgets.includes(id) && mounted.has(id));
   const titleOf = id => WIDGETS.find(w => w.id === id).title;
@@ -4821,9 +4943,19 @@ if (!sb) {
       return { ok: true, slot };
     })();
   });
-  function planZvi(actions, demande, historique, question) {
-    return planOutilsZvi({ actions, demande, historique, question,
+  const plansZvi = [];
+  const ajoutZvi = e => ['tache_creer','compte_ajouter','notes_creer','notes_ajouter'].includes(e.action.type) && e.etat !== 'restaure';
+  function planZvi(actions, demande, historique, question, synthese) {
+    const precedent = plansZvi.at(-1);
+    const cle = texteZvi(demande), signature = signatureOutilsZvi(actions);
+    const source = historique.findLast(m => m.role === 'assistant')?.content;
+    if (precedent?.demande === cle && precedent.signature === signature && precedent.plan.contexte().some(ajoutZvi)
+      && (!actions.some(a => /^notes?_/.test(a.type)) || precedent.source === source)) {
+      return { executer: s => precedent.plan.executer(s, true) };
+    }
+    const plan = planOutilsZvi({ actions, demande, historique, question, synthese,
       synchroniser: synchroniserOutilZvi, resoudre: resoudreOutilZvi, appliquer: avecOutilZvi,
+      ajouterCompte: (id, action, signal) => planActuel === 'worker' ? enregistrerCompte(id, action, signal) : {ok: false, raison: 'offre'},
       rpc: async (args, signal) => {
         if (planActuel !== 'worker') return { ok: false, raison: 'offre' };
         signal.throwIfAborted();
@@ -4834,6 +4966,9 @@ if (!sb) {
         } catch { return { ok: false, raison: 'reseau' }; }
       },
     });
+    plansZvi.push({ demande: cle, signature, plan, source });
+    if (plansZvi.length > 4) plansZvi.shift();
+    return plan;
   }
   async function repondreZvi({ texte, fichiers }, signal, historique) {
     const erreur = message => Object.assign(new Error(message), { name: 'ZviErreur' });
@@ -4841,22 +4976,57 @@ if (!sb) {
     const demande = texte.trim();
     if (demande.length > 4000) throw erreur('Ton message dépasse 4 000 caractères.');
     const fichier = fichiers?.[0];
+    const direct = texteZvi(demande).replace(/[.!? ]+$/, '');
+    const segments = segmentsZvi(demande);
+    const jour = Q.aujourdhui();
+    const dernierPlanZvi = plansZvi.at(-1);
+    const dernier = dernierPlanZvi?.plan;
+    const estEnAttente = e => ['preciser','echec'].includes(e.etat);
+    const precedent = plansZvi.findLast(p => p.plan.contexte().some(estEnAttente))?.plan ?? dernier;
+    const etapes = precedent?.contexte() ?? [];
+    const enAttente = etapes.filter(estEnAttente);
+    const comptes = enAttente.filter(e => e.action.type === 'compte_ajouter');
+    const compteAttendu = comptes.length === 1 ? comptes[0] : null;
+    const comptesEnregistres = etapes.filter(e => e.etat === 'fait' && e.action.type === 'compte_ajouter');
+    const repere = compteAttendu?.action.date || (comptesEnregistres.length === 1 && comptesEnregistres[0].action.date) || repereDateZvi(historique);
     if (!fichier) {
-      const direct = plain(demande).replaceAll('’', "'").replace(/[.!? ]+$/, '');
+      const source = historique.findLast(m => m.role === 'assistant')?.content;
+      const dernieres = dernier?.contexte() ?? [];
+      const copie = dernieres.some(e => /^notes?/.test(e.action.type));
+      const ajout = dernieres.some(ajoutZvi);
+      if (dernierPlanZvi?.demande === texteZvi(demande) && ajout && segments.some(s => s.destination) && (!copie || source === dernierPlanZvi.source)) {
+        return { executer: s => dernier.executer(s, true) };
+      }
+      const dateAvecDestination = /^(\S.*?)\s+(le \d{1,2}(?:er)?(?: .*)?)$/.exec(direct);
+      const destination = destinationCorrectionZvi(dateAvecDestination?.[1] ?? direct);
+      const date = dateZvi(destination && dateAvecDestination ? dateAvecDestination[2] : direct, jour, repere, compteAttendu?.jour);
+      const courte = date && (destination && dateAvecDestination || direct.replace(date.extrait, '').replace(/\b(?:non|nan|plutot|finalement|la date|c'est|est|avant|pour|le|stp|svp|s'il te plait)\b/g, '').trim().replace(/^[ ,]+|[ ,]+$/g, '') === '');
+      if (precedent && (destination || courte)) {
+        const reprise = precedent.reprendre({ destination, date: courte ? date : undefined });
+        if (reprise) return reprise;
+        if (enAttente.length > 1) return 'Quelle action veux-tu corriger ?';
+        if (etapes.some(e => e.etat === 'fait' && e.action.type === 'compte_ajouter')) return 'Le compte à rebours est déjà enregistré.';
+        if (courte) return 'À quelle action correspond cette date ?';
+        if (destination === 'compte') return 'Quel événement veux-tu mettre dans Compte à rebours ?';
+      }
       const vol = /^(?:lance|demarre) (?:un |le )?vol (?:de )?(\d{1,3}) minutes?$/.exec(direct);
+      const volCourt = dernieres.some(e => e.etat === 'fait' && e.action.type === 'widget_ouvrir' && e.action.cible === 'vol')
+        && /^(?:lance|demarre) (\d{1,3})\s*(?:min|minutes?)$/.exec(direct);
       const masse = /^(?:supprime|efface) toutes (?:mes notes|les notes du (widget(?: notes)?|cahier))$/.exec(direct);
       let action;
-      if (/^(?:j'ai quoi a faire|qu(?:'est-ce que j'ai|e dois-je) (?:a )?faire) aujourd'hui$/.test(direct)) {
-        action = { type: 'taches_aujourdhui' };
-      } else if (/^(?:tu peux |peux-tu )?ouvr(?:ir|e) (?:le )?vol (?:de )?focus$/.test(direct)) {
+      if (/^(?:tu peux |peux-tu )?ouvr(?:ir|e) (?:le )?vol (?:de )?focus$/.test(direct)) {
         action = { type: 'widget_ouvrir', cible: 'vol' };
-      } else if (vol) {
-        action = { type: 'vol_demarrer', minutes: Number(vol[1]) };
+      } else if (vol || volCourt) {
+        const minutes = Number((vol || volCourt)[1]);
+        if (minutes < 5 || minutes > 180) return 'Choisis une durée entre 5 et 180 minutes pour ton vol.';
+        action = { type: 'vol_demarrer', minutes };
       } else if (/^(?:supprime|efface) cette note$/.test(direct)) {
         action = { type: 'note_supprimer' };
       } else if (masse) {
         const perimetre = masse[1]?.startsWith('widget') ? 'widget' : masse[1] ?? 'tous';
         action = { type: 'notes_supprimer', perimetre };
+      } else if (/^(?:note|enregistre|garde) (?:moi )?(?:tout|tt) (?:ca|cela)(?: (?:stp|svp))?$/.test(direct)) {
+        action = { type: 'notes_ajouter', source: 'derniere_reponse' };
       }
       if (action) return planZvi([action], demande, historique, '');
     }
@@ -4873,19 +5043,55 @@ if (!sb) {
       });
     }
     signal.throwIfAborted();
+    const lecture = {};
+    if (!image) {
+      document.dispatchEvent(new CustomEvent('renzvi:zvi-contexte', { detail: lecture }));
+      const champ = mounted.get('notes')?.box.querySelector('textarea.notes');
+      if (champ?.getClientRects().length && champ.selectionStart < champ.selectionEnd) lecture.note = [champ.selectionStart, champ.selectionEnd];
+      if (/\b(?:resum\w*|synthe\w*)\b/.test(direct) && /\b(?:notes?|(?:tout|tt) (?:ca|cela))\b/.test(direct)
+          && !await synchroniserOutilZvi({ type: 'notes_lire' })) return 'Tes notes ont des modifications en attente. Vérifie leur enregistrement, puis réessaie la synthèse.';
+    }
+    const trouves = ['taches','compte'].flatMap(widget => listOf(stored[widget]?.items).flatMap(item => {
+      const titre = item?.title ?? item?.text, date = item?.date ?? item?.due;
+      return typeof titre === 'string' && titre.trim().length >= 3 && direct.includes(texteZvi(titre))
+        ? [{ widget, titre: titre.slice(0, 140), ...(dateCompteValide(date) && {date}) }] : [];
+    })).slice(0, 6);
+    const contexte = !image && JSON.stringify({
+      jour, fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, page: pageName(currentPage), lecture,
+      segments, actions_precedentes: plansZvi.flatMap(p => p.plan.contexte()).slice(-10).map(e => ({...e, action: Object.fromEntries(Object.entries(e.action).filter(([k]) => k !== 'extrait')
+        .map(([k,v]) => [k, typeof v === 'string' ? v.slice(0, 140) : v]))})),
+      elements_du_tableau: trouves,
+    });
     const r = await iaDemander(sb, {
       travail: crypto.randomUUID(), type: 'zvi', texte: demande || 'Décris cette image.',
-      historique, image,
+      historique, image, ...(contexte && contexte.length <= 8000 && {contexte}),
     }, signal);
     signal.throwIfAborted();
     if (!r.ok) throw erreur(r.raison === 'fournisseur' ? 'Zvi est indisponible pour le moment. Réessaie dans un instant.' : r.message);
     if (planActuel !== 'worker') throw erreur('Zvi est inclus dans Worker.');
     const resultat = r.resultat;
     if (typeof resultat?.texte !== 'string') throw erreur('La réponse de Zvi est illisible.');
-    const actions = image ? [] : resultat.actions ?? (resultat.action ? [resultat.action] : []);
+    if (resultat.cartesEnregistrees > 0) cartesChanged();
+    const proposees = image ? [] : resultat.actions ?? (resultat.action ? [resultat.action] : []);
+    const actions = filtrerOutilsZvi(proposees, segments, jour, repere);
     const question = typeof resultat.question === 'string' ? resultat.question.trim() : '';
     const precision = /^[^.!?\r\n]{1,499}\?$/.test(question) ? question : '';
-    if (!actions.length) return [resultat.texte, precision].filter(Boolean).join('\n\n');
+    if (!image && (resultat.reprise || enAttente.length && /^(?:nan|non|en fait|plutot|je voulais dire)[ ,]/.test(direct))) {
+      const compatibles = actions.filter(a => enAttente.some(e => e.action.type === a.type));
+      const reprise = compatibles.length === 1 && precedent?.reprendre({proposition: compatibles[0]});
+      return reprise || precision || 'Quelle action veux-tu corriger ?';
+    }
+    const clauseCompte = segments.find(s => s.destination === 'compte');
+    if (!image && clauseCompte && ajoutCompteExpliciteZvi(clauseCompte.texte) && !actions.some(a => a.type === 'compte_ajouter')) {
+      if (precision && !proposees.length) return actions.length ? planZvi(actions, demande, historique, precision) : precision;
+      const titre = titreCompteZvi(clauseCompte.texte, jour, repere);
+      const date = dateZvi(clauseCompte.texte, jour, repere)?.date;
+      actions.push({type: 'compte_ajouter', titre, date});
+    }
+    if (resultat.synthese) return actions.length ? planZvi(actions, demande, historique, precision, resultat.texte) : resultat.texte;
+    if (!actions.length) return proposees.length
+      ? precision || 'Quel widget veux-tu utiliser pour cette action ?'
+      : [resultat.texte, precision].filter(Boolean).join('\n\n');
     return planZvi(actions, demande, historique, precision);
   }
   function configurerZvi() {
@@ -4904,6 +5110,7 @@ if (!sb) {
     $('setup').hidden = true;
     $('screen').hidden = false;
     for (const id of ['open-add', 'open-modes', 'bar-mode', 'favs', 'open-custom']) $(id).hidden = false;
+    actualiserCourrier();
     // Page vide : l'invitation reprend les carrés du logo, rangés comme un écran qui se remplit.
     $('board-empty').innerHTML = '<svg viewBox="0 0 264 148" aria-hidden="true"><rect class="tile-a" x="4" y="4" width="120" height="66" rx="14"/><path d="M22 26h50M22 40h76M22 54h36" fill="none" style="stroke:var(--on-accent)" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/><rect x="136" y="4" width="124" height="66" rx="14" fill="currentColor" opacity=".1"/><rect x="4" y="82" width="74" height="62" rx="14" fill="currentColor" opacity=".1"/><rect x="90" y="82" width="74" height="62" rx="14" fill="currentColor" opacity=".16"/><rect x="177" y="83" width="82" height="60" rx="13" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.500" stroke-dasharray="5 5"/><path d="M218 104v18M209 113h18" fill="none" stroke="currentColor" stroke-opacity=".6" stroke-width="1.800" stroke-linecap="round"/></svg><h2 id="empty-title"></h2><p>Choisis un premier widget dans le catalogue. Tu vois un aperçu avant de l\'ajouter, et tu peux le retirer quand tu veux.</p>';
     const start = el('div', 'actions');
@@ -5607,6 +5814,7 @@ if (!sb) {
     if (!plan || !PLANS[plan.id]) return;
     const changed = planActuel !== plan.id;
     planActuel = plan.id;
+    actualiserCourrier();
     if (changed) configurerZvi();
     if (changed) document.dispatchEvent(new Event('renzvi:plan'));
     if (changed && planActuel === 'worker' && loaded) chargerZvi();
@@ -5625,7 +5833,7 @@ if (!sb) {
     const ab = a.error ? null : a.data, fin = ab?.fin ? new Date(ab.fin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
     const quand = !fin ? '' : ab.statut === 'annule' ? ` · résilié, actif jusqu'au ${fin}` : ab.statut === 'essai' ? ` · essai jusqu'au ${fin}` : ` · renouvellement le ${fin}`;
     $('plan-info').textContent = `${prix} TTC par mois${quand}.`;
-    if (WHOP_TEST && ab?.fin) {
+    if ((WHOP_TEST || plan.id === 'worker') && ab?.fin) {
       const delay = Date.parse(ab.fin) - Date.now();
       if (delay > 0) planDeadline = setTimeout(loadPlan, Math.min(delay + 500, 2 ** 31 - 1));
     }
@@ -5778,6 +5986,7 @@ if (!sb) {
           return true;
         },
         closeAll: () => {
+          viderCourrier();
           zoom(null);
           modes?.close();
           for (const d of document.querySelectorAll('dialog[open]')) d.close();
@@ -5814,6 +6023,7 @@ if (!sb) {
   }
 
   const toLogin = () => {
+    viderCourrier();
     try { sessionStorage.removeItem('renzvi:espace'); } catch {}
     location.replace('login.html');
   };
@@ -5827,7 +6037,11 @@ if (!sb) {
   }
   check();
   // Après une déconnexion, le bouton Retour ne doit pas réafficher l'écran gardé en mémoire.
-  addEventListener('pagehide', e => { if (e.persisted) $('app').hidden = true; });
+  addEventListener('pagehide', e => {
+    if (!e.persisted) return;
+    viderCourrier();
+    $('app').hidden = true;
+  });
   addEventListener('pageshow', e => { if (e.persisted) check(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && userId) saluer($('hello').dataset.prenom ?? ''); });
   sb.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') toLogin(); });

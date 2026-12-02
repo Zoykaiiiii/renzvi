@@ -52,6 +52,14 @@ async function mockDb(context, rows = { ecran: ALL_WIDGETS }) {
     const req = route.request();
     if (req.method() === 'OPTIONS') return preflight(route);
     if (req.url().endsWith('/verrou_compte')) return json(route, 200, { ok: true, revision: null });
+    if (req.url().endsWith('/compte_ajouter')) {
+      if (db.compteSansRpc) return json(route, 404, {code: 'PGRST202'});
+      const {p_id, p_titre, p_date} = req.postDataJSON();
+      const items = db.rows.compte?.items ?? [];
+      if (items.length >= 5) return json(route, 200, {ok: false, message: 'Tu suis déjà 5 événements.'});
+      db.rows.compte = {items: [...items, {id: p_id, title: p_titre, date: p_date}]};
+      return json(route, 200, {ok: true, widget: 'compte', data: db.rows.compte});
+    }
     if (req.url().endsWith('get_my_referral')) return db.failRpc ? json(route, 500, { message: 'panne' }) : json(route, 200, [{ referral_code: 'ABCD1234', referral_count: 1 }]);
     if (req.url().endsWith('renzvi_plan')) return json(route, 200, 'gratuit');
     if (db.failClaim) return json(route, 500, { message: 'panne' });
@@ -891,7 +899,12 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('.add.stack');
     const w = section(page, 'compte');
-    const add = async (title, date) => { await w.getByRole('textbox', { name: "Nom de l'événement" }).fill(title); await w.getByLabel("Date de l'événement", { exact: true }).fill(date || ''); await w.getByRole('button', { name: 'Ajouter' }).click(); };
+    const add = async (title, date) => {
+      await w.getByRole('textbox', { name: "Nom de l'événement" }).fill(title);
+      await w.getByLabel("Date de l'événement", { exact: true }).fill(date || '');
+      await w.getByRole('button', { name: 'Ajouter' }).click();
+      await w.getByRole('button', { name: 'Ajouter' }).and(w.locator(':enabled')).waitFor();
+    };
     await add('', dayIso(3));
     assert.match(await w.locator('.note').textContent(), /Donne un nom/);
     await add('Sans date', '');
@@ -917,6 +930,9 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.equal(await w.locator('.row').count(), 5);
     await w.getByRole('button', { name: 'Supprimer : Passé' }).click();
     assert.equal(await w.locator('.row').count(), 4);
+    db.compteSansRpc = true;
+    await add('Ajout avant la mise à jour serveur', dayIso(8));
+    assert.equal(db.rows.compte.items.filter(item => item.title === 'Ajout avant la mise à jour serveur').length, 1);
     await shot(page, 'detente-compte');
     assert.deepEqual(errors, []);
     await context.close();

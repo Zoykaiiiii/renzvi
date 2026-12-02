@@ -3,6 +3,7 @@
 import postgres from 'npm:postgres@3.4.5';
 import { choisirFournisseur } from './fournisseur.ts';
 import { traiter } from './logique.ts';
+import { donneesZvi } from './lectures-zvi.ts';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { max: 3, prepare: false });
 const url = Deno.env.get('SUPABASE_URL')!, cle = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -29,4 +30,6 @@ const base = {
 const cleFal = Deno.env.get('FAL_KEY');
 const fournisseur = choisirFournisseur(Deno.env.get('IA_FOURNISSEUR'), cleFal?.trim());
 console.info('IA fournisseur', { fournisseur: fournisseur.nom, cleFalPresente: !!cleFal?.trim() });
-Deno.serve(req => traiter(req, { utilisateur, base, fournisseur }));
+Deno.serve(req => traiter(req, { utilisateur, base, fournisseur,
+  donneesZvi: (jeton, user) => donneesZvi(url, cle, jeton, user),
+}));

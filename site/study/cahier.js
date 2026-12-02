@@ -1621,7 +1621,18 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
   };
   if (!apercu) {
     document.addEventListener('renzvi:zvi-selection', selectionZvi);
+    document.addEventListener('renzvi:zvi-contexte', contexteZvi);
     document.addEventListener('renzvi:zvi-notes-cahier', rafraichirNotesZvi);
+  }
+
+  function contexteZvi({ detail }) {
+    const c = course(), chapitre = c?.chapters[chapterIndex];
+    if (!c || !chapitre || !box.classList.contains('cahier-open') || box.closest('[hidden],[inert]') || detail.cours) return;
+    Object.assign(detail, { cours: c.id, chapitre: chapitre.id });
+    if (passageZvi?.cours === c.id && passageZvi.chapitre === chapitre.id) {
+      const { page, offset: pos, length } = passageZvi;
+      detail.selection = { page, pos, length };
+    }
   }
 
   const onSaved = e => {
@@ -1666,6 +1677,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     document.removeEventListener('renzvi:revoir', onRevoir);
     document.removeEventListener('renzvi:zvi-cours', onZvi);
     document.removeEventListener('renzvi:zvi-selection', selectionZvi);
+    document.removeEventListener('renzvi:zvi-contexte', contexteZvi);
     document.removeEventListener('renzvi:zvi-notes-cahier', rafraichirNotesZvi);
     document.removeEventListener('renzvi:donnees', onSaved);
     document.removeEventListener('renzvi:importer', onPrefill);

@@ -1,14 +1,17 @@
 // La logique de la fonction « ia », séparée de Deno.serve pour être testée. Ordre : session vérifiée, entrée bornée,
 // crédits réservés en base (ia_reserver), appel au fournisseur avec délai et nouvelles tentatives bornées, puis
 // ia_terminer qui garde le résultat ou rend les crédits. La dépense fournisseur est comptée même en cas d'échec.
-import { ErreurFournisseur, type Fournisseur, type Message } from './fournisseur.ts';
+import { ErreurFournisseur, type Demande, type Fournisseur, type Message } from './fournisseur.ts';
 import { valider, SortieInvalide } from './valider.ts';
+import type { DonneesZvi } from './lectures-zvi.ts';
+import { tourZvi } from './tour-zvi.ts';
 
 export type Base = {
   reserver(user: string, travail: string, type: string, caracteres: number, cle: string | null): Promise<Record<string, unknown>>;
   terminer(travail: string, etat: string, resultat: unknown, depense: number, erreur: string | null, tentatives: number): Promise<unknown>;
 };
-export type Outils = { utilisateur(jeton: string): Promise<string | null>; base: Base; fournisseur: Fournisseur; delaiMs?: number; pauseMs?: number };
+export type Outils = { utilisateur(jeton: string): Promise<string | null>; base: Base; fournisseur: Fournisseur;
+  donneesZvi?: (jeton: string, user: string) => DonneesZvi; delaiMs?: number; pauseMs?: number };
 
 const TYPES = new Set(['cartes', 'resume', 'expliquer', 'quiz', 'zvi']);
 const TAILLE_MAX = 4 * 1024 * 1024 + 180_000;
@@ -33,13 +36,14 @@ export async function traiter(req: Request, o: Outils): Promise<Response> {
   } catch { return reponse(400, { ok: false, raison: 'entree' }); }
   if (!corps || typeof corps !== 'object') return reponse(400, { ok: false, raison: 'entree' });
   // Le navigateur n'envoie ni prix, ni solde, ni utilisateur : seulement le travail demandé. Le reste est ignoré.
-  const { travail, type, texte, consigne, cle, image, historique } = corps;
+  const { travail, type, texte, consigne, cle, image, historique, contexte } = corps;
   const zvi = type === 'zvi';
   if (typeof travail !== 'string' || !UUID.test(travail) || typeof type !== 'string' || !TYPES.has(type) || typeof texte !== 'string' || !texte.trim()
     || (consigne != null && (typeof consigne !== 'string' || consigne.length > 500)) || (cle != null && (typeof cle !== 'string' || cle.length > 200))) return reponse(400, { ok: false, raison: 'entree' });
   if (zvi && o.fournisseur.nom === 'simule') return reponse(503, { ok: false, raison: 'ia_desactivee' });
   if (zvi && (texte.length > 4000 || (image != null && (typeof image !== 'string' || image.length > 4 * 1024 * 1024 + 30
     || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image)))
+    || (contexte != null && (typeof contexte !== 'string' || contexte.length > 8000))
     || (historique != null && (!Array.isArray(historique) || historique.length > 6 || !historique.every(m =>
       m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.length <= 4000))))) {
     return reponse(400, { ok: false, raison: 'entree' });
@@ -57,30 +61,34 @@ export async function traiter(req: Request, o: Outils): Promise<Response> {
   while (essai < TENTATIVES) {
     essai++;
     const signal = AbortSignal.timeout(o.delaiMs ?? 30_000);
-    try {
-      const course = o.fournisseur.generer({ type, texte, consigne: consigne as string | undefined, historique: messages, image: photo }, signal);
-      // Le délai coupe l'attente même si le fournisseur n'écoute pas le signal.
-      const r = await Promise.race([course, new Promise<never>((_, ko) => signal.addEventListener('abort', () => {
-        // fal peut déjà avoir facturé la requête : conserver l'estimation et éviter un deuxième envoi.
-        ko(new ErreurFournisseur('délai dépassé', !fal, fal ? Number(reserve.estimation_centimes ?? 0) : 0));
-      }))]);
+    let appels = 0;
+    const generer = async (demande: Demande) => {
+      appels++;
+      const r = await o.fournisseur.generer(demande, signal);
       depense += r.depenseCentimes;
-      // Une sortie mal formée ne sera pas meilleure au prochain essai : le travail échoue et les crédits sont rendus.
-      let propre;
-      try { propre = valider(type, r.sortie, texte, !!photo); } catch (e) {
-        if (!(e instanceof SortieInvalide)) throw e;
-        derniere = `sortie invalide : ${e.message}`;
-        break;
-      }
+      return r.sortie;
+    };
+    try {
+      const demande = { type, texte, consigne: consigne as string | undefined, historique: messages,
+        contexte: zvi && typeof contexte === 'string' ? contexte : undefined, image: photo };
+      const course = zvi && !photo && o.donneesZvi
+        ? tourZvi(demande, travail, o.donneesZvi(jeton, user), signal, generer)
+        : generer(demande).then(sortie => valider(type, sortie, texte, !!photo));
+      // Le délai coupe l'attente même si le fournisseur n'écoute pas le signal.
+      const propre = await Promise.race([course, new Promise<never>((_, ko) => signal.addEventListener('abort', () => {
+        // fal peut déjà avoir facturé la requête : conserver l'estimation et éviter un deuxième envoi.
+        ko(new ErreurFournisseur('délai dépassé', !fal, fal && appels ? Number(reserve.estimation_centimes ?? 0) : 0));
+      }))]);
       await o.base.terminer(travail, 'reussi', propre, depense, null, essai);
       return reponse(200, { ok: true, travail, credits: reserve.credits, solde: reserve.solde, resultat: propre });
     } catch (e) {
       // Une erreur imprévue reste dans les journaux du serveur : la personne ne voit qu'un code neutre.
-      if (!(e instanceof ErreurFournisseur)) console.error(e);
+      if (e instanceof SortieInvalide) { derniere = `sortie invalide : ${e.message}`; break; }
+      if (!(e instanceof ErreurFournisseur)) console.error(zvi ? 'Erreur interne du tour Zvi' : e);
       const err = e instanceof ErreurFournisseur ? e : new ErreurFournisseur('interne', false);
       depense += err.depenseCentimes;
       derniere = err.message;
-      if (!err.reessayable) break;
+      if (!err.reessayable || appels > 1) break;
       if (essai < TENTATIVES) await new Promise(ok => setTimeout(ok, (o.pauseMs ?? 800) * essai));
     }
   }

@@ -49,19 +49,27 @@ function actionsZvi(s: Record<string, unknown>): ActionZvi[] {
   });
 }
 
-export function valider(type: string, brute: unknown, texte: string, avecImage = false) {
+export function objetValide(brute: unknown): Record<string, unknown> {
   let s: Record<string, unknown>;
   try { s = typeof brute === 'string' ? JSON.parse(brute.replace(/^```(?:json)?\s*|\s*```$/g, '')) : brute as Record<string, unknown>; } catch { throw new SortieInvalide('réponse illisible'); }
   if (!s || typeof s !== 'object') throw new SortieInvalide('réponse vide');
-  if (type === 'zvi') {
-    const texte = typeof s.texte === 'string' ? s.texte.trim().slice(0, 4000) : '';
-    if (!texte) throw new SortieInvalide('message absent');
-    const actions = avecImage ? [] : actionsZvi(s);
-    const question = typeof s.question === 'string' ? s.question.trim() : '';
-    // Compatibilité avec les onglets chargés avant le changement du format.
-    const action = actions.length === 1 && actions[0].valeur ? actions[0] : null;
-    return { texte, actions, action, ...(/^[^.!?\r\n]{1,499}\?$/.test(question) && { question }) };
-  }
+  return s;
+}
+
+export function planValide(brute: unknown, avecImage = false) {
+  const s = objetValide(brute);
+  const texte = typeof s.texte === 'string' ? s.texte.trim().slice(0, 4000) : '';
+  if (!texte) throw new SortieInvalide('message absent');
+  const actions = avecImage ? [] : actionsZvi(s);
+  const question = typeof s.question === 'string' ? s.question.trim() : '';
+  const action = actions.length === 1 && actions[0].valeur ? actions[0] : null;
+  return { texte, actions, action, ...(!avecImage && s.reprise === true && { reprise: true }),
+    ...(/^[^.!?\r\n]{1,499}\?$/.test(question) && { question }) };
+}
+
+export function valider(type: string, brute: unknown, texte: string, avecImage = false) {
+  if (type === 'zvi') return planValide(brute, avecImage);
+  const s = objetValide(brute);
   const source = (citation: unknown) => { const r = retrouver(texte, citation); return r ? { citation: court(citation, 200), ...r } : null; };
   if (type === 'cartes') {
     if (!Array.isArray(s.cartes)) throw new SortieInvalide('cartes absentes');

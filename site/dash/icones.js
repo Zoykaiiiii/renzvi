@@ -3,6 +3,7 @@
 (() => {
   const I = {
     fichier: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3h8L19 7.5v12a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5Z"/><path d="M14.5 3v4.5H19"/>',
+    courrier: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
     cahier: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 11.5h3.5"/>',
     cartes: '<path d="M7 5h11.5A2.5 2.5 0 0 1 21 7.5v7"/><rect x="3" y="8" width="14.5" height="11" rx="2.2"/><path d="M7 12.5h6.5M7 15.5h4"/>',
     revisions: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>',
