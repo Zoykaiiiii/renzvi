@@ -15,6 +15,25 @@ const CAHIER_MARKDOWN = /^#{1,2}\s+\S/;
 const cahierUserError = text => Object.assign(new Error(text), { user: true });
 const CAHIER_UNCLASSIFIED = 'Sans matière';
 const cahierSubjectName = subject => subject === CAHIER_UNCLASSIFIED ? renzviT('unclassified') : subject;
+const cahierDriveIcon = () => Object.assign(el('img', 'cahier-drive-icon'), {
+  src: 'study/google-drive.png', width: 20, height: 20, alt: '', onerror(event) { event.currentTarget.style.visibility = 'hidden'; },
+});
+function cahierDriveUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  try {
+    const url = new URL(value);
+    return url.origin === 'https://drive.google.com' && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
+function cahierDriveSource(drive) {
+  if (!drive) return null;
+  const source = el('p', 'cahier-drive-source', renzviT('driveSource'));
+  const url = cahierDriveUrl(drive.url);
+  if (url) source.append(Object.assign(el('a', 'link', renzviT('driveOriginal')), {
+    href: url, target: '_blank', rel: 'noopener noreferrer',
+  }));
+  return source;
+}
 
 // Sans accents ni majuscules, mais de la même longueur que le texte : une position trouvée vaut aussi dans le texte d'origine.
 function cahierFold(text) {
@@ -640,7 +659,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     else focusOpen();
   }
   const onKey = e => {
-    if (e.key !== 'Escape' || !box.classList.contains('cahier-open')) return;
+    if (e.key !== 'Escape' || importDialog?.open || !box.classList.contains('cahier-open')) return;
     if (e.target.closest?.('dialog[open], #renzvi-chat')) return;
     e.stopPropagation();
     if (!carnet?.escape()) closeReader();
@@ -699,10 +718,11 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     const promise = (async () => {
       const { data: blob, error } = await store.download(pathOf(c, 'texte.json'));
       if (error || !blob) throw new Error('texte absent');
-      const pages = listOf(JSON.parse(await blob.text())?.pages).filter(p => typeof p === 'string');
+      const data = JSON.parse(await blob.text());
+      const pages = listOf(data?.pages).filter(p => typeof p === 'string');
       if (!pages.length) throw new Error('texte vide');
       c.chapters = cahierTidy(c.chapters, pages);
-      return { pages, folded: null };
+      return { pages, folded: null, drive: data?.drive };
     })();
     texts.set(c.id, promise);
     promise.catch(() => texts.delete(c.id));
@@ -845,6 +865,10 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     if (!c.text_chars) {
       showPreview();
       const reader = el('div', 'cahier-text');
+      loadText(c).then(text => {
+        const source = cahierDriveSource(text.drive);
+        if (source && reader.isConnected) reader.prepend(source);
+      }, () => {});
       reader.append(el('p', 'cahier-alert', "Ce PDF est un scan ou une série de photos. Tu peux consulter ses pages d’origine."));
       for (let p = 0; p < c.page_count; p++) {
         const row = el('div', 'cahier-page');
@@ -873,6 +897,8 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     reader.tabIndex = 0;
     reader.ariaLabel = `Texte du chapitre ${ch.title}`;
     reader.append(Object.assign(el('h3', 'cahier-title', ch.title), { translate: false }));
+    const source = cahierDriveSource(text.drive);
+    if (source) reader.append(source);
     const parts = cahierSlices(text.pages, ch, c.chapters[chapterIndex + 1]);
     // La ligne du titre est déjà affichée en tête : on ne la répète pas dans le texte.
     const first = parts[0], line = first && text.pages[first.page].slice(first.start).match(/^[ \t]*([^\n]*)\n?/);
@@ -1190,6 +1216,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
 
   function openImport(preset = {}, onCancel) {
     if (importDialog?.open) return;
+    closeImport();
     const dialog = importDialog = el('dialog', 'glass cahier-import-dialog');
     const heading = Object.assign(el('h2', '', renzviT('importCourse')), { tabIndex: -1, autofocus: true });
     dialog.ariaLabel = heading.textContent;
@@ -1201,9 +1228,17 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
 
     const file = Object.assign(el('input'), { type: 'file', hidden: true });
     const choose = button('ghost cahier-file', '', () => file.click());
+    const chooseLabel = el('span');
+    choose.append(window.renzviIcone('fichier'), chooseLabel);
+    const drive = button('ghost cahier-file cahier-drive', '', chooseDrive);
+    drive.title = renzviT('chooseDrive');
+    drive.append(cahierDriveIcon(), el('span', '', drive.title));
+    const choices = el('div', 'cahier-source-buttons');
+    choices.append(choose, drive);
     const chosen = el('span', 'cahier-chosen');
     const fileRow = el('div', 'cahier-filerow');
-    fileRow.append(choose, chosen, file);
+    fileRow.setAttribute('aria-live', 'polite');
+    fileRow.append(chosen);
     const source = el('div', 'cahier-source');
     const uid = crypto.randomUUID();
     const feedback = (key, role) => {
@@ -1215,18 +1250,28 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     const titleError = feedback('nom', 'alert'), sourceError = feedback('source', 'alert'), status = feedback('status', 'status');
     title.setAttribute('aria-describedby', titleError.id);
     choose.setAttribute('aria-describedby', sourceError.id);
+    drive.setAttribute('aria-describedby', sourceError.id);
     const progress = Object.assign(el('progress', 'cahier-progress'), { hidden: true, max: 1, value: 0, ariaLabel: renzviT('importing') });
     const submit = Object.assign(el('button', 'primary', renzviT('import')), { type: 'submit' });
     const cancel = button('ghost', renzviT('cancel'), () => {
       if (cancel.disabled) return;
       if (job) { job.abort(); return; }
+      selecting?.abort();
       closeImport();
       onCancel?.();
     });
     dialog.oncancel = e => { e.preventDefault(); cancel.click(); };
+    dialog.onclose = () => {
+      if (dialog.open) return;
+      selecting?.abort();
+      if (!cancel.disabled) job?.abort();
+    };
     const actions = el('div', 'cahier-actions');
     actions.append(submit, cancel);
-    let isText = false, paste = null;
+    let isText = false, paste = null, selectedDrive = null, selecting = null, picker = null;
+    const config = Object.fromEntries(['client-id', 'api-key', 'project-number'].map(key => [key,
+      document.querySelector(`meta[name="flowzvi-drive-${key}"]`)?.content]));
+    const configured = Object.values(config).every(Boolean);
     const toggle = button('link cahier-import-toggle', '', () => setSource(!isText, true));
     const clear = (control, message) => { control?.removeAttribute('aria-invalid'); message.textContent = ''; };
     const report = (message, text, control) => {
@@ -1236,19 +1281,80 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
       control?.focus();
     };
     function showFile() {
-      const name = file.files[0]?.name ?? '';
-      chosen.hidden = !name;
+      const name = selectedDrive?.name ?? file.files[0]?.name ?? '';
+      fileRow.hidden = !name;
       chosen.title = chosen.textContent = name;
-      const prompt = renzviT(isText ? 'chooseText' : 'choosePdf');
-      choose.textContent = name ? renzviT('replaceFile') : prompt;
-      choose.ariaLabel = name ? renzviT('replaceNamedFile', name) : prompt;
+      fileRow.replaceChildren(selectedDrive ? cahierDriveIcon() : window.renzviIcone('fichier'), chosen);
+      if (selectedDrive) fileRow.append(el('span', 'visually-hidden', renzviT('driveSource')));
+      chooseLabel.textContent = renzviT(isText ? 'chooseText' : 'choosePdf');
+      drive.toggleAttribute('data-selected', Boolean(selectedDrive));
+      if (!title.value.trim() && name) {
+        const ext = isText ? /\.(txt|md)$/i : /\.pdf$/i;
+        title.value = name.replace(ext, '').trim().slice(0, CAHIER.title);
+        if (title.value) clear(title, titleError);
+      }
+    }
+    async function prepareDrive() {
+      drive.disabled = true;
+      try {
+        const api = await import('./drive-picker.js');
+        await api.preparePicker();
+        picker = api;
+      } catch {
+        if (dialog.open && !isText) report(sourceError, renzviT('driveUnavailable'));
+      } finally { if (!job && !selecting) drive.disabled = false; }
+    }
+    async function chooseDrive() {
+      if (!configured) return report(sourceError, renzviT('driveNotConfigured'), drive);
+      if (!picker) return void prepareDrive();
+      selecting = new AbortController();
+      const signal = selecting.signal;
+      const panel = {
+        suspend() {
+          // Picker monte sa propre fenêtre en dehors du dialog natif.
+          dialog.close();
+          dialog.hidden = true;
+          dialog.show();
+        },
+        resume() {
+          if (signal.aborted || gone || !dialog.open || !dialog.isConnected) return;
+          dialog.close();
+          dialog.hidden = false;
+          dialog.showModal();
+        },
+      };
+      for (const control of [drive, choose, submit, toggle]) control.disabled = true;
+      status.classList.remove('msg');
+      status.textContent = renzviT('driveOpening');
+      try {
+        const result = await picker.pickPdf({ clientId: config['client-id'], apiKey: config['api-key'],
+          projectNumber: config['project-number'], locale: document.documentElement.lang.split('-')[0] }, signal, panel, CAHIER.pdfBytes);
+        if (!result || signal.aborted || !dialog.open) return;
+        file.value = '';
+        selectedDrive = result;
+        clear(choose, sourceError);
+        clear(drive, sourceError);
+        showFile();
+      } catch (error) {
+        if (!signal.aborted && dialog.open) report(sourceError, renzviT(...(error?.drive ?? ['driveUnavailable'])), drive);
+      } finally {
+        selecting = null;
+        if (dialog.open && !dialog.hidden) {
+          status.textContent = '';
+          for (const control of [drive, choose, submit, toggle]) control.disabled = false;
+          if (!signal.aborted) drive.focus({ preventScroll: true });
+        }
+      }
     }
     function setSource(text, focus = false) {
       isText = text;
       file.value = '';
+      selectedDrive = null;
+      drive.hidden = text;
       file.accept = text ? '.txt,.md,text/plain,text/markdown' : '.pdf,application/pdf';
       showFile();
       clear(choose, sourceError);
+      clear(drive, sourceError);
       clear(paste, sourceError);
       status.textContent = '';
       toggle.textContent = renzviT(text ? 'importPdf' : 'pasteText');
@@ -1258,7 +1364,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
         paste.setAttribute('aria-describedby', sourceError.id);
         paste.oninput = () => clear(paste, sourceError);
       }
-      source.replaceChildren(...(text ? [paste, fileRow] : [fileRow]), sourceError);
+      source.replaceChildren(...(text ? [paste] : []), choices, fileRow, file, sourceError);
       if (focus) (text ? paste : choose).focus({ preventScroll: true });
     }
     form.append(label, titleError, source, actions, progress, status, toggle);
@@ -1266,41 +1372,40 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     setSource(Boolean(preset.text));
     title.oninput = () => clear(title, titleError);
     file.onchange = () => {
+      if (file.files[0]) selectedDrive = null;
       showFile();
       clear(choose, sourceError);
-      if (!title.value.trim() && file.files[0]) {
-        const ext = isText ? /\.(txt|md)$/i : /\.pdf$/i;
-        title.value = file.files[0].name.replace(ext, '').trim().slice(0, CAHIER.title);
-        if (title.value) clear(title, titleError);
-      }
+      clear(drive, sourceError);
     };
     const setBusy = busy => {
       submit.textContent = renzviT(busy ? 'importing' : 'import');
-      for (const input of [submit, title, file, choose, toggle, paste].filter(Boolean)) input.disabled = busy;
+      for (const input of [submit, title, file, choose, drive, toggle, paste].filter(Boolean)) input.disabled = busy;
       if (!busy) { cancel.disabled = false; progress.hidden = true; }
     };
     form.onsubmit = async e => {
       e.preventDefault();
-      if (job) return;
-      const f = file.files[0], pasted = isText ? paste.value.trim() : '', name = title.value.trim();
-      const isPdf = !isText, field = f || isPdf ? choose : paste;
+      if (job || selecting) return;
+      let f = file.files[0];
+      const pasted = isText ? paste.value.trim() : '', name = title.value.trim();
+      const isPdf = !isText, field = selectedDrive ? drive : f || isPdf ? choose : paste;
       status.textContent = '';
       status.classList.remove('msg');
       clear(title, titleError);
       clear(choose, sourceError);
+      clear(drive, sourceError);
       clear(paste, sourceError);
       if (!name) return report(titleError, renzviT('courseNameRequired'), title);
-      if (!f && !pasted) return report(sourceError, renzviT(isPdf ? 'pdfRequired' : 'textRequired'), field);
-      if (isPdf && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return report(sourceError, renzviT('pdfRequired'), choose);
+      if (!f && !pasted && !selectedDrive) return report(sourceError, renzviT(isPdf ? 'pdfRequired' : 'textRequired'), field);
+      if (isPdf && f && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return report(sourceError, renzviT('pdfRequired'), choose);
       if (!isPdf && f && !/^text\//.test(f.type) && !/\.(txt|md)$/i.test(f.name)) return report(sourceError, renzviT('textFileType'), choose);
-      const original = f ?? new Blob([pasted], { type: 'text/plain' });
       const max = isPdf ? CAHIER.pdfBytes : CAHIER.textBytes;
-      if (original.size > max) return report(sourceError, renzviT(isPdf ? 'pdfTooLarge' : 'textTooLarge', max / 1048576), field);
+      if (f?.size > max) return report(sourceError, renzviT(isPdf ? 'pdfTooLarge' : 'textTooLarge', max / 1048576), field);
 
       job = new AbortController();
       const signal = job.signal;
       setBusy(true);
       let saving = false;
+      let downloading = false;
       try {
         const { data: plan } = await sb.rpc('renzvi_plan');
         const limit = CAHIER_LIMITS[plan];
@@ -1310,6 +1415,14 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
           if (count >= limit) return report(status, renzviT('importQuota', limit));
         }
         signal.throwIfAborted();
+        if (selectedDrive) {
+          downloading = true;
+          status.textContent = renzviT('driveDownloading');
+          f = await selectedDrive.download(signal);
+          downloading = false;
+        }
+        const original = f ?? new Blob([pasted], { type: 'text/plain' });
+        if (original.size > max) return report(sourceError, renzviT(isPdf ? 'pdfTooLarge' : 'textTooLarge', max / 1048576), field);
         const read = isPdf
           ? await cahierReadPdf(f, (n, total) => {
             progress.hidden = false;
@@ -1334,8 +1447,9 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
         status.textContent = renzviT('importSaving');
         cancel.disabled = true; // l'envoi est court : l'interrompre laisserait des fichiers sans cours
         const files = [pathOf(c, originalName(c)), pathOf(c, 'texte.json')];
+        const driveSource = selectedDrive ? { url: cahierDriveUrl(selectedDrive.url) } : undefined;
         let error = (await store.upload(files[0], original, { contentType: isPdf ? 'application/pdf' : 'text/plain', upsert: false })).error;
-        if (!error) error = (await store.upload(files[1], new Blob([JSON.stringify({ v: 1, pages: read.pages })], { type: 'application/json' }), { contentType: 'application/json', upsert: false })).error;
+        if (!error) error = (await store.upload(files[1], new Blob([JSON.stringify({ v: 1, pages: read.pages, drive: driveSource })], { type: 'application/json' }), { contentType: 'application/json', upsert: false })).error;
         if (!error) error = (await sb.from('study_courses').insert(c)).error;
         if (error) {
           await store.remove(files);
@@ -1345,7 +1459,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
         if (gone) return;
         closeImport();
         courses.push(c);
-        texts.set(c.id, Promise.resolve({ pages: read.pages, folded: null }));
+        texts.set(c.id, Promise.resolve({ pages: read.pages, folded: null, drive: driveSource }));
         openCourse(c.id);
         expand(true);
         carnet?.showCourse?.();
@@ -1355,8 +1469,10 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
         if (gone) return;
         if (err?.name === 'AbortError' || signal.aborted) status.textContent = renzviT('importCancelled');
         else {
-          if (!err?.user) console.error(err);
-          const message = err?.user ? err.message : renzviT(saving ? 'importSaveError' : isPdf ? 'pdfUnreadable' : 'textUnreadable');
+          if (!err?.user && !downloading) console.error(err);
+          const message = err?.drive ? renzviT(...err.drive) : err?.user ? err.message
+            : renzviT(downloading ? 'driveUnavailable' : saving ? 'importSaveError' : isPdf ? 'pdfUnreadable' : 'textUnreadable');
+          if (downloading) status.textContent = '';
           setBusy(false);
           report(saving ? status : sourceError, message, saving ? null : field);
         }
@@ -1367,6 +1483,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     };
     box.append(dialog);
     dialog.showModal();
+    if (configured) void prepareDrive();
   }
 
   async function downloadOriginal() {

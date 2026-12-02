@@ -145,12 +145,172 @@ async function imageEntiere(viewer) {
   }), 'les quatre bords de l’image ajustée sont visibles, sans défilement ni déformation');
 }
 
+async function checkDrive(browser, base, shot) {
+  const sample = fresh();
+  const pdf = await makePdf(browser, '<h1>Les institutions</h1><p>Le Parlement participe à la rédaction et au vote des lois.</p>');
+  const { page, context, errors } = await openBoard(browser, base, sample, {
+    viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce',
+  });
+  const filename = 'Droit constitutionnel — Les institutions, le Parlement et les procédures législatives — Polycopié complet du semestre.pdf';
+  const original = 'https://drive.google.com/file/d/testPdf/view?resourcekey=testKey';
+  const scope = 'https://www.googleapis.com/auth/drive.file';
+  let tooBig = false, denied = false, downloads = 0, metadata = 0;
+  try {
+    await page.route('https://accounts.google.com/gsi/client', route => route.fulfill({
+      contentType: 'text/javascript', body: `window.google = { accounts: { oauth2: {
+        hasGrantedAllScopes: (response, scope) => response.scope === scope,
+        initTokenClient(options) {
+          if (options.scope !== '${scope}' || options.include_granted_scopes !== false ||
+              options.client_id !== 'cahier-test.apps.googleusercontent.com') throw new Error('Invalid scope');
+          window.driveConsents = (window.driveConsents ?? 0) + 1;
+          return { requestAccessToken() { options.callback({ access_token: 'test-token', scope: options.scope }); } };
+        }
+      } } };`,
+    }));
+    await page.route('https://apis.google.com/js/api.js', route => route.fulfill({
+      contentType: 'text/javascript', body: `window.gapi = { load(name, options) {
+        class DocsView { setMimeTypes(value) { this.type = value; return this; } setMode() { return this; } }
+        class PickerBuilder {
+          addView(view) { if (view.type !== 'application/pdf') throw new Error('Invalid PDF filter'); return this; }
+          setAppId(id) { if (id !== '1234') throw new Error('Invalid app id'); return this; }
+          setDeveloperKey(key) { if (key !== 'mock_key') throw new Error('Invalid key'); return this; }
+          setOAuthToken(token) { if (token !== 'test-token') throw new Error('Invalid token'); return this; }
+          setOrigin(origin) { if (origin !== location.origin) throw new Error('Invalid origin'); return this; }
+          setLocale() { return this; }
+          setMaxItems(max) { if (max !== 1) throw new Error('Invalid limit'); return this; }
+          setSelectableMimeTypes(type) { if (type !== 'application/pdf') throw new Error('Invalid MIME'); return this; }
+          setCallback(callback) { this.callback = callback; return this; }
+          build() {
+            const dialog = document.createElement('dialog');
+            dialog.setAttribute('aria-label', 'Sélecteur Drive de test');
+            const add = (name, data) => {
+              const button = document.createElement('button');
+              button.textContent = name;
+              button.onclick = () => this.callback(data);
+              dialog.append(button);
+            };
+            add('Sélectionner ce PDF', { action: 'picked', docs: [{ id: 'testPdf', resourceKey: 'testKey' }] });
+            add('Fermer Picker', { action: 'cancel' });
+            return { setVisible() { document.body.append(dialog); dialog.showModal(); }, dispose() { dialog.close(); dialog.remove(); } };
+          }
+        }
+        window.google.picker = { DocsView, PickerBuilder, ViewId: { DOCS: 1 }, DocsViewMode: { LIST: 1 },
+          Response: { ACTION: 'action', DOCUMENTS: 'docs' }, Document: { ID: 'id', RESOURCE_KEY: 'resourceKey' },
+          Action: { PICKED: 'picked', CANCEL: 'cancel' } };
+        options.callback();
+      } };`,
+    }));
+    await page.route('https://www.googleapis.com/drive/v3/files/**', route => {
+      const req = route.request();
+      if (req.method() === 'OPTIONS') return preflight(route);
+      assert.equal(req.headers().authorization, 'Bearer test-token');
+      assert.equal(req.headers()['x-goog-drive-resource-keys'], 'testPdf/testKey');
+      const url = new URL(req.url());
+      assert.equal(url.pathname, '/drive/v3/files/testPdf');
+      if (url.searchParams.get('alt') === 'media') {
+        downloads++;
+        if (denied) return json(route, 403, { error: 'access denied' });
+        return route.fulfill({ status: 200, contentType: 'application/pdf', body: pdf, headers: CORS });
+      }
+      metadata++;
+      return json(route, 200, { name: filename, size: String(tooBig ? 21 * 1048576 : pdf.length), mimeType: 'application/pdf',
+        capabilities: { canDownload: true }, webViewLink: original });
+    });
+    let dialog = await openImport(page);
+    await dialog.getByRole('button', { name: 'Importer depuis Google Drive' }).click();
+    await dialog.getByText(/Google Drive n’est pas configuré/).waitFor();
+    await dialog.getByRole('button', { name: 'Annuler' }).click();
+    await page.evaluate(config => {
+      for (const [key, value] of Object.entries(config)) document.querySelector(`meta[name="flowzvi-drive-${key}"]`).content = value;
+    }, { 'client-id': 'cahier-test.apps.googleusercontent.com', 'api-key': 'mock_key', 'project-number': '1234' });
+    dialog = await openImport(page);
+    const local = dialog.getByRole('button', { name: 'Choisir un PDF' });
+    const drive = dialog.getByRole('button', { name: 'Importer depuis Google Drive' });
+    const submit = dialog.getByRole('button', { name: 'Importer', exact: true });
+    const title = dialog.getByLabel('Nom du cours');
+    await page.waitForFunction(() => !document.querySelector('.cahier-drive').disabled);
+    assert.equal(await page.evaluate(() => window.driveConsents), undefined);
+    const fits = async () => {
+      assert.ok(await dialog.evaluate(d => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1 && d.scrollTop === 0));
+      const actions = await Promise.all([local, drive, submit].map(button => button.boundingBox()));
+      assert.ok(actions.every(r => r && r.y > 0 && r.y + r.height <= 568 && r.x >= 0 && r.x + r.width <= 320));
+      assert.equal(actions[0].height, actions[1].height);
+      assert.ok(actions[0].y < actions[1].y);
+    };
+    await fits();
+    const icon = drive.locator('img');
+    await icon.evaluate(img => img.decode());
+    assert.equal(await icon.evaluate(img => img.getBoundingClientRect().width), 20);
+    await shot(page, 'flowzvi-drive-import-initial');
+
+    const pick = async label => {
+      await drive.click();
+      const picker = page.getByRole('dialog', { name: 'Sélecteur Drive de test' });
+      assert.equal(await dialog.isVisible(), false);
+      await picker.getByRole('button', { name: label }).click();
+      await dialog.waitFor();
+    };
+    tooBig = true;
+    await pick('Sélectionner ce PDF');
+    await dialog.getByText(/PDF est trop lourd/).waitFor();
+    assert.equal(await drive.getAttribute('aria-invalid'), 'true');
+    assert.equal(downloads, 0);
+    tooBig = false;
+    await pick('Sélectionner ce PDF');
+    await dialog.locator('.cahier-chosen').waitFor();
+    assert.equal(await dialog.locator('.cahier-chosen').textContent(), filename);
+    assert.equal(await title.inputValue(), filename.replace(/\.pdf$/, '').slice(0, 120));
+    assert.equal(await dialog.locator('.cahier-filerow img').getAttribute('src'), await icon.getAttribute('src'));
+    await fits();
+    await shot(page, 'flowzvi-drive-import-fichier');
+    await title.fill('Mon cours de droit constitutionnel');
+    for (const [theme, glass] of [['dark', false], ['light', true], ['light', false]]) {
+      await page.evaluate(([theme, glass]) => {
+        document.documentElement.dataset.theme = theme;
+        document.body.classList.toggle('has-wall', glass);
+      }, [theme, glass]);
+      await fits();
+      assert.equal(await icon.evaluate(img => getComputedStyle(img).objectFit), 'contain');
+    }
+    await pick('Fermer Picker');
+    assert.equal(await title.inputValue(), 'Mon cours de droit constitutionnel');
+    assert.equal(await dialog.locator('.cahier-chosen').textContent(), filename);
+    assert.equal(metadata, 2);
+    assert.equal(downloads, 0);
+    denied = true;
+    await submit.click();
+    await dialog.getByText(/Accès au PDF refusé ou expiré/).waitFor();
+    assert.equal(await drive.getAttribute('aria-invalid'), 'true');
+    assert.equal(sample.courses.length, 0);
+    denied = false;
+    await pick('Sélectionner ce PDF');
+    await dialog.waitFor();
+    await submit.click();
+    const w = cahier(page);
+    const link = w.getByRole('link', { name: 'Ouvrir l’original' });
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), original);
+    assert.match(await w.getAttribute('class'), /cahier-open/);
+    assert.equal(sample.courses.length, 1);
+    assert.equal(sample.courses[0].title, 'Mon cours de droit constitutionnel');
+    assert.equal(sample.courses[0].file_name, filename);
+    assert.equal(downloads, 2);
+    await page.reload();
+    await w.getByRole('button', { name: 'Ouvrir le cahier' }).click();
+    assert.equal(await link.getAttribute('href'), original);
+    assert.deepEqual(errors, []);
+    console.log('ok Drive à 320 px, trois thèmes, PDF au nom long, annulation, refus, limite, lecteur et rechargement');
+  } finally { await context.close(); }
+}
+
 (async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
   const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: false }); };
   try {
+    await checkDrive(browser, base, shot);
+    if (process.env.DRIVE_ONLY) return;
     // 1. Les règles de découpage, directement dans la page.
     {
       const db = fresh();
@@ -394,7 +554,7 @@ async function imageEntiere(viewer) {
         assert.equal(await name.inputValue(), 'Mon cours');
         await name.fill('Mon titre personnalisé');
         const replace = page.waitForEvent('filechooser');
-        await dialog.getByRole('button', { name: 'Remplacer Mon cours.PDF' }).click();
+        await dialog.getByRole('button', { name: 'Choisir un PDF' }).click();
         const filename = 'Polycopié très détaillé sur les sources du droit et la responsabilité civile.pdf';
         await (await replace).setFiles({ name: filename, mimeType: 'application/pdf', buffer: pdf });
         assert.equal(await name.inputValue(), 'Mon titre personnalisé');
