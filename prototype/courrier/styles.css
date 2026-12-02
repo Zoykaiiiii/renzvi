@@ -209,7 +209,7 @@
 .courrier-connect-status { color: var(--slate); overflow-wrap: anywhere; }
 :root[data-fini=poli] .courrier-connect-status { color: var(--poli-slate); }
 .courrier-connect-status[role=alert] { color: var(--error); }
-.courrier-connect-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 26px; }
+.courrier-connect-actions { display: grid; justify-items: center; gap: 4px; margin-top: 26px; }
 .courrier-cancel { padding: 0 10px; border: 0; border-radius: var(--r-control); background: transparent; font-size: 14px; min-height: 44px; }
 .courrier button.courrier-google {
   display: inline-flex; justify-content: center; align-items: center; gap: 10px;

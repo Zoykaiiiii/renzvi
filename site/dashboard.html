@@ -4702,14 +4702,14 @@ if (!sb) {
     courrierButton.disabled = true;
     try {
       if (!unmountCourrier) {
-        const css = document.querySelector('link[href="dash/courrier.css"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
-          rel: 'stylesheet', href: 'dash/courrier.css',
+        const css = document.querySelector('link[href="dash/courrier.css?v=2"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
+          rel: 'stylesheet', href: 'dash/courrier.css?v=2',
         }));
         const ready = css.sheet ? Promise.resolve() : new Promise((resolve, reject) => {
           css.onload = resolve;
           css.onerror = () => { css.remove(); reject(new Error('Mail indisponible')); };
         });
-        courrierLoading = Promise.all([import('./dash/courrier.js'), ready]);
+        courrierLoading = Promise.all([import('./dash/courrier.js?v=2'), ready]);
         const [{ mountCourrier }] = await courrierLoading;
         if (generation !== courrierGeneration) return;
         const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');

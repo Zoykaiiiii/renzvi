@@ -238,11 +238,11 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
         {!configured && <p className="courrier-connect-status">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
         {error && <p className="courrier-connect-status" role="alert">{error}</p>}
         <div className="courrier-connect-actions">
-          <button type="button" className="courrier-cancel" onClick={onClose}>Annuler</button>
           <button type="button" className="courrier-google" disabled={!configured || checking || gmail.busy} onClick={retry ? gmail.retry : gmail.connect}>
             {!retry && <img src="/dash/google-g.png" width="18" height="18" alt="" />}
             {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : 'Continuer avec Google'}
           </button>
+          <button type="button" className="courrier-cancel" onClick={onClose}>Annuler</button>
         </div>
       </section>
     )

@@ -216,8 +216,9 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       assert.ok([logos[0], logos[2]].every(icon => icon.width === 48 && icon.height === 48));
       assert.deepEqual(await setup.locator('.courrier-connect-tile').evaluateAll(tiles => tiles.map(tile => getComputedStyle(tile).borderRadius)), ['10px', '10px']);
       assert.ok(await setup.evaluate(el => el.scrollWidth === el.clientWidth));
-      const [cancel, proceed] = await setup.locator('.courrier-connect-actions button').evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().toJSON()));
-      assert.ok(cancel.right < proceed.left && cancel.top === proceed.top);
+      const [proceed, cancel] = await setup.locator('.courrier-connect-actions button').evaluateAll(buttons => buttons.map(el => el.getBoundingClientRect().toJSON()));
+      assert.ok(Math.abs(proceed.left + proceed.width / 2 - width / 2) < 1);
+      assert.ok(cancel.top > proceed.bottom);
       assert.ok(await setup.locator('.courrier-connect-gmail img').evaluate(img => img.complete && img.naturalWidth > 0));
       if (out) await page.screenshot({ path: `${out}/connexion-gmail-${width}.png` });
     }

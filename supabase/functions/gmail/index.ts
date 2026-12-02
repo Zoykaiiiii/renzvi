@@ -4,17 +4,27 @@ import { gmailSession } from './handler.ts'
 const env = (name: string) => Deno.env.get(name) ?? ''
 const sql = postgres(env('SUPABASE_DB_URL'), { max: 3, prepare: false })
 
+const supabaseUrl = env('SUPABASE_URL')
+const publishableKey = JSON.parse(env('SUPABASE_PUBLISHABLE_KEYS') || '{}').default ?? env('SUPABASE_ANON_KEY')
+
 Deno.serve(gmailSession({
-  supabaseUrl: env('SUPABASE_URL'),
-  publishableKey: JSON.parse(env('SUPABASE_PUBLISHABLE_KEYS') || '{}').default ?? env('SUPABASE_ANON_KEY'),
+  supabaseUrl,
+  publishableKey,
   clientId: env('GMAIL_CLIENT_ID'),
   clientSecret: env('GMAIL_CLIENT_SECRET'),
-  redirectUri: env('GMAIL_REDIRECT_URI'),
+  redirectUri: supabaseUrl === 'https://xjkmztfsyyccveaeyzov.supabase.co'
+    ? 'https://renzvi.vercel.app/gmail-retour.html' : env('GMAIL_REDIRECT_URI'),
   encryptionKey: env('GMAIL_ENCRYPTION_KEY'),
 }, {
-  async plan(user) {
-    const [row] = await sql<{ plan: string }[]>`select renzvi_internal.plan_for(${user}::uuid) as plan`
-    return row.plan
+  async plan(_user, authorization) {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/renzvi_plan`, {
+      method: 'POST',
+      headers: { authorization, apikey: publishableKey, 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!response.ok) throw new Error('Abonnement indisponible')
+    return await response.json()
   },
   async find(user) {
     const [row] = await sql<{ email: string; credential: string | null }[]>`

@@ -11,7 +11,7 @@ Dans Google Cloud, activer l’API Gmail et ajouter `https://renzvi.vercel.app/g
 Appliquer la migration `gmail_connexions` et déployer la fonction Supabase `gmail` avant le dashboard. Renseigner ces secrets dans Supabase Edge Functions.
 
 - `GMAIL_CLIENT_ID` et `GMAIL_CLIENT_SECRET` correspondent au client OAuth Google.
-- `GMAIL_REDIRECT_URI` reprend exactement l’URI autorisé dans Google Cloud. Son origine détermine le domaine qui peut appeler la fonction.
+- `GMAIL_REDIRECT_URI` configure les environnements supplémentaires. En production, la fonction utilise `https://renzvi.vercel.app/gmail-retour.html`, à autoriser dans Google Cloud. Son origine détermine le domaine qui peut appeler la fonction.
 - `GMAIL_ENCRYPTION_KEY` est une clé aléatoire de 32 octets en base64, générée avec `openssl rand -base64 32`. Conserver la même clé entre les déploiements.
 
 L’autorisation Gmail reste distincte de la connexion à Flowzvi et demande `gmail.readonly`. Lors de la première association, Flowzvi récupère un jeton de renouvellement et le chiffre dans une table privée. Mail retrouve le compte et renouvelle son accès après un rechargement. « Déconnecter de Mail » efface la connexion enregistrée. L’autorisation peut expirer ou être révoquée chez Google. Google fixe à sept jours la durée du jeton de renouvellement d’une application externe en mode Test avec cette autorisation. [Expiration des jetons Google](https://developers.google.com/identity/protocols/oauth2#expiration) · [Périmètres Gmail](https://developers.google.com/workspace/gmail/api/auth/scopes)

@@ -5,7 +5,7 @@ const decoder = new TextDecoder()
 
 type Link = { email: string; credential: string | null }
 type Store = {
-  plan(user: string): Promise<string>
+  plan(user: string, authorization: string): Promise<string>
   find(user: string): Promise<Link | undefined>
   save(user: string, link: Link): Promise<void>
   replace(user: string, previous: string, credential: string | null): Promise<boolean>
@@ -91,7 +91,7 @@ export function gmailSession(settings: Settings, store: Store, request = fetch) 
         await store.remove(user)
         return json({ status: 'missing' })
       }
-      if (await store.plan(user) !== 'worker') return json({ status: 'error' }, 403)
+      if (await store.plan(user, authorization) !== 'worker') return json({ status: 'error' }, 403)
 
       if (action === 'start') {
         const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)))
