@@ -4686,6 +4686,19 @@ if (!sb) {
     if (animation) await animation.finished.catch(() => {});
     if (courrierDialog.hasAttribute('data-closing')) courrierDialog.close();
   }
+  function surFondCourrier(event) {
+    if (event.target !== courrierDialog) return false;
+    const { left, right, top, bottom } = courrierDialog.getBoundingClientRect();
+    return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+  }
+  let appuiSurFondCourrier = false;
+  courrierDialog.addEventListener('pointerdown', event => {
+    appuiSurFondCourrier = event.isPrimary && event.button === 0 && surFondCourrier(event);
+  });
+  courrierDialog.addEventListener('click', event => {
+    if (appuiSurFondCourrier && surFondCourrier(event)) void fermerCourrier();
+    appuiSurFondCourrier = false;
+  });
   courrierDialog.addEventListener('cancel', event => {
     event.preventDefault();
     void fermerCourrier();

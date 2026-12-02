@@ -272,6 +272,12 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.equal(await dialog.getByRole('region', { name: 'Message ouvert' }).isVisible(), true);
     assert.equal(await dialog.locator('.courrier-row[aria-current]').count(), 0);
     assert.equal(fullReads, 0);
+    await dialog.getByRole('heading', { name: 'Mail', exact: true }).click();
+    assert.ok(await dialog.isVisible());
+    await page.mouse.click(dock.x + dock.width + 20, dock.y + 50);
+    await dialog.waitFor({ state: 'hidden' });
+    await command.click();
+    await dialog.waitFor();
     const dockColumns = await dialog.locator('[data-mail-pane]').evaluateAll(columns => columns.map(column => column.getBoundingClientRect().width));
     assert.ok(dockColumns[0] > 135 && dockColumns[1] >= 245 && dockColumns[2] >= 298);
     await dialog.locator('.courrier-row').first().click();
