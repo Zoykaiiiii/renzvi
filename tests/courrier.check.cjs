@@ -10,7 +10,7 @@ const email = 'une-adresse-tres-longue-pour-la-beta@example.fr';
 const scope = 'https://www.googleapis.com/auth/gmail.readonly';
 const threadLink = id => `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#all/${id}`;
 const testImage = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
-const makeThread = (id, full) => ({
+const makeThread = (id, full, remoteImage) => ({
   id, snippet: 'Un suivi à préparer pour vendredi.',
   messages: [...(id === 'fil-0' ? [{
     id: 'message-precedent', internalDate: '1796198400000', labelIds: ['INBOX'],
@@ -26,7 +26,7 @@ const makeThread = (id, full) => ({
       ...(full && {
         mimeType: 'multipart/related',
         parts: [
-          { mimeType: 'text/html', body: { data: Buffer.from('<style>style privé</style><p>Voici le document pour vendredi.</p><img src="cid:plan" alt="Plan intégré"><img src="https://example.org/pixel.png" alt="Image distante"><script>window.emailScriptRan = true</script>').toString('base64url') } },
+          { mimeType: 'text/html', body: { data: Buffer.from(`<style>style privé</style><p>Voici le document pour vendredi.</p><img src="cid:plan" alt="Plan intégré"><img src="${remoteImage}" alt="Image distante"><script>window.emailScriptRan = true</script>`).toString('base64url') } },
           { mimeType: 'image/gif', filename: 'plan.gif', headers: [{ name: 'Content-ID', value: '<plan>' }], body: { attachmentId: 'plan-test' } },
         ],
       }),
@@ -123,7 +123,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     }
     const full = url.searchParams.get('format') === 'full';
     if (full) fullReads++;
-    return { json: makeThread(name, full) };
+    return { json: makeThread(name, full, remoteImage) };
   }
   const ready = () => ({ status: 'ready', email, token: `test-token-${++accessNumber}`, expiresAt: Date.now() + 3600_000 });
   const state = () => `test-state-${consentCount}`;
@@ -153,6 +153,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       return expired ? { status: 'reconnect', email } : ready();
     },
   });
+  const remoteImage = useWebKit ? `${demo.url}/dash/google-g.png?mail-image` : 'https://example.org/pixel.png';
   demo.bac('simple', 'courrier').abonnement = { plan: 'worker', statut: 'actif' };
   demo.bac('simple', 'courrier').rows.ecran.look = { theme: 'dark', fini: 'classique' };
   const browser = await (useWebKit ? webkit : chromium).launch();
@@ -163,7 +164,8 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     let trackerLoaded = false;
-    await page.route('https://example.org/pixel.png', route => { trackerLoaded = true; return route.fulfill({ contentType: 'image/gif', body: testImage }); });
+    page.on('request', request => { if (request.url() === remoteImage) trackerLoaded = true; });
+    if (!useWebKit) await page.route(remoteImage, route => route.fulfill({ contentType: 'image/gif', body: testImage }));
     await page.addInitScript(id => document.addEventListener('DOMContentLoaded', () => {
       const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
       if (!gmail) return;
@@ -316,7 +318,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     await page.waitForFunction(() => document.querySelector('img[alt="Plan intégré"]')?.naturalWidth === 1);
     assert.equal(trackerLoaded, false);
     await dialog.getByRole('button', { name: 'Afficher les images distantes' }).click();
-    await page.waitForFunction(() => document.querySelector('img[alt="Image distante"]')?.naturalWidth === 1);
+    await page.waitForFunction(() => document.querySelector('img[alt="Image distante"]')?.naturalWidth > 0);
     assert.equal(trackerLoaded, true);
     assert.equal(await page.evaluate(() => window.emailScriptRan), undefined);
     assert.equal(await dialog.getByRole('link', { name: 'Ouvrir dans Gmail' }).getAttribute('href'), threadLink(ids[0]));
