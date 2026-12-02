@@ -83,10 +83,10 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
     liste.hidden = plus.hidden = total.hidden = autres.hidden = comparer.hidden = analyse.hidden = false;
     if (etat !== 'ok') {
       liste.hidden = plus.hidden = total.hidden = autres.hidden = comparer.hidden = analyse.hidden = true;
-      if (etat === 'charge') etatBox.append(el('p', 'q-aide', 'Chargement…'));
+      if (etat === 'charge') etatBox.append(el('p', 'q-aide system-message', 'Chargement…'));
       else {
         const b = el('div', 'empty q-empty');
-        b.append(el('p', 'msg', 'Tes dépenses n’ont pas pu se charger. Vérifie ta connexion.'), button('ghost', 'Réessayer', charger));
+        b.append(el('p', 'msg', 'Tes dépenses n’ont pas pu se charger. Vérifie ta connexion.'), button('ghost system-message', 'Réessayer', charger));
         etatBox.append(b);
       }
       meta.textContent = '';

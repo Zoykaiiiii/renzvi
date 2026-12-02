@@ -143,7 +143,7 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     const notes = Object.assign(el('textarea', 'q-textarea'), { value: base.notes ?? '', maxLength: 500, rows: 3, placeholder: 'Facultatif' });
     const rep = qSelect([['', 'Ne se répète pas'], ...Object.entries(Q.FREQS)], base.r?.freq ?? '');
     const repFin = qInput('date', { value: base.r?.fin ?? '', min: base.d, max: '2100-12-31' });
-    const info = el('p', 'q-aide q-info');
+    const info = el('p', 'q-aide q-info system-message');
     info.setAttribute('aria-live', 'polite');
     const erreur = el('p', 'note');
     erreur.hidden = true;

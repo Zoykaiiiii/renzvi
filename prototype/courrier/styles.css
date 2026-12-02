@@ -208,7 +208,7 @@
 .courrier-connect p { margin-top: 6px; font-size: 14px; }
 .courrier-connect-status { color: var(--slate); overflow-wrap: anywhere; }
 :root[data-fini=poli] .courrier-connect-status { color: var(--poli-slate); }
-.courrier-connect-status[role=alert] { color: var(--error); }
+.courrier-connect .courrier-connect-status[role=alert] { color: var(--error); font-size: 14px; font-weight: 500; line-height: 20px; }
 .courrier-connect-actions { display: grid; justify-items: center; gap: 4px; margin-top: 26px; }
 .courrier-cancel { padding: 0 10px; border: 0; border-radius: var(--r-control); background: transparent; font-size: 14px; min-height: 44px; }
 .courrier button.courrier-google {

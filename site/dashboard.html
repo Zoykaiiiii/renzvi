@@ -44,7 +44,7 @@
 <link rel="stylesheet" href="quotidien/quotidien.css">
 <link rel="stylesheet" href="dash/calendar-picker.css">
 <script src="install.js" defer></script>
-<style>@font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+<style>
 /* Polices au choix (Réglages) : le navigateur ne télécharge que celle qui est utilisée. */
 @font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:"Inter";src:url(fonts/inter-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
@@ -1045,6 +1045,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 #menu .lock-more summary::-webkit-details-marker{display:none}
 #menu .lock-more p{margin-top:2px}
 </style>
+<link rel="stylesheet" href="system-messages.css">
 <link rel="stylesheet" href="dash/language.css">
 <script src="dash/language.js" defer></script>
 <link rel="stylesheet" href="dash/focus-history.css">
@@ -1340,7 +1341,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     <p>Reviens, sinon le vol est annulé dans <span id="flight-alert-left"></span> s.</p>
     <button class="primary" id="flight-back" type="button">Reprendre le vol</button>
   </div>
-  <div class="flight-end" id="flight-end" hidden>
+  <div class="flight-end system-message" id="flight-end" hidden>
     <h2 id="flight-end-title"></h2>
     <p id="flight-end-text"></p>
     <button class="primary" id="flight-close" type="button">Fermer</button>
@@ -4734,14 +4735,14 @@ if (!sb) {
     courrierButton.disabled = true;
     try {
       if (!unmountCourrier) {
-        const css = document.querySelector('link[href="dash/courrier.css?v=2"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
-          rel: 'stylesheet', href: 'dash/courrier.css?v=2',
+        const css = document.querySelector('link[href="dash/courrier.css?v=3"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
+          rel: 'stylesheet', href: 'dash/courrier.css?v=3',
         }));
         const ready = css.sheet ? Promise.resolve() : new Promise((resolve, reject) => {
           css.onload = resolve;
           css.onerror = () => { css.remove(); reject(new Error('Mail indisponible')); };
         });
-        courrierLoading = Promise.all([import('./dash/courrier.js?v=3'), ready, retourCourrier]);
+        courrierLoading = Promise.all([import('./dash/courrier.js?v=4'), ready, retourCourrier]);
         const [{ mountCourrier }] = await courrierLoading;
         if (generation !== courrierGeneration || lock?.isLocked()) return;
         const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');

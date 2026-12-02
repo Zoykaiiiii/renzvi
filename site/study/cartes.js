@@ -305,8 +305,8 @@ function cartesWidget({ body, meta, data, save, sb }) {
     pick.replaceChildren(Object.assign(el('option', '', `Tous les paquets (${cards.length})`), { value: '' }),
       ...names.map(d => Object.assign(el('option', '', `${d} (${cards.filter(c => c.deck === d).length})`), { value: d, selected: d === deck })));
     meta.textContent = '';
-    if (state === 'loading') return view.replaceChildren(el('p', 'empty', 'Chargement de tes cartes…'));
-    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes cartes n'ont pas pu se charger."), button('ghost', 'Réessayer', load));
+    if (state === 'loading') return view.replaceChildren(el('p', 'empty system-message', 'Chargement de tes cartes…'));
+    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes cartes n'ont pas pu se charger."), button('ghost system-message', 'Réessayer', load));
     if (mode === 'new' || mode === 'edit') return drawForm();
     if (mode === 'import') return drawImport();
     if (!cards.length) return view.replaceChildren(el('p', 'empty cartes-start', 'Crée ta première carte, importe un CSV, ou sélectionne un passage dans le Cahier pour en faire une carte.'));

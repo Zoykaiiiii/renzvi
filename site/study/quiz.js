@@ -104,8 +104,8 @@ function quizWidget({ body, meta, data, save, sb }) {
     pick.replaceChildren(Object.assign(el('option', '', `Tous les paquets (${questions.length})`), { value: '' }),
       ...decks().map(d => Object.assign(el('option', '', `${d} (${questions.filter(q => q.deck === d).length})`), { value: d, selected: d === deck })));
     meta.textContent = '';
-    if (state === 'loading') return view.replaceChildren(el('p', 'empty', 'Chargement de tes questions…'));
-    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes questions n'ont pas pu se charger."), button('ghost', 'Réessayer', load));
+    if (state === 'loading') return view.replaceChildren(el('p', 'empty system-message', 'Chargement de tes questions…'));
+    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes questions n'ont pas pu se charger."), button('ghost system-message', 'Réessayer', load));
     if (mode === 'new' || mode === 'edit') return drawForm();
     if (mode === 'import') return drawImport();
     if (!questions.length) return view.replaceChildren(el('p', 'empty cartes-start', 'Écris une question, importe un CSV, ou génère un quiz depuis un chapitre du Cahier.'));

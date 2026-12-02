@@ -135,11 +135,11 @@ function repasWidget({ body, meta, data, save, peer, savePeer, apercu }) {
   const reduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function load() {
-    root.replaceChildren(el('p', 'empty', 'Chargement des recettes…'));
+    root.replaceChildren(el('p', 'empty system-message', 'Chargement des recettes…'));
     repasCharger().then(c => { if (!gone) { cat = c; draw(); } }).catch(() => {
       if (gone) return;
       const box = el('div', 'empty');
-      box.append(el('p', 'msg', "Les recettes n'ont pas pu se charger. Vérifie ta connexion."), button('ghost', 'Réessayer', load));
+      box.append(el('p', 'msg', "Les recettes n'ont pas pu se charger. Vérifie ta connexion."), button('ghost system-message', 'Réessayer', load));
       root.replaceChildren(box);
     });
   }

@@ -350,7 +350,7 @@ const chillLazy = (src, name) => ctx => {
   let cleanup = null, gone = false;
   const simu = ctx.simu ?? {};
   function load() {
-    ctx.body.replaceChildren(el('p', 'empty', 'Chargement…'));
+    ctx.body.replaceChildren(el('p', 'empty system-message', 'Chargement…'));
     chillStyle();
     const wait = simu.delay ? new Promise(r => setTimeout(r, simu.delay)) : null;
     Promise.all([simu.fail ? Promise.reject(new Error('panne simulée')) : chillScript(src), wait]).then(() => {
@@ -360,7 +360,7 @@ const chillLazy = (src, name) => ctx => {
     }).catch(e => {
       if (gone) return;
       console.error(e);
-      const retry = button('ghost', 'Réessayer', () => { simu.fail = false; load(); });
+      const retry = button('ghost system-message', 'Réessayer', () => { simu.fail = false; load(); });
       const box = el('div', 'empty');
       box.append(el('p', 'msg', "Ce widget n'a pas pu se charger. Vérifie ta connexion."), retry);
       ctx.body.replaceChildren(box);

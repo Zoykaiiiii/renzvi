@@ -43,8 +43,8 @@ function guideWidget({ body, meta, data, save, sb }) {
   }
 
   function draw() {
-    if (state === 'loading') return view.replaceChildren(el('p', 'empty', 'Chargement du guide…'));
-    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Le guide n'a pas pu vérifier ta progression."), button('ghost', 'Réessayer', refresh));
+    if (state === 'loading') return view.replaceChildren(el('p', 'empty system-message', 'Chargement du guide…'));
+    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Le guide n'a pas pu vérifier ta progression."), button('ghost system-message', 'Réessayer', refresh));
     if (flags.masque) {
       meta.textContent = '';
       return view.replaceChildren(el('p', 'zone', 'Guide masqué.'), button('ghost', 'Rejouer le guide', () => { flags = { chapitres: false, masque: false }; persist(); draw(); }));

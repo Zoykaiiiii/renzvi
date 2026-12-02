@@ -835,9 +835,9 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     }));
     const count = courses.length === 1 ? renzviT('oneCourse') : renzviT('courseCount', courses.length);
     meta.textContent = ready && courses.length ? count : '';
-    if (state === 'loading') return view.replaceChildren(el('p', 'empty', 'Chargement de tes cours…'));
+    if (state === 'loading') return view.replaceChildren(el('p', 'empty system-message', 'Chargement de tes cours…'));
     if (state === 'error') {
-      const retry = button('ghost', 'Réessayer', loadCourses);
+      const retry = button('ghost system-message', 'Réessayer', loadCourses);
       return view.replaceChildren(el('p', 'msg', "Tes cours n'ont pas pu se charger."), retry);
     }
     if (!c) {
@@ -877,14 +877,14 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
       }
       return view.replaceChildren(reader);
     }
-    view.replaceChildren(el('p', 'empty', 'Ouverture du cours…'));
+    view.replaceChildren(el('p', 'empty system-message', 'Ouverture du cours…'));
     loadText(c).then(text => {
       if (gone || course() !== c || mode === 'subject') return;
       if (query) drawResults(c, text); else drawReader(c, text);
       showPreview(text);
     }, () => {
       if (gone || course() !== c) return;
-      const retry = button('ghost', 'Réessayer', draw);
+      const retry = button('ghost system-message', 'Réessayer', draw);
       view.replaceChildren(el('p', 'msg', "Ce cours n'a pas pu s'ouvrir. Vérifie ta connexion."), retry);
     });
   }

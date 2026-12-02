@@ -72,7 +72,7 @@ function cinqWidget({ body, meta }) {
       return;
     }
     // Dessin et contemplation : les modules sont chargés seulement maintenant.
-    stage.append(el('p', 'empty', 'Chargement…'));
+    stage.append(el('p', 'empty system-message', 'Chargement…'));
     try { await chillScript(a.id === 'dessin' ? 'chill/atelier.js' : 'chill/fenetre.js'); }
     catch { if (!gone) choose("Cette activité n'a pas pu se charger. Vérifie ta connexion."); return; }
     if (gone || !root.contains(stage)) return;
@@ -104,7 +104,7 @@ function cinqWidget({ body, meta }) {
   function end(a, extra, keep) {
     live.textContent = 'C’est fini.';
     const actions = el('div', 'atelier-row');
-    const note = el('p', 'zone');
+    const note = el('p', 'zone system-message');
     note.setAttribute('aria-live', 'polite');
     if (keep?.more) {
       actions.append(button('primary', 'Continuer 5 minutes', () => { msg.remove(); actions.remove(); note.remove(); keep.more(); }));

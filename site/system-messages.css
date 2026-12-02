@@ -1,0 +1,20 @@
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("fonts/hanken-grotesk-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root { --font-interface: "Hanken Grotesk", system-ui, sans-serif; }
+
+:is([role="alert"], [role="status"], .system-message, .msg, .mc-err, .timer-note),
+:is([role="alert"], [role="status"], .system-message) :is(p, button) {
+  font-family: var(--font-interface) !important;
+  overflow-wrap: anywhere;
+}
+
+button.system-message,
+:is([role="alert"], [role="status"], .system-message) button {
+  white-space: normal;
+}

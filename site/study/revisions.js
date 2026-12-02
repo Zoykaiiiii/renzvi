@@ -70,8 +70,8 @@ function revisionsWidget({ body, meta, data, save, sb }) {
     pick.replaceChildren(Object.assign(el('option', '', `Tous les paquets (${count(cards)})`), { value: '' }),
       ...names.map(d => Object.assign(el('option', '', `${d} (${count(cards.filter(c => c.deck === d))})`), { value: d, selected: d === deck })));
     meta.textContent = '';
-    if (state === 'loading') return view.replaceChildren(el('p', 'empty', 'Chargement de tes révisions…'));
-    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes révisions n'ont pas pu se charger."), button('ghost', 'Réessayer', load));
+    if (state === 'loading') return view.replaceChildren(el('p', 'empty system-message', 'Chargement de tes révisions…'));
+    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes révisions n'ont pas pu se charger."), button('ghost system-message', 'Réessayer', load));
     if (!cards.length) return view.replaceChildren(el('p', 'empty cartes-start', 'Crée des cartes dans le widget Flashcards ou depuis le Cahier : celles à revoir arrivent ici chaque jour.'));
     const card = cards.find(c => c.id === queue[0]);
     if (!card) return drawDone();

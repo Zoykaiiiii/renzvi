@@ -348,7 +348,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
             <div className="chat-ia-empty grid min-h-full justify-items-center px-2 text-center">
               <Personnage size={44} {...personnage} />
               <p className="text-[15px] font-semibold">{ACCUEILS[accueil]}</p>
-              {!repondre && <p className="text-sm leading-relaxed text-[var(--chat-muted)]">Zvi n'est pas encore branché : tu peux écrire, mais personne ne répondra pour le moment.</p>}
+              {!repondre && <p className="system-message text-sm leading-relaxed text-[var(--chat-muted)]">Zvi n'est pas encore branché : tu peux écrire, mais personne ne répondra pour le moment.</p>}
             </div>
           ) : (
             <ol className="flex flex-col gap-3">
@@ -366,7 +366,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                       <p className="chat-ia-answer whitespace-pre-wrap break-words py-1 text-[15px] leading-normal"
                         onAnimationEnd={() => setRevealId(current => current === m.id ? null : current)}>{m.texte}</p>
                       {(m.confirmation || m.choix || m.reessayer || m.annuler) && (
-                        <div className="flex flex-wrap gap-3 text-[13px] text-[var(--chat-muted)]">
+                        <div className="system-message flex flex-wrap gap-3 text-[13px] text-[var(--chat-muted)]">
                           {m.choix?.map(c => <button key={c.portee} type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: c.libelle, suite: c.suite }, m.id)}>{c.libelle}</button>)}
                           {m.confirmation && <><button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.confirmation?.accepter }, m.id)}>{m.confirmation.libelle}</button>
                             <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.confirmation?.refuser }, m.id)}>Annuler</button></>}
@@ -378,7 +378,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                   )}
                 </li>
               ) : m.role === "erreur" ? (
-                <li key={m.id} className="chat-ia-reply flex items-start gap-2.5 self-start text-[13px] leading-snug text-[var(--chat-error)]">
+                <li key={m.id} className="system-message chat-ia-reply flex items-start gap-2.5 self-start text-[13px] leading-snug text-[var(--chat-error)]">
                   <div aria-hidden="true" className="w-[30px] shrink-0">
                     {m.id === avatarId && <Personnage size={30} {...apparence} expression="limit" />}
                   </div>
@@ -388,7 +388,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                   </div>
                 </li>
               ) : (
-                <li key={m.id} className="max-w-[85%] self-end text-right text-[13px] leading-snug text-[var(--chat-error)]">{m.texte}</li>
+                <li key={m.id} className="system-message max-w-[85%] self-end text-right text-[13px] leading-snug text-[var(--chat-error)]">{m.texte}</li>
               ))}
             </ol>
           )}

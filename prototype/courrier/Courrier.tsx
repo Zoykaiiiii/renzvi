@@ -234,10 +234,10 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
           </div>
           <h1 id="courrier-title">Connecter Gmail</h1>
           <p id="courrier-description">Consulte tes mails et transforme un message en tâche.</p>
-          {expired && <p className="courrier-connect-status">Ta connexion Gmail a expiré. <span translate="no">{email}</span></p>}
-          {!configured && <p className="courrier-connect-status">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
-          {error && <p className="courrier-connect-status" role="alert">{error}</p>}
-          <div className="courrier-connect-actions">
+          {expired && <p className="courrier-connect-status system-message">Ta connexion Gmail a expiré. <span translate="no">{email}</span></p>}
+          {!configured && <p className="courrier-connect-status system-message">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
+          {error && <p className="courrier-connect-status system-message" role="alert">{error}</p>}
+          <div className={retry || error || expired || gmail.busy ? "courrier-connect-actions system-message" : "courrier-connect-actions"}>
             <button type="button" className="courrier-google" disabled={!configured || gmail.busy} onClick={retry ? gmail.retry : gmail.connect}>
               {!retry && <img src="/dash/google-g.png" width="18" height="18" alt="" />}
               {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : 'Continuer avec Google'}
@@ -296,7 +296,7 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
         listStatus={<div className="courrier-list-status">
           {listLoading && <p role="status">Chargement des conversations…</p>}
           {listError && <><p role="alert">{listError}</p>
-            <button type="button" className="courrier-control" onClick={() => nextPage ? void loadList(nextPage) : setRevision(value => value + 1)}>Réessayer</button></>}
+            <button type="button" className="courrier-control system-message" onClick={() => nextPage ? void loadList(nextPage) : setRevision(value => value + 1)}>Réessayer</button></>}
           {!listLoading && !listError && !threads.length && <p>{query ? 'Aucun résultat.' : 'Aucune conversation.'}</p>}
           {!listLoading && !listError && nextPage && <button type="button" className="courrier-control" onClick={() => void loadList(nextPage)}>Charger la suite</button>}
         </div>}

@@ -78,7 +78,7 @@ function chillLabo({ user, sb, stored, addHere }) {
   // --- Bac à sable ---
   const files = new Map();
   let current = null, cleanup = null, memory = {}, opts = { size: 'm', data: 'exemple', simu: 'normal' };
-  const log = el('p', 'zone small');
+  const log = el('p', 'zone small system-message');
   log.setAttribute('aria-live', 'polite');
   const say = text => { log.textContent = `${new Date().toLocaleTimeString('fr-FR')} · ${text}`; };
   // Un faux stockage de fichiers, en mémoire, qui peut tomber en panne à la demande.

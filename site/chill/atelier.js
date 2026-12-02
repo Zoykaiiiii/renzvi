@@ -274,7 +274,7 @@ function dessinWidget({ body, meta, data, save, sb, user }) {
   const root = el('div', 'atelier');
   const status = el('p', 'zone atelier-status');
   status.setAttribute('role', 'status');
-  const note = el('p', 'zone');
+  const note = el('p', 'zone system-message');
   note.setAttribute('aria-live', 'polite');
   const surface = atelierSurface({ onChange: () => { dirty = true; ui.sync(); later(); } });
   const ui = atelierTools(surface, () => draw());
@@ -351,7 +351,7 @@ function dessinWidget({ body, meta, data, save, sb, user }) {
     })().finally(() => { saving = null; });
     return saving;
   }
-  const retry = button('ghost', 'Réessayer', () => { retry.hidden = true; flush(); });
+  const retry = button('ghost system-message', 'Réessayer', () => { retry.hidden = true; flush(); });
   retry.hidden = true;
   files.append(retry);
 
@@ -374,7 +374,7 @@ function dessinWidget({ body, meta, data, save, sb, user }) {
     state = 'loading';
     surface.lock(true);
     veil.hidden = false;
-    veil.replaceChildren(el('p', '', 'Chargement du dessin…'));
+    veil.replaceChildren(el('p', 'system-message', 'Chargement du dessin…'));
     const slot = current;
     const { data: blob, error } = await store().download(pathOf(slot));
     if (gone || slot !== current) return;
@@ -382,7 +382,7 @@ function dessinWidget({ body, meta, data, save, sb, user }) {
     try { if (!error && blob) image = await createImageBitmap(blob); } catch {}
     if (!image) {
       state = 'error';
-      veil.replaceChildren(el('p', 'msg', "Ce dessin n'a pas pu se charger."), button('ghost', 'Réessayer', load), button('ghost', 'Nouveau dessin', () => open(null)));
+      veil.replaceChildren(el('p', 'msg', "Ce dessin n'a pas pu se charger."), button('ghost system-message', 'Réessayer', load), button('ghost', 'Nouveau dessin', () => open(null)));
       return;
     }
     surface.load(image);
@@ -495,7 +495,7 @@ function coloriageWidget({ body, meta, data, save }) {
   let color = ATELIER.COLORS[3];
   const history = atelierHistory(60);
   const root = el('div', 'atelier coloriage');
-  const note = el('p', 'zone');
+  const note = el('p', 'zone system-message');
   note.setAttribute('aria-live', 'polite');
   const picks = el('div', 'choices');
   picks.setAttribute('role', 'group');

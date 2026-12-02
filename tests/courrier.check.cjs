@@ -493,3 +493,46 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.deepEqual(errors, []);
   } finally { await browser.close(); demo.close(); }
 });
+
+test('Les messages de Personnaliser et de Gmail gardent leur police d’interface', async () => {
+  const demo = await start();
+  const browser = await chromium.launch();
+  try {
+    const bac = demo.bac('simple', 'courrierpolice');
+    bac.abonnement = { plan: 'worker', statut: 'actif' };
+    bac.rows.ecran.look = { fini: 'poli', titre: 'fraunces' };
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.goto(`${demo.url}/dashboard.html?profil=simple&bac=courrierpolice`);
+    await page.locator('#open-custom').click();
+    await page.locator('#pager-texte [aria-label="Page 4 sur 4"]').click();
+    await page.getByRole('button', { name: 'Source Serif 4', exact: true }).click();
+    const saved = page.locator('#set-saved').filter({ hasText: /^Enregistré$/ });
+    await saved.waitFor();
+    const family = locator => locator.evaluate(el => getComputedStyle(el).fontFamily);
+    const ui = await family(saved);
+    assert.equal(ui, '"Hanken Grotesk", system-ui, sans-serif');
+    await page.locator('#settings-close').click();
+    await page.locator('meta[name="flowzvi-gmail-client-id"]').evaluate(el => { delete el.dataset.origin; });
+    await page.route('**/functions/v1/gmail', route => route.fulfill({ status: 503, body: '' }));
+    await page.locator('#open-courrier').click();
+    const modal = page.getByRole('dialog', { name: 'Connecter Gmail' });
+    const error = modal.getByRole('alert');
+    await error.getByText('Impossible de vérifier la connexion Gmail. Réessaie.').waitFor();
+    assert.equal(await family(error), ui);
+    assert.equal(await family(modal.getByRole('button', { name: 'Réessayer' })), ui);
+    assert.match(await family(modal.locator('h1')), /^Fraunces/);
+    assert.match(await family(modal.locator('#courrier-description')), /^"Source Serif 4"/);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const metrics = await error.evaluate(el => {
+      const style = getComputedStyle(el);
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--error)';
+      el.append(probe);
+      const themeError = getComputedStyle(probe).color;
+      probe.remove();
+      return [style.fontSize, style.fontWeight, style.lineHeight, style.color === themeError,
+        el.scrollWidth === el.clientWidth, el.offsetHeight > 20, document.fonts.check('500 14px "Hanken Grotesk"')];
+    });
+    assert.deepEqual(metrics, ['14px', '500', '20px', true, true, true, true]);
+  } finally { await browser.close(); demo.close(); }
+});

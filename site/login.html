@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Flowzvi">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<style>@font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken-grotesk-latin.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+<style>
 @font-face{font-family:"Instrument Serif";src:url(fonts/instrument-serif-italic-latin.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}</style>
 <style>
 /* Tous les choix visuels passent par ces variables : changer de style = changer ce bloc. */
@@ -80,6 +80,7 @@ form .btn{margin-top:12px}
 }
 @media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}}
 </style>
+<link rel="stylesheet" href="system-messages.css">
 <link rel="stylesheet" href="dash/language.css">
 <script src="dash/language.js" defer></script>
 </head>
@@ -96,7 +97,7 @@ form .btn{margin-top:12px}
       <h1>Connexion à Flowzvi</h1>
       <p class="sub" id="intro">Pas de mot de passe : Google ou un code par email.</p>
 
-      <p class="inapp" id="inapp" hidden>Google ne marche pas dans TikTok ou Instagram. Ouvre cette page dans Safari ou Chrome, ou reçois un code par email ci-dessous.</p>
+      <p class="inapp system-message" id="inapp" hidden>Google ne marche pas dans TikTok ou Instagram. Ouvre cette page dans Safari ou Chrome, ou reçois un code par email ci-dessous.</p>
 
       <div id="google-block">
         <button class="btn google first" id="google" type="button">
@@ -117,7 +118,7 @@ form .btn{margin-top:12px}
 
     <section id="step-code" hidden>
       <h1>Entre ton code</h1>
-      <p class="sub">Envoyé à <span class="who" id="sent-to" translate="no"></span>. Regarde aussi dans tes spams.</p>
+      <p class="sub system-message">Envoyé à <span class="who" id="sent-to" translate="no"></span>. Regarde aussi dans tes spams.</p>
       <form id="code-form" class="first" novalidate>
         <label for="code">Code reçu par email</label>
         <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required aria-describedby="code-msg">
@@ -125,7 +126,7 @@ form .btn{margin-top:12px}
         <p class="msg" id="code-msg" role="alert"></p>
       </form>
       <div class="actions">
-        <button class="text" id="resend" type="button">Renvoyer le code</button>
+        <button class="text system-message" id="resend" type="button">Renvoyer le code</button>
         <button class="text" id="change" type="button">Changer d'adresse</button>
       </div>
     </section>

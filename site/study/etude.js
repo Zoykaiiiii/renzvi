@@ -337,6 +337,7 @@ window.etudeWidget = function etudeWidget({ body, meta, user, sb, peer = () => n
 
   function draw() {
     meta.textContent = '';
+    summary.classList.toggle('system-message', state === 'loading' || state === 'error');
     summary.textContent = state === 'loading' ? 'Chargement de tes cours…'
       : state === 'error' ? "Tes cours n'ont pas pu se charger."
       : !courses.length ? 'Importe un cours : ses chapitres deviennent des branches.'
@@ -345,7 +346,7 @@ window.etudeWidget = function etudeWidget({ body, meta, user, sb, peer = () => n
     pick.hidden = state !== 'ready' || !courses.length;
     if (!open) drawApercu();
     foot.querySelector('.etude-retry')?.remove();
-    if (state === 'error') foot.append(button('ghost etude-retry', 'Réessayer', () => load()));
+    if (state === 'error') foot.append(button('ghost etude-retry system-message', 'Réessayer', () => load()));
     if (!open) return;
     if (state !== 'ready') { leaveVue(); stage.replaceChildren(el('p', 'empty', summary.textContent)); panel.hidden = true; return; }
     finder.hidden = !courses.length;
@@ -460,7 +461,7 @@ window.etudeWidget = function etudeWidget({ body, meta, user, sb, peer = () => n
     const mine = linksOf(c.id, ch.id);
     if (prefs.tab === 'lire') {
       const quote = el('blockquote', 'etude-quote');
-      quote.append(el('p', 'etude-text', 'Chargement de l’extrait…'));
+      quote.append(el('p', 'etude-text system-message', 'Chargement de l’extrait…'));
       textOf(c).then(pages => {
         if (gone || prefs.sel !== sel || prefs.tab !== 'lire') return;
         const ex = pages && excerptOf(pages, ch, c.chapters[idx + 1]);
@@ -471,9 +472,11 @@ window.etudeWidget = function etudeWidget({ body, meta, user, sb, peer = () => n
     } else if (prefs.tab === 'notes') {
       const k = `${c.id}/${ch.id}`, has = noted.has(k);
       const text = el('p', 'etude-notetext', has ? (notesOf.get(k) ?? 'Chargement de ta note…') : 'Aucune note pour ce chapitre.');
+      text.classList.toggle('system-message', has && !notesOf.has(k));
       if (has && !notesOf.has(k)) sb.from('study_notes').select('body').match({ course_id: c.id, chapter_id: ch.id }).maybeSingle().then(({ data, error }) => {
         if (gone) return;
         if (error) { text.textContent = 'Ta note n’a pas pu se charger.'; return; }
+        text.classList.remove('system-message');
         notesOf.set(k, data?.body ?? '');
         if (prefs.sel === sel && prefs.tab === 'notes') text.textContent = notesOf.get(k) || 'Aucune note pour ce chapitre.';
       });
@@ -690,7 +693,7 @@ window.etudeWidget = function etudeWidget({ body, meta, user, sb, peer = () => n
   function openNote(c, ch, from) {
     return openSheet(`Notes · ${ch.title}`, ({ body: b }) => {
       const area = Object.assign(el('textarea', 'etude-note'), { maxLength: ETUDE.note, placeholder: 'Tes notes sur ce chapitre', ariaLabel: `Notes sur ${ch.title}`, disabled: true });
-      const status = el('p', 'etude-status', 'Chargement…');
+      const status = el('p', 'etude-status system-message', 'Chargement…');
       status.setAttribute('role', 'status');
       let saved = '', busy = null, dead = false, timer;
       const key = { user_id: user.id, course_id: c.id, chapter_id: ch.id };

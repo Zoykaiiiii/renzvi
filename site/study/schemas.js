@@ -127,8 +127,8 @@ function schemasWidget({ body, meta, data, save, user, sb }) {
     quizBtn.hidden ||= mode === 'quiz' || mode === 'edit';
     pick.replaceChildren(...schemas.map(x => Object.assign(el('option', '', `${x.titre} (${x.deck})`), { value: x.id, selected: x.id === current })));
     meta.textContent = s && mode !== 'new' ? plural(s.zones.length, 'zone') : '';
-    if (state === 'loading') return view.replaceChildren(el('p', 'empty', 'Chargement de tes schémas…'));
-    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes schémas n'ont pas pu se charger."), button('ghost', 'Réessayer', load));
+    if (state === 'loading') return view.replaceChildren(el('p', 'empty system-message', 'Chargement de tes schémas…'));
+    if (state === 'error') return view.replaceChildren(el('p', 'msg', "Tes schémas n'ont pas pu se charger."), button('ghost system-message', 'Réessayer', load));
     if (mode === 'new') return drawNew();
     if (!s) return view.replaceChildren(el('p', 'empty cartes-start', 'Ajoute une image de schéma (photo, capture ou page de ton cours), encadre ses légendes une fois, puis laisse-toi interroger.'));
     const stage = el('div', 'schema-stage');

@@ -766,9 +766,9 @@ window.cahierCarnet = function cahierCarnet(api) {
     }
     const ch = c?.chapters[api.chapter()];
     const chapText = ch && chapNotesFor === c.id ? chapNotes.get(ch.id) : null;
-    if (marksState === 'loading') items.push(el('p', 'carnet-hint', 'Chargement de tes notes…'));
+    if (marksState === 'loading') items.push(el('p', 'carnet-hint system-message', 'Chargement de tes notes…'));
     else if (marksState === 'error') {
-      items.push(el('p', 'carnet-hint bad', 'Tes notes n’ont pas pu se charger. Le cours reste lisible.'), button('ghost', 'Réessayer', () => c && loadMarks(c)));
+      items.push(el('p', 'carnet-hint bad system-message', 'Tes notes n’ont pas pu se charger. Le cours reste lisible.'), button('ghost system-message', 'Réessayer', () => c && loadMarks(c)));
     } else {
       const mine = marks.filter(m => m.kind === 'passage' && here(m));
       const ul = el('ul', 'carnet-marks');
@@ -830,8 +830,8 @@ window.cahierCarnet = function cahierCarnet(api) {
     if (!c) return;
     const noted = marks.filter(m => m.kind === 'passage' && m.note), plain = marks.filter(m => m.kind === 'passage' && !m.note);
     const items = [el('h2', 'carnet-h', 'Mes notes'), el('p', 'carnet-sub', `${c.subject} — ${c.title}`)];
-    if (marksState === 'loading') items.push(el('p', 'carnet-hint', 'Chargement de tes notes…'));
-    else if (marksState === 'error') items.push(el('p', 'carnet-hint bad', 'Tes notes n’ont pas pu se charger.'), button('ghost', 'Réessayer', () => loadMarks(c)));
+    if (marksState === 'loading') items.push(el('p', 'carnet-hint system-message', 'Chargement de tes notes…'));
+    else if (marksState === 'error') items.push(el('p', 'carnet-hint bad system-message', 'Tes notes n’ont pas pu se charger.'), button('ghost system-message', 'Réessayer', () => loadMarks(c)));
     else {
       if (noted.length) { const ul = el('ul', 'carnet-marks'); ul.append(...noted.map(m => markItem(m, true))); items.push(ul); }
       else items.push(el('p', 'carnet-hint', 'Aucune note pour ce cours. Dans l’onglet Cours, sélectionne un passage puis « Ajouter une note ».'));
@@ -879,8 +879,8 @@ window.cahierCarnet = function cahierCarnet(api) {
   function drawRev() {
     const c = api.course();
     const items = [el('h2', 'carnet-h', 'Révisions'), el('p', 'carnet-sub', `${c.subject} — ${c.title}`)];
-    if (rev.state === 'loading') items.push(el('p', 'carnet-hint', 'Chargement de tes cartes…'));
-    else if (rev.state === 'error') items.push(el('p', 'carnet-hint bad', 'Tes cartes n’ont pas pu se charger.'), button('ghost', 'Réessayer', loadRev));
+    if (rev.state === 'loading') items.push(el('p', 'carnet-hint system-message', 'Chargement de tes cartes…'));
+    else if (rev.state === 'error') items.push(el('p', 'carnet-hint bad system-message', 'Tes cartes n’ont pas pu se charger.'), button('ghost system-message', 'Réessayer', loadRev));
     else if (!rev.decks.length) items.push(el('p', 'carnet-hint', 'Aucune carte n’est liée à ce cours pour l’instant. Dans l’onglet Cours, sélectionne un passage, puis « Plus » et « Créer une carte ».'));
     else {
       const ul = el('ul', 'carnet-decks');
