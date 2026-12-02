@@ -112,12 +112,12 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
 
   useEffect(() => {
     const dialog = shell.current?.closest('dialog')
-    if (connected) dialog?.removeAttribute('aria-describedby')
+    if (connected || gmail.status === 'checking') dialog?.removeAttribute('aria-describedby')
     else dialog?.setAttribute('aria-describedby', 'courrier-description')
     if (dialog?.open && !dialog.contains(document.activeElement)) {
       dialog.querySelector<HTMLButtonElement>('.courrier-close')?.focus({ preventScroll: true })
     }
-  }, [connected])
+  }, [connected, gmail.status])
 
   async function loadList(page = '', controller = new AbortController()) {
     if (!connected) return
@@ -226,24 +226,25 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
         <button type="button" className="courrier-icon courrier-close" aria-label="Fermer Mail" onClick={onClose}>
           <X size={24} strokeWidth={1.5} aria-hidden="true" />
         </button>
-        <div className="courrier-connect-logos" aria-hidden="true">
-          <span className="courrier-connect-tile">{flowzviMark}</span>
-          <ArrowDown size={22} strokeWidth={1.5} />
-          <span className="courrier-connect-tile courrier-connect-gmail"><img src={gmailIcon || '/dash/gmail.png'} width="32" height="32" alt="" /></span>
-        </div>
-        <h1 id="courrier-title">Connecter Gmail</h1>
-        <p id="courrier-description">Consulte tes mails et transforme un message en tâche.</p>
-        {checking && <p className="courrier-connect-status" role="status">Vérification de la connexion Gmail…</p>}
-        {expired && <p className="courrier-connect-status">Ta connexion Gmail a expiré. <span translate="no">{email}</span></p>}
-        {!configured && <p className="courrier-connect-status">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
-        {error && <p className="courrier-connect-status" role="alert">{error}</p>}
-        <div className="courrier-connect-actions">
-          <button type="button" className="courrier-google" disabled={!configured || checking || gmail.busy} onClick={retry ? gmail.retry : gmail.connect}>
-            {!retry && <img src="/dash/google-g.png" width="18" height="18" alt="" />}
-            {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : 'Continuer avec Google'}
-          </button>
-          <button type="button" className="courrier-cancel" onClick={onClose}>Annuler</button>
-        </div>
+        {checking ? <p id="courrier-title" role="status">Ouverture de Mail…</p> : <>
+          <div className="courrier-connect-logos" aria-hidden="true">
+            <span className="courrier-connect-tile">{flowzviMark}</span>
+            <ArrowDown size={22} strokeWidth={1.5} />
+            <span className="courrier-connect-tile courrier-connect-gmail"><img src={gmailIcon || '/dash/gmail.png'} width="32" height="32" alt="" /></span>
+          </div>
+          <h1 id="courrier-title">Connecter Gmail</h1>
+          <p id="courrier-description">Consulte tes mails et transforme un message en tâche.</p>
+          {expired && <p className="courrier-connect-status">Ta connexion Gmail a expiré. <span translate="no">{email}</span></p>}
+          {!configured && <p className="courrier-connect-status">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
+          {error && <p className="courrier-connect-status" role="alert">{error}</p>}
+          <div className="courrier-connect-actions">
+            <button type="button" className="courrier-google" disabled={!configured || gmail.busy} onClick={retry ? gmail.retry : gmail.connect}>
+              {!retry && <img src="/dash/google-g.png" width="18" height="18" alt="" />}
+              {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : 'Continuer avec Google'}
+            </button>
+            <button type="button" className="courrier-cancel" onClick={onClose}>Annuler</button>
+          </div>
+        </>}
       </section>
     )
   }

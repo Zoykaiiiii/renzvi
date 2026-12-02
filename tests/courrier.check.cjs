@@ -223,7 +223,23 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       if (out) await page.screenshot({ path: `${out}/connexion-gmail-${width}.png` });
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    await continueWithGoogle.click();
+    const accountState = demo.bac('simple', 'courrier');
+    accountState.verrou = { code: '123456', revision: 'gmail-lock', auto: 0, fails: 0, until: 0 };
+    await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/functions/v1/gmail') && res.request().postDataJSON()?.action === 'finish'),
+      continueWithGoogle.click(),
+    ]);
+    const pin = page.locator('.lock-screen .code-slots__input');
+    await pin.waitFor();
+    await pin.pressSequentially('123');
+    assert.equal(await page.locator('.lock-screen .code-slots__slot[data-filled]').count(), 3);
+    assert.equal(await pin.evaluate(el => el === document.activeElement), true);
+    assert.equal(await page.locator('#courrier-dialog').evaluate(el => el.open), false);
+    await pin.pressSequentially('456');
+    await pin.waitFor({ state: 'hidden' });
+    accountState.verrou = null;
+    await command.waitFor();
+    await command.click();
     const dialog = page.getByRole('dialog', { name: 'Mail', exact: true });
     const firstRow = dialog.locator('.courrier-row').first();
     const gmailAlert = dialog.getByRole('alert');
@@ -393,7 +409,14 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.equal(await dialog.count(), 0);
     assert.equal(consentCount, 1);
     expired = false;
-    await continueWithGoogle.click();
+    await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/functions/v1/gmail') && res.request().postDataJSON()?.action === 'finish'),
+      continueWithGoogle.click(),
+    ]);
+    await page.locator('#bar-toggle').click();
+    await command.waitFor();
+    assert.equal(await page.locator('#courrier-dialog').evaluate(el => el.open), false);
+    await command.click();
     await dialog.locator('.courrier-row').first().waitFor();
     assert.equal(consentCount, 2);
     await close.click();
@@ -438,7 +461,22 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     await task.waitFor();
     assert.equal(await task.getAttribute('href'), threadLink(ids[10]));
     const beforeReloadRestore = restoreCount;
+    await page.evaluate(() => {
+      const fetch = window.fetch.bind(window);
+      window.fetch = async (url, init) => {
+        if (String(url).endsWith('/functions/v1/gmail') && JSON.parse(init.body).action === 'restore') {
+          window.fetch = fetch;
+          await new Promise(resolve => { window.resumeGmail = resolve; });
+        }
+        return fetch(url, init);
+      };
+    });
     await command.click();
+    await page.waitForFunction(() => !!window.resumeGmail);
+    try {
+      await page.getByRole('status').filter({ hasText: 'Ouverture de Mail' }).waitFor();
+      assert.equal(await page.locator('.courrier-google, .courrier-connect-logos').count(), 0);
+    } finally { await page.evaluate(() => window.resumeGmail()); }
     await firstRow.waitFor();
     assert.equal(restoreCount, beforeReloadRestore + 1);
     assert.equal(consentCount, 2);

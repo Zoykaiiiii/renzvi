@@ -4694,10 +4694,42 @@ if (!sb) {
     courrierAnimation = null;
     courrierDialog.removeAttribute('data-closing');
     courrierButton.setAttribute('aria-expanded', 'false');
-    if (loaded && visible(courrierButton)) focusMenu(courrierButton);
+    if (loaded && !lock?.isLocked() && visible(courrierButton)) focusMenu(courrierButton);
   });
+  async function sessionCourrier(body, generation, mailUserId) {
+    const { data } = await sb.auth.getSession();
+    if (generation !== courrierGeneration || !data.session || data.session.user.id !== mailUserId) throw new Error('Session Flowzvi indisponible');
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/gmail`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${data.session.access_token}`,
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XmlHttpRequest',
+      },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.ok) throw new Error('Connexion Gmail indisponible');
+    return response.json();
+  }
+  let retourCourrier;
+  function terminerRetourCourrier() {
+    if (retourCourrier) return;
+    try {
+      const raw = sessionStorage.getItem('flowzvi:mail-return');
+      const retour = JSON.parse(raw);
+      if (!retour?.code || !retour.state) return;
+      retourCourrier = sessionCourrier({ action: 'finish', code: retour.code, state: retour.state }, courrierGeneration, userId)
+        .then(() => {
+          if (sessionStorage.getItem('flowzvi:mail-return') === raw) sessionStorage.removeItem('flowzvi:mail-return');
+        })
+        .catch(() => {}); // Courrier reprendra le retour à sa prochaine ouverture.
+    } catch {}
+  }
   courrierButton.onclick = async () => {
-    if (courrierButton.hidden || courrierLoading || courrierDialog.open) return;
+    if (lock?.isLocked() || courrierButton.hidden || courrierLoading || courrierDialog.open) return;
     const generation = courrierGeneration;
     courrierButton.disabled = true;
     try {
@@ -4709,9 +4741,9 @@ if (!sb) {
           css.onload = resolve;
           css.onerror = () => { css.remove(); reject(new Error('Mail indisponible')); };
         });
-        courrierLoading = Promise.all([import('./dash/courrier.js?v=2'), ready]);
+        courrierLoading = Promise.all([import('./dash/courrier.js?v=3'), ready, retourCourrier]);
         const [{ mountCourrier }] = await courrierLoading;
-        if (generation !== courrierGeneration) return;
+        if (generation !== courrierGeneration || lock?.isLocked()) return;
         const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
         const mailUserId = userId;
         let returned;
@@ -4722,24 +4754,7 @@ if (!sb) {
         unmountCourrier = mountCourrier($('courrier-root'), {
           configured: !!gmail.content && (!gmail.dataset.origin || gmail.dataset.origin === location.origin),
           returned,
-          requestSession: async body => {
-            const { data } = await sb.auth.getSession();
-            if (generation !== courrierGeneration || !data.session || data.session.user.id !== mailUserId) throw new Error('Session Flowzvi indisponible');
-            const response = await fetch(`${SUPABASE_URL}/functions/v1/gmail`, {
-              method: 'POST',
-              headers: {
-                apikey: SUPABASE_KEY,
-                Authorization: `Bearer ${data.session.access_token}`,
-                'Content-Type': 'application/json',
-                'X-Requested-With': 'XmlHttpRequest',
-              },
-              body: JSON.stringify(body),
-              cache: 'no-store',
-              signal: AbortSignal.timeout(30_000),
-            });
-            if (!response.ok) throw new Error('Connexion Gmail indisponible');
-            return response.json();
-          },
+          requestSession: body => sessionCourrier(body, generation, mailUserId),
           gmailIcon: document.querySelector('meta[name="flowzvi-gmail-icon"]').content,
           onClose: fermerCourrier,
           addTask: async (subject, source) => {
@@ -4777,12 +4792,8 @@ if (!sb) {
   }
   function actualiserCourrier() {
     courrierButton.hidden = planActuel !== 'worker' || $('screen').hidden;
+    if (!courrierButton.hidden) terminerRetourCourrier();
     if (courrierButton.hidden && (courrierLoading || unmountCourrier)) viderCourrier();
-    if (!courrierButton.hidden && !unmountCourrier && !courrierLoading) {
-      try {
-        if (sessionStorage.getItem('flowzvi:mail-return')) courrierButton.click();
-      } catch {}
-    }
   }
 
   // ---------- Favoris : un raccourci vers un widget déjà sur l'écran, jamais une copie ----------
