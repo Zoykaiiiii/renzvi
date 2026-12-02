@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="flowzvi-gmail-client-id" content="">
+<meta name="flowzvi-gmail-client-id" content="495513568882-1q1fib6929vu8q876tlfiei8ajr711uq.apps.googleusercontent.com" data-origin="https://renzvi.vercel.app">
 <meta name="flowzvi-gmail-icon" content="">
 <meta name="flowzvi-drive-client-id" content="">
 <meta name="flowzvi-drive-api-key" content="">
@@ -4679,8 +4679,9 @@ if (!sb) {
         courrierLoading = Promise.all([import('./dash/courrier.js'), ready]);
         const [{ mountCourrier }] = await courrierLoading;
         if (generation !== courrierGeneration) return;
+        const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
         unmountCourrier = mountCourrier($('courrier-root'), {
-          clientId: document.querySelector('meta[name="flowzvi-gmail-client-id"]').content,
+          clientId: !gmail.dataset.origin || gmail.dataset.origin === location.origin ? gmail.content : '',
           gmailIcon: document.querySelector('meta[name="flowzvi-gmail-icon"]').content,
           onClose: () => courrierDialog.close(),
           addTask: async (subject, source) => {

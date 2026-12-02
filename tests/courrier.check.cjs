@@ -79,7 +79,9 @@ test('Courrier lit les conversations, garde le retour mobile et enregistre le li
     let trackerLoaded = false;
     await page.route('https://example.org/pixel.png', route => { trackerLoaded = true; return route.abort(); });
     await page.addInitScript(id => document.addEventListener('DOMContentLoaded', () => {
-      document.querySelector('meta[name="flowzvi-gmail-client-id"]').content = id;
+      const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
+      gmail.content = id;
+      delete gmail.dataset.origin;
       document.querySelector('meta[name="flowzvi-gmail-icon"]').content = '/dash/google-g.png';
     }), clientId);
     let consentCount = 0;

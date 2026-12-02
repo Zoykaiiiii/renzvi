@@ -29,8 +29,9 @@ if (gmailClientId || gmailIcon || Object.values(drive).some(Boolean)) {
   if (drive['project-number'] && !/^\d+$/.test(drive['project-number'])) throw new Error('Numéro de projet Drive invalide');
   const file = 'public/dashboard.html';
   let html = readFileSync(file, 'utf8')
-    .replace('name="flowzvi-gmail-client-id" content=""', `name="flowzvi-gmail-client-id" content="${gmailClientId}"`)
     .replace('name="flowzvi-gmail-icon" content=""', `name="flowzvi-gmail-icon" content="${gmailIcon}"`);
+  if (gmailClientId) html = html.replace(/name="flowzvi-gmail-client-id" content="[^"]*"(?: data-origin="[^"]*")?/,
+    `name="flowzvi-gmail-client-id" content="${gmailClientId}"`);
   for (const [key, value] of Object.entries(drive)) {
     html = html.replace(`name="flowzvi-drive-${key}" content=""`, `name="flowzvi-drive-${key}" content="${value}"`);
   }
