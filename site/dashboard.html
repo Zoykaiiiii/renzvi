@@ -88,7 +88,7 @@
 @font-face{font-family:"Geologica";src:url(fonts/geologica-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}</style>
 <script>
 // Apparence choisie dans les Réglages, lue avant l'affichage pour éviter un flash clair en mode sombre. La version du compte la remplace au chargement.
-try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (const k of ['theme', 'accent', 'titre', 'texte', 'coins', 'densite', 'fini']) if (typeof l[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(l[k])) document.documentElement.dataset[k] = l[k]; for (const [k, v] of Object.entries(l.vars || {})) if (/^--(display|display-weight|sans|accent|on-accent|glass-blur|boost|poli-alpha|poli-flou)$/.test(k) && typeof v === 'string' && /^[\w\s",.()#-]{1,200}$/.test(v)) document.documentElement.style.setProperty(k, v); } catch {}
+try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (const k of ['theme', 'accent', 'titre', 'texte', 'coins', 'densite', 'fini', 'modele']) if (typeof l[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(l[k])) document.documentElement.dataset[k] = l[k]; for (const [k, v] of Object.entries(l.vars || {})) if (/^--(display|display-weight|sans|accent|on-accent|glass-blur|boost|poli-alpha|poli-flou)$/.test(k) && typeof v === 'string' && /^[\w\s",.()#-]{1,200}$/.test(v)) document.documentElement.style.setProperty(k, v); } catch {}
 </script>
 <style>
 /* Tous les choix visuels passent par ces variables : changer de style = changer ce bloc. */
@@ -324,22 +324,22 @@ body.has-wall .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glas
 @media (prefers-reduced-transparency:reduce){
   :root{--poli-min:.96;--poli-filter:none}
 }
-:root[data-fini=poli] :is(.hello,.widget.glass:not(.zoomed,.cahier-open,.etude-open)),
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) :is(.hello,.widget.glass:not(.zoomed,.cahier-open,.etude-open)),
 .fini-apercu[data-fini=poli] .fini-carte{
   --glass:var(--poli-surface); --glass-blur:var(--poli-filter); --glass-edge:var(--poli-edge); --glass-shine:var(--poli-shine);
   --slate:var(--poli-slate); --edge:var(--poli-line); --field:var(--poli-read); --field-hover:rgb(var(--poli-rgb) / .94);
 }
-:root[data-fini=poli] body:not(.has-wall) .hello{position:relative;isolation:isolate}
-:root[data-fini=poli] body:not(.has-wall) .hello::before{
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) body:not(.has-wall) .hello{position:relative;isolation:isolate}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) body:not(.has-wall) .hello::before{
   content:"";position:absolute;z-index:-1;inset:-8px -12px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);
   background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine);pointer-events:none
 }
-:root[data-fini=poli] .widget .boarding{background:var(--poli-inset);box-shadow:inset 0 0 0 1px var(--edge)}
-:root[data-fini=poli] .widget .bstub svg{fill:currentColor}
-:root[data-fini=poli] .widget:not(.cahier-open) :is(.notes,.cahier-text,.cahier-feuille){background:var(--poli-read)}
-:root[data-fini=poli] .widget .notes{padding:10px;border-radius:var(--r-control);box-shadow:inset 0 0 0 1px var(--edge)}
-:root[data-fini=poli] .widget:not(.cahier-open) .cahier-text{padding-inline:10px}
-:root[data-fini=poli] .widget:not(.cahier-open) :is(button,input,textarea,select,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .boarding{background:var(--poli-inset);box-shadow:inset 0 0 0 1px var(--edge)}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .bstub svg{fill:currentColor}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open) :is(.notes,.cahier-text,.cahier-feuille){background:var(--poli-read)}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .notes{padding:10px;border-radius:var(--r-control);box-shadow:inset 0 0 0 1px var(--edge)}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open) .cahier-text{padding-inline:10px}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open) :is(button,input,textarea,select,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #saved{font-size:12px;color:var(--slate)}
 #saved.bad{color:var(--error)}
 .msg{color:var(--error)}
@@ -1049,6 +1049,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <link rel="stylesheet" href="dash/language.css">
 <script src="dash/language.js" defer></script>
 <link rel="stylesheet" href="dash/focus-history.css">
+<link rel="stylesheet" href="dash/modeles.css">
 </head>
 <body class="renzvi-dashboard">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><rect id="renzvi-square" width="9" height="9" rx="3" fill="currentColor"/></defs></svg>
@@ -1187,6 +1188,10 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     </section>
     <section class="set-group" aria-labelledby="g-look">
       <h3 id="g-look">Apparence</h3>
+      <section class="set-sec" aria-labelledby="set-modele">
+        <h4 id="set-modele">Modèle</h4>
+        <div class="themes" id="look-modele" role="group" aria-labelledby="set-modele"></div>
+      </section>
       <section class="set-sec" aria-labelledby="set-theme">
         <h4 id="set-theme">Thème</h4>
         <div class="themes" id="themes" role="group" aria-labelledby="set-theme">
@@ -1505,12 +1510,13 @@ const LOOK = {
   ],
   coins: [['nets', 'Nets'], ['doux', 'Doux'], ['ronds', 'Ronds']],
   densite: [['compacte', 'Serré'], ['normale', 'Normal'], ['aeree', 'Aéré']],
+  modele: [['classique', 'Classique'], ['verre-poli-v1', 'Verre poli V1'], ['noir-mat-m4', 'Noir mat M4']],
   fini: [['classique', 'Classique'], ['poli', 'Verre poli']],
 };
 // flou : null = réglage d'origine (24 px, 12 px sur téléphone), sinon 0 à 40 px. opacite : 0 (givré, le plus transparent encore lisible) à 100 (plein).
 const POLI_DEFAULT = { poliFlou: 12, poliOpacite: null };
 const POLI_OPACITY_MIN = 68;
-const LOOK_DEFAULT = { theme: 'light', titre: 'defaut', texte: 'systeme', coins: 'doux', densite: 'normale', fini: 'classique', flou: null, opacite: 0, ...POLI_DEFAULT, fond: 100 };
+const LOOK_DEFAULT = { modele: 'classique', theme: 'light', titre: 'defaut', texte: 'systeme', coins: 'doux', densite: 'normale', fini: 'classique', flou: null, opacite: 0, ...POLI_DEFAULT, fond: 100 };
 const FOND_MIN = 40; // zoom du fond d'écran, en % de la taille qui couvre l'écran
 const FLOU_MAX = 40, BOOST_MAX = .26;
 const SIZES = [{ id: 's', name: 'Petit' }, { id: 'm', name: 'Moyen' }, { id: 'l', name: 'Grand' }];
@@ -4229,6 +4235,11 @@ if (!sb) {
     for (const key of Object.keys(LOOK)) root.dataset[key] = screen.look[key];
     for (const [name, value] of Object.entries(lookVars())) value == null ? root.style.removeProperty(name) : root.style.setProperty(name, value);
     applyAccent();
+    $('set-verre').closest('section').hidden = screen.look.modele !== 'classique';
+    for (const b of $('look-modele').children) {
+      b.setAttribute('aria-pressed', b.dataset.value === screen.look.modele);
+      if (b.dataset.value === 'classique') b.firstElementChild.dataset.fini = screen.look.fini;
+    }
     const polished = screen.look.fini === 'poli';
     const flou = polished ? screen.look.poliFlou : screen.look.flou ?? (matchMedia('(max-width:760px)').matches ? 12 : 24);
     const opacite = polished ? screen.look.poliOpacite ?? (screen.look.theme === 'dark' ? 72 : 78) : screen.look.opacite;
@@ -4557,6 +4568,18 @@ if (!sb) {
     track.showChoice = () => { go(Math.floor((LOOK[key].findIndex(o => o[0] === screen.look[key]) + 1) / PER_PAGE), 'auto'); mark(); };
   }
   function drawSettings() {
+    $('look-modele').replaceChildren(...LOOK.modele.map(([id, name]) => {
+      const b = button('theme-btn', '', () => setLook('modele', id));
+      b.dataset.value = id;
+      const preview = el('span', 'fini-apercu');
+      preview.setAttribute('aria-hidden', 'true');
+      const card = el('span', 'fini-carte glass', 'Temps de focus');
+      card.dataset.apercuModele = id;
+      card.append(el('strong', '', '25 min'));
+      preview.append(card);
+      b.append(preview, el('span', 'theme-name', name));
+      return b;
+    }));
     for (const b of $('themes').children) b.onclick = () => setLook('theme', b.dataset.value);
     for (const b of $('look-fini').children) b.onclick = () => setLook('fini', b.dataset.value);
     for (const key of ['titre', 'texte']) drawFonts(key);
@@ -5227,7 +5250,11 @@ if (!sb) {
     $('cat-search').oninput = () => drawCatalog(user);
     $('add-dialog').onclose = () => { if (!$('add-dialog').open) pickWidget(null, user); };
     $('custom-done').onclick = () => setCustomizing(false);
-    $('layout-edit').onclick = () => { $('settings').close(); if (vue.edit) vue.edit(true); else setCustomizing(true); };
+    $('layout-edit').onclick = () => {
+      $('settings').close();
+      if (narrow.matches && document.body.classList.contains('drawer-open')) sidebarToggle.click();
+      if (vue.edit) vue.edit(true); else setCustomizing(true);
+    };
     $('favs-edit').onclick = editFavs;
     $('aide-open').onclick = () => {
       screen.aide = { add: screen.widgets.length > 0 };

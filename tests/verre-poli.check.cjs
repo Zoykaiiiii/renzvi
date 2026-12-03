@@ -91,7 +91,7 @@ const { custom, closeCustom } = require('./menu.cjs');
     const timerNode = await timer.elementHandle();
     const runningPositions = await boxes(page);
     await custom(page);
-    await finish(page, 'Classique').click();
+    await page.locator('#look-fini').getByRole('button', { name: 'Classique', exact: true }).click();
     assert.deepEqual(await style(page, vol), before);
     await finish(page, 'Verre poli').click();
     await slide(page, '#look-opacite', 88);

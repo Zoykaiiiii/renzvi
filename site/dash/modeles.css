@@ -1,0 +1,87 @@
+/* Toutes les cartes du registre et leurs miniatures utilisent les mêmes matières. */
+:root[data-modele=verre-poli-v1] :is(.widget,.date-calendar-dialog,.focus-history,.q-fiche), [data-apercu-modele=verre-poli-v1] {
+  --surface-modele:rgb(0 0 0 / .64);
+  --bord-modele:rgb(255 255 255 / .24);
+  --relief-modele:inset 0 1px 0 rgb(255 255 255 / .12), 0 8px 24px rgb(0 0 0 / .16);
+  --flou-modele:blur(24px) saturate(1.12);
+  --rayon-modele:24px; --rayon-action:12px;
+  --ink:#fff; --slate:#e6e7ec; --rule:rgb(255 255 255 / .20);
+  --edge:rgb(255 255 255 / .32); --field:rgb(0 0 0 / .22); --paper:#30313a;
+  --valeur-modele:36px; --poids-modele:700; --icone-modele:18px;
+}
+:root[data-theme=dark][data-modele=verre-poli-v1] body:not(.has-wall) .widget {--surface-modele:rgb(0 0 0 / .20)}
+:root[data-modele=noir-mat-m4] :is(.widget,.date-calendar-dialog,.focus-history,.q-fiche), [data-apercu-modele=noir-mat-m4] {
+  --surface-modele:#111112; --bord-modele:#29292b; --relief-modele:none; --flou-modele:none;
+  --rayon-modele:16px; --rayon-action:9px;
+  --ink:#f2f2f0; --slate:#a3a4a8; --rule:#2e2e31;
+  --edge:#454548; --field:#171719; --paper:#171719;
+  --valeur-modele:32px; --poids-modele:650; --icone-modele:16px;
+}
+:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) :is(.widget,.date-calendar-dialog,.focus-history,.q-fiche),
+.fini-carte:is([data-apercu-modele=verre-poli-v1],[data-apercu-modele=noir-mat-m4]) {
+  color-scheme:dark; --accent:#f2f2f0; --on-accent:#141414; --error:#ffcdc6;
+  --ground:#171719; --tint:rgb(255 255 255 / .08); --press:#333337; --field-hover:#27272b;
+  --et-ground:var(--paper); --et-raise:var(--ground); --et-ink:var(--ink); --et-soft:var(--slate); --et-line:var(--rule);
+  --slate-wall:var(--slate); --glass-solid:var(--paper);
+  background:var(--surface-modele); border:1px solid var(--bord-modele); box-shadow:var(--relief-modele);
+  -webkit-backdrop-filter:var(--flou-modele); backdrop-filter:var(--flou-modele);
+  color:var(--ink); font-variant-numeric:tabular-nums;
+}
+:root[data-coins=doux]:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget.glass:not(.zoomed,.cahier-open,.etude-open) {border-radius:var(--rayon-modele);--r-control:var(--rayon-action)}
+:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget {
+  & .head h2 {font-size:14px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+  &.a-ic .head h2::before {content:"";display:inline-block;width:var(--icone-modele);height:var(--icone-modele);margin-inline-end:8px;vertical-align:-3px;background:currentColor;mask:var(--ic) center/contain no-repeat}
+  & .meta {font-size:13px;line-height:18px;white-space:normal}
+  &:not(.zoomed) :is(.time,.week-total,.q-total) {font:var(--poids-modele) var(--valeur-modele)/1.12 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  & :is(.cahier-title,.q-titre,.row label span) {overflow-wrap:anywhere}
+  & :is(.ghost,.primary,.cahier-livre-open) {border-radius:var(--r-control);font-size:14px;font-weight:600}
+  & :is(.notes,.cahier-text) {background:var(--field);color:var(--ink);border-radius:var(--r-control)}
+  & .cahier-livre-titre {font:650 clamp(20px,7cqi,24px)/1.25 var(--display)}
+  & :is(.cahier-livre-matiere,.cahier-livre-mot) {font:400 15px/1.45 var(--sans);color:var(--slate)}
+  & .q-when {font-variant-numeric:tabular-nums}
+  & .comet-dial__figure {font-family:var(--display);font-weight:var(--poids-modele)}
+  & .choices {background:var(--field)}
+  & .bstub svg {fill:currentColor}
+  & :focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+  & :is([role=alert],[role=status],.system-message,.timer-note) {font:500 14px/20px var(--font-interface)}
+}
+:root[data-modele=noir-mat-m4] .widget .ghost {background:transparent}
+:root[data-modele=noir-mat-m4] .widget .ghost:hover {background:#202022}
+#look-modele {grid-template-columns:repeat(3,minmax(0,1fr))}
+#look-modele .theme-btn {min-width:0}
+#look-modele .theme-name {overflow-wrap:anywhere;min-height:2.5em;line-height:1.2}
+#look-modele .theme-name::after {flex:none}
+#look-modele .fini-apercu {background-image:var(--wall,linear-gradient(150deg,#9dbdcc,#aba7bd 56%,#975b86))}
+#look-modele .fini-carte {border-radius:calc(var(--rayon-modele,var(--r-panel)) / 2);overflow-wrap:anywhere}
+#look-modele strong {color:inherit}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root[data-modele=verre-poli-v1] body .widget.glass,[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832}
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root[data-modele=verre-poli-v1] body .widget.glass,[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832;--flou-modele:none}
+}
+
+:root[data-modele=verre-poli-v1] .date-calendar-dialog {--surface-modele:#30313a;--accent:#9c3e79;--on-accent:#fff}
+:root[data-modele=verre-poli-v1] .date-calendar-dialog [data-selected] button {border-radius:10px}
+:root[data-modele=noir-mat-m4] .date-calendar-dialog [data-selected] button {border-radius:50%}
+:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .date-calendar-dialog [data-selected] button {
+  width:32px;height:32px;margin:auto;background:var(--accent);color:var(--on-accent)
+}
+:root[data-modele=verre-poli-v1] .widget .cahier-title {font-size:24px;line-height:30px}
+:root[data-modele=noir-mat-m4] .widget .cahier-title {font-size:20px;line-height:24px}
+:root[data-modele=verre-poli-v1] .widget .cahier-text {background:#30313a}
+@media (prefers-reduced-motion:no-preference) {
+  :root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget :is(.ghost,.primary) {transition:background-color 150ms,color 150ms}
+}
+
+
+:root[data-modele=noir-mat-m4] .widget .choices button {border-radius:8px}
+@container widget (min-width:480px) {
+  :root[data-modele=noir-mat-m4] .widget[data-widget=semaine]:not(.zoomed) > .body {
+    flex-flow:row wrap;align-items:center;gap:12px;
+  }
+  :root[data-modele=noir-mat-m4] .widget[data-widget=semaine] .focus-week-caption {
+    padding-inline-start:12px;border-inline-start:1px solid var(--rule)
+  }
+  :root[data-modele=noir-mat-m4] .widget[data-widget=semaine] :is(.week-total,.focus-history-open) {margin-block:auto}
+}
