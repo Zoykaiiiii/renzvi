@@ -32,7 +32,7 @@ window.vuePages = function vuePages(ctx) {
   const reduced = () => motion.matches;
   const narrow = () => innerWidth < NARROW;
   const gapOf = () => parseFloat(getComputedStyle(board).getPropertyValue('--gap')) || 16;
-  const minOf = id => MIN[id] ?? [3, 2];
+  const minOf = id => MIN[ctx.box(id)?.dataset.widget ?? id] ?? [3, 2];
   const node = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
   // Dernière page vue, par mode et par appareil.
   const memoKey = `renzvi:pg:${ctx.mode ?? ''}`;
@@ -507,7 +507,7 @@ window.vuePages = function vuePages(ctx) {
 
   const unfloat = box => { for (const k of ['position', 'left', 'top', 'width', 'height', 'margin', 'zIndex', 'transform']) box.style[k] = ''; };
   function startDrag(box, pointerId, x0, y0, held = false) {
-    const id = box.dataset.widget, from = { ...state.d[id] }, fromPage = page;
+    const id = box.dataset.instance, from = { ...state.d[id] }, fromPage = page;
     if (!from.w) return;
     stopSlide();
     const start = box.getBoundingClientRect(), origin = gridRect();
@@ -661,7 +661,7 @@ window.vuePages = function vuePages(ctx) {
   }
 
   function startResize(e, box) {
-    const id = box.dataset.widget, from = { ...state.d[id] }, [mw, mh] = minOf(id);
+    const id = box.dataset.instance, from = { ...state.d[id] }, [mw, mh] = minOf(id);
     stopSlide();
     const origin = gridRect();
     const left = origin.left + from.c * (m.cw + m.gap), top = origin.top + from.r * (m.ch + m.gap);

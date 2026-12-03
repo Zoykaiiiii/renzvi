@@ -85,6 +85,8 @@ const { start } = require('./demo.cjs');
     assert.match(await activePage(page), /Lecture/);
 
     const catalog = page.locator('#add-dialog');
+    await page.locator('#bar-toggle').click();
+    assert.ok(await page.locator('#bar-nav').evaluate(nav => nav.getAnimations().some(a => a.animationName === 'sidebar-content-in')));
     await page.locator('#open-add').click();
     assert.ok(await catalog.evaluate(panel => panel.getAnimations().some(a => a.animationName === 'sidebar-panel-in')));
     await page.waitForFunction(() => document.querySelector('#add-dialog').getAnimations().length === 0);
@@ -105,6 +107,9 @@ const { start } = require('./demo.cjs');
         viewport: { width: 390, height: 640 }, hasTouch: true, isMobile: true, reducedMotion,
       });
       await phone.locator('#bar-toggle').tap();
+      assert.equal(await phone.locator('#bar').evaluate(bar =>
+        bar.getAnimations().some(animation => animation.animationName === 'sidebar-drawer-in')
+      ), reducedMotion !== 'reduce');
       await favorite(phone, /^Heure/).tap();
       await found(phone, 'heure');
       assert.ok(await phone.evaluate(() => scrollY > 0));

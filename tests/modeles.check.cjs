@@ -35,6 +35,11 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     await card.locator('.boarding').waitFor();
     await page.locator('#wall .on').waitFor({ state: 'attached' });
     const classic = await surface();
+    const studyCards = () => page.locator('#board :is([data-widget=cahier],[data-widget=etude])').evaluateAll(cards => cards.map(el => {
+      const style = getComputedStyle(el), title = getComputedStyle(el.querySelector('.head h2'));
+      return [style.backgroundColor, style.backdropFilter, style.padding, title.font];
+    }));
+    const studyLook = await studyCards();
     const luminance = rgb => rgb.map(byte => {
       const c = byte / 255;
       return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
@@ -62,10 +67,14 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
         await cdp.detach();
       }
       await closeCustom(page);
+      assert.deepEqual(await studyCards(), studyLook, 'Cahier et Mon espace Study gardent leur présentation');
       assert.ok(await node.evaluate(el => el.isConnected && el.value === 'Brouillon de tâche'));
       await timer.getByRole('button', { name: 'Pause' }).waitFor();
       assert.equal(await surface(), color);
       if (id === 'noir-mat-m4') {
+        for (const selector of ['[data-widget=semaine] .week-total', '[data-widget=heure] .time']) {
+          assert.ok(await page.locator(selector).evaluate(n => parseFloat(getComputedStyle(n).fontSize) >= 26));
+        }
         const graph = page.locator('[data-widget=semaine] .focus-week-graph');
         const bars = graph.getByRole('button');
         assert.equal(await bars.count(), 7);
@@ -93,7 +102,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
         assert.equal(await greeting.evaluate(el => getComputedStyle(el).backgroundColor), color);
         const cards = await page.locator('#board .widget[data-widget]').evaluateAll(els => els.map(el => [el.dataset.widget, getComputedStyle(el).backgroundColor]));
         assert.deepEqual(cards.map(([id]) => id).sort(), [...ids].sort());
-        for (const [widget, background] of cards) assert.equal(background, color, widget);
+        for (const [widget, background] of cards) if (!['cahier', 'etude'].includes(widget)) assert.equal(background, color, widget);
         const palette = await card.evaluate(el => [
           getComputedStyle(el).color, getComputedStyle(el.querySelector('.bfields dt')).color,
         ]);
@@ -159,6 +168,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     await remove.getByRole('button', { name: 'Retirer', exact: true }).click();
     await greeting.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.querySelector('#saved').textContent === 'Enregistré');
+    assert.equal(await page.locator('.screen-tools #saved').evaluate(n => getComputedStyle(n).clipPath), 'inset(50%)');
     assert.equal(db.rows.ecran.bonjour, false);
     await page.reload();
     await card.locator('.boarding').waitFor();
@@ -168,6 +178,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     await page.getByRole('button', { name: 'Ajouter : Bonjour' }).click();
     await page.getByRole('button', { name: 'Terminer', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('#saved').textContent === 'Enregistré');
+    assert.ok(await greeting.locator('#saved').isVisible());
     await page.reload();
     await page.locator('#title-bonjour').waitFor();
     assert.match(await page.locator('#title-bonjour').textContent(), /Léa/);

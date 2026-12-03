@@ -1,5 +1,5 @@
 /* Toutes les cartes du registre et leurs miniatures utilisent les mêmes matières. */
-:root[data-modele=verre-poli-v1] :is(.topbar,.hello,.widget,.date-calendar-dialog,.focus-history,.q-fiche), [data-apercu-modele=verre-poli-v1] {
+:root[data-modele=verre-poli-v1] :is(.topbar,.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.date-calendar-dialog,.focus-history,.q-fiche), [data-apercu-modele=verre-poli-v1] {
   --surface-modele:rgb(0 0 0 / .64);
   --bord-modele:rgb(255 255 255 / .24);
   --relief-modele:inset 0 1px 0 rgb(255 255 255 / .12), 0 8px 24px rgb(0 0 0 / .16);
@@ -9,16 +9,16 @@
   --edge:rgb(255 255 255 / .32); --field:rgb(0 0 0 / .22); --paper:#30313a;
   --valeur-modele:36px; --poids-modele:700; --icone-modele:18px;
 }
-:root[data-theme=dark][data-modele=verre-poli-v1] body:not(.has-wall) :is(.widget,.topbar,.hello) {--surface-modele:rgb(0 0 0 / .20)}
-:root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget,.date-calendar-dialog,.focus-history,.q-fiche,.chill-big,.cahier-import-dialog,.etude-picker), [data-apercu-modele=noir-mat-m4] {
+:root[data-theme=dark][data-modele=verre-poli-v1] body:not(.has-wall) :is(.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.topbar,.hello) {--surface-modele:rgb(0 0 0 / .20)}
+:root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.date-calendar-dialog,.focus-history,.q-fiche,.chill-big), [data-apercu-modele=noir-mat-m4] {
   --surface-modele:#0a0a0a; --bord-modele:#222323; --relief-modele:none; --flou-modele:none;
   --rayon-modele:16px; --rayon-action:10px;
   --ink:#fafafa; --slate:#a1a1a1; --rule:rgb(250 250 250 / .1);
   --edge:#363636; --field:#101010; --paper:#0a0a0a;
   --valeur-modele:13px; --poids-modele:600; --icone-modele:16px;
 }
-:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) :is(.topbar,.hello,.widget,.date-calendar-dialog,.focus-history,.q-fiche),
-:root[data-modele=noir-mat-m4] :is(.chill-big,.cahier-import-dialog,.etude-picker),
+:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) :is(.topbar,.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.date-calendar-dialog,.focus-history,.q-fiche),
+:root[data-modele=noir-mat-m4] .chill-big,
 .fini-carte:is([data-apercu-modele=verre-poli-v1],[data-apercu-modele=noir-mat-m4]) {
   color-scheme:dark; --accent:#f2f2f0; --on-accent:#141414; --error:#ffcdc6;
   --ground:#171719; --tint:rgb(255 255 255 / .08); --press:#333337; --field-hover:#27272b;
@@ -28,17 +28,15 @@
   -webkit-backdrop-filter:var(--flou-modele); backdrop-filter:var(--flou-modele);
   color:var(--ink); font-variant-numeric:tabular-nums;
 }
-:root[data-coins=doux]:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget.glass:not(.zoomed,.cahier-open,.etude-open) {border-radius:var(--rayon-modele);--r-control:var(--rayon-action)}
-:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget {
+:root[data-coins=doux]:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget.glass:not(.zoomed,.cahier-open,.etude-open,.etude-sheet,[data-widget=cahier],[data-widget=etude]) {border-radius:var(--rayon-modele);--r-control:var(--rayon-action)}
+:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) {
   & .head h2 {font-size:14px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
   &.a-ic .head h2::before {content:"";display:inline-block;width:var(--icone-modele);height:var(--icone-modele);margin-inline-end:8px;vertical-align:-3px;background:currentColor;mask:var(--ic) center/contain no-repeat}
   & .meta {font-size:13px;line-height:18px;white-space:normal}
   &:not(.zoomed) :is(.time,.week-total,.q-total) {font:var(--poids-modele) var(--valeur-modele)/1.12 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-  & :is(.cahier-title,.q-titre,.row label span) {overflow-wrap:anywhere}
-  & :is(.ghost,.primary,.cahier-livre-open) {border-radius:var(--r-control);font-size:14px;font-weight:600}
-  & :is(.notes,.cahier-text) {background:var(--field);color:var(--ink);border-radius:var(--r-control)}
-  & .cahier-livre-titre {font:650 clamp(20px,7cqi,24px)/1.25 var(--display)}
-  & :is(.cahier-livre-matiere,.cahier-livre-mot) {font:400 15px/1.45 var(--sans);color:var(--slate)}
+  & :is(.q-titre,.row label span) {overflow-wrap:anywhere}
+  & :is(.ghost,.primary) {border-radius:var(--r-control);font-size:14px;font-weight:600}
+  & .notes {background:var(--field);color:var(--ink);border-radius:var(--r-control)}
   & .q-when {font-variant-numeric:tabular-nums}
   & .comet-dial__figure {font-family:var(--display);font-weight:var(--poids-modele)}
   & .choices {background:var(--field)}
@@ -46,7 +44,7 @@
   & :focus-visible {outline:2px solid var(--ink);outline-offset:2px}
   & :is([role=alert],[role=status],.system-message,.timer-note) {font:500 14px/20px var(--font-interface)}
 }
-:root[data-modele=noir-mat-m4] .widget .ghost {background:transparent}
+:root[data-modele=noir-mat-m4] .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) .ghost {background:transparent}
 #look-modele {grid-template-columns:repeat(3,minmax(0,1fr))}
 #look-modele .theme-btn {min-width:0}
 #look-modele .theme-name {overflow-wrap:anywhere;min-height:2.5em;line-height:1.2}
@@ -55,10 +53,10 @@
 #look-modele .fini-carte {border-radius:calc(var(--rayon-modele,var(--r-panel)) / 2);overflow-wrap:anywhere}
 #look-modele strong {color:inherit}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  :root[data-modele=verre-poli-v1] body :is(.widget.glass,.topbar,.hello),[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832}
+  :root[data-modele=verre-poli-v1] body :is(.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])).glass,.topbar,.hello),[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832}
 }
 @media (prefers-reduced-transparency:reduce) {
-  :root[data-modele=verre-poli-v1] body :is(.widget.glass,.topbar,.hello),[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832;--flou-modele:none}
+  :root[data-modele=verre-poli-v1] body :is(.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])).glass,.topbar,.hello),[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832;--flou-modele:none}
 }
 
 :root[data-modele=verre-poli-v1] .date-calendar-dialog {--surface-modele:#30313a;--accent:#9c3e79;--on-accent:#fff}
@@ -67,16 +65,14 @@
 :root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .date-calendar-dialog [data-selected] button {
   width:32px;height:32px;margin:auto;background:var(--accent);color:var(--on-accent)
 }
-:root[data-modele=verre-poli-v1] .widget .cahier-title {font-size:24px;line-height:30px}
-:root[data-modele=verre-poli-v1] .widget .cahier-text {background:#30313a}
 @media (prefers-reduced-motion:no-preference) {
-  :root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget :is(.ghost,.primary) {transition:background-color 150ms,color 150ms}
+  :root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) :is(.ghost,.primary) {transition:background-color 150ms,color 150ms}
 }
 
 
 .focus-week-graph, .agenda-reperes, .guide-progress {display:none}
 
-:root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget,.date-calendar-dialog,.focus-history,.q-fiche,.chill-big,.cahier-import-dialog,.etude-picker),
+:root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.date-calendar-dialog,.focus-history,.q-fiche,.chill-big),
 .fini-carte[data-apercu-modele=noir-mat-m4] {
   --accent:#e5e5e5; --on-accent:#0a0a0a; --ground:#0a0a0a;
   --field-hover:rgb(250 250 250 / .04); --tint:rgb(250 250 250 / .06);
@@ -84,17 +80,18 @@
   font:400 13px/1.4 var(--sans); font-variant-numeric:tabular-nums;
   & :focus-visible {outline:2px solid var(--focus-ring);outline-offset:1px}
 }
-:root[data-modele=noir-mat-m4][data-densite=normale] .widget:not(.zoomed,.cahier-open,.etude-open) {--pad:12px;padding:var(--pad)}
-:root[data-modele=noir-mat-m4][data-densite=compacte] .widget {--pad:8px}
-:root[data-modele=noir-mat-m4] .widget {
+:root[data-modele=noir-mat-m4][data-densite=normale] .widget:not(.zoomed,.cahier-open,.etude-open,.etude-sheet,[data-widget=cahier],[data-widget=etude]) {--pad:12px;padding:var(--pad)}
+:root[data-modele=noir-mat-m4][data-densite=compacte] .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) {--pad:8px}
+:root[data-modele=noir-mat-m4] .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) {
   & > .head {gap:4px;min-height:28px}
   & .head h2 {font:500 13px/1.35 var(--display);letter-spacing:-.01em}
   & .head .zoom svg {width:16px;height:16px;stroke-width:1.9}
   & > .body {margin-top:8px}
-  & :is(.empty,.notes,.habit-name,.sound span,.break,.book-title,.pl-title,.q-h3,.q-titre,.cahier-title,.cahier-livre-titre,.breath-word,.ring-time) {font:500 13px/1.45 var(--sans)}
-  & :is(.meta,.small,.zone,.q-when,.q-sous,.q-aide,.pl-info,.cahier-livre-matiere,.cahier-livre-mot,.focus-week-caption,.focus-week-detail) {font:400 11px/1.4 var(--sans);color:var(--slate)}
-  & :is(.time,.week-total,.q-total,.comet-dial__figure,.q-num) {font:600 13px/1.4 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:normal}
-  & :is(.ghost,.primary,.link,.choices button,.cahier-livre-open,.add input) {font:500 13px/1.35 var(--sans);border-radius:var(--r-control);white-space:normal}
+  & :is(.empty,.notes,.habit-name,.sound span,.break,.book-title,.pl-title,.q-h3,.q-titre,.breath-word,.ring-time) {font:500 13px/1.45 var(--sans)}
+  & :is(.meta,.small,.zone,.q-when,.q-sous,.q-aide,.pl-info) {font:400 11px/1.4 var(--sans);color:var(--slate)}
+  & :is(.q-total,.comet-dial__figure,.q-num) {font:600 13px/1.4 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:normal}
+  &:not(.zoomed) .time {font-size:clamp(32px,12cqi,60px)}
+  & :is(.ghost,.primary,.link,.choices button,.add input) {font:500 13px/1.35 var(--sans);border-radius:var(--r-control);white-space:normal}
   & :is(.ghost,.primary) {padding-inline:10px;height:auto;min-height:28px}
   & .primary, & .choices button[aria-pressed=true] {background:var(--accent);color:var(--on-accent)}
   & .ghost:hover:not(:disabled) {background:var(--field-hover)}
@@ -133,14 +130,8 @@
   & :is(.repas-field,.dictee-privacy) {font-size:11px}
   & .jardin-grid {--jardin-ground:var(--field)}
   & .jardin-plot[aria-pressed=true] {background:var(--tint)}
-  & .etude-preview {--et-serif:var(--sans)}
 
   & .q-when {min-width:7ch}
-  & .cahier-book {min-height:110px}
-  & .cahier-livre {gap:8px}
-  & .cahier-feuille {padding:12px}
-  & .cahier-livre-texte {font:400 13px/1.4 var(--sans)}
-  & .cahier-livre-foot {padding-top:8px}
   & .book-title {width:fit-content;max-width:100%;padding:12px 12px 12px 16px;background:var(--field);border:1px solid var(--edge);border-left:4px double var(--slate);border-radius:2px 6px 6px 2px}
   & .guide-progress {display:block;width:100%;height:4px;accent-color:var(--accent)}
   & .notes {padding:8px}
@@ -154,14 +145,14 @@
   &[data-widget=minuteur] > .body {gap:8px;align-content:start}
   &[data-widget=minuteur] :is(.focus-time,.bar) {display:none}
   &[data-widget=semaine] > .body {gap:4px;overflow:auto}
-  & .week-total {margin:0}
+  &:not(.zoomed) .week-total {font-size:clamp(26px,10cqi,44px);line-height:1.05;margin:0}
   &[data-widget=taches] > .body {reading-flow:flex-visual}
   &[data-widget=taches] :is(.add,.note) {order:1;margin-top:8px}
   &[data-widget=taches] .rows {display:flex;flex-direction:column;margin:0}
   &[data-widget=taches] .link {margin-block:4px}
 
   & .focus-history-open {margin-top:auto}
-  & .focus-week-detail {margin:4px 0 0}
+  & .focus-week-detail {margin:4px 0 0;font:400 12px/1.35 var(--sans);color:var(--slate)}
   & .agenda-reperes {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:8px}
   & .agenda-reperes time {display:grid;justify-items:center;gap:2px;color:var(--slate);font-size:11px}
   & .agenda-reperes b {position:relative;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:500}
@@ -171,10 +162,23 @@
 @container widget (min-width:210px) {
   :root[data-modele=noir-mat-m4] .widget[data-widget=semaine]:not([data-collapsed]) > .body {display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;align-items:baseline;column-gap:8px}
   :root[data-modele=noir-mat-m4] .widget .focus-history-open {grid-column:1/-1;align-self:end;justify-self:start}
-  :root[data-modele=noir-mat-m4] .focus-week-graph {display:block;grid-column:1/-1;--focus-days:7;--focus-plot:32px;max-width:250px;margin:4px 0}
-  :root[data-modele=noir-mat-m4] .focus-week-graph .focus-history-day {grid-template-rows:var(--focus-plot) 16px}
-  :root[data-modele=noir-mat-m4] .focus-week-graph i {width:6px}
+  :root[data-modele=noir-mat-m4] .focus-week-graph {display:block;grid-column:1/-1;--focus-days:7;--focus-plot:clamp(30px,12cqi,56px);margin:4px 0}
+  :root[data-modele=noir-mat-m4] .focus-week-graph .focus-history-day {grid-template-rows:var(--focus-plot) 18px}
+  :root[data-modele=noir-mat-m4] .focus-week-graph i {width:min(50%,24px)}
   :root[data-modele=noir-mat-m4] .focus-week-graph [aria-pressed=true] {background:var(--tint)}
+}
+/* Dans Pages sur ordinateur, une carte de deux rangées peut manquer de hauteur. */
+@media (min-width:728px) {
+  :root[data-modele=noir-mat-m4] .board[data-vue=pages] > .widget[data-widget=semaine]:not([data-collapsed]) {container-type:size}
+
+  @container widget (max-height:205px) {
+    :root[data-modele=noir-mat-m4] .board[data-vue=pages] [data-widget=semaine] > .body {grid-template-rows:auto 1fr}
+    :root[data-modele=noir-mat-m4] .board[data-vue=pages] [data-widget=semaine] .week-total {font-size:clamp(26px,10cqi,32px)}
+    :root[data-modele=noir-mat-m4] .board[data-vue=pages] [data-widget=semaine] .focus-week-graph {display:none}
+  }
+  @container widget (height > 205px) {
+    :root[data-modele=noir-mat-m4] .board[data-vue=pages] .focus-week-graph {--focus-plot:clamp(30px,min(12cqi,22cqb),56px)}
+  }
 }
 @container widget (min-width:250px) {
   :root[data-modele=noir-mat-m4] .widget[data-widget=minuteur] > .body {grid-template-columns:92px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;justify-items:start}
@@ -203,7 +207,7 @@
   & [data-outside]:not([data-selected]) button {color:color-mix(in srgb,var(--slate) 40%, transparent)}
 }
 @media (pointer:coarse) {
-  :root[data-modele=noir-mat-m4] .widget :is(.ghost,.primary,.choices button,.row label) {min-height:44px}
+  :root[data-modele=noir-mat-m4] .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) :is(.ghost,.primary,.choices button,.row label) {min-height:44px}
 }
 
 :root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .topbar::before {content:none}

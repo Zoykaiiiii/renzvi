@@ -226,7 +226,6 @@ body:not(.drawer-open) .mark span{display:none}
 .widget.is-found::after{content:"";position:absolute;inset:0;z-index:2;border:2px solid color-mix(in srgb,var(--accent) 78%,var(--ink));border-radius:inherit;pointer-events:none;animation:favorite-ring .54s both}
 @keyframes favorite-ring{0%,100%{opacity:0}19%,59%{opacity:.82}}
 @media (prefers-reduced-motion:reduce){.widget.is-found::after{opacity:.82;animation:none}}
-@keyframes bar-in{from{opacity:0;transform:translateX(-8px)}}
 @media (max-width:1023px){
   html{scroll-padding-top:calc(76px + env(safe-area-inset-top))}
   body{padding-top:calc(64px + env(safe-area-inset-top))}
@@ -236,11 +235,10 @@ body:not(.drawer-open) .mark span{display:none}
   .drawer-open .topbar{top:0;bottom:0;left:0;width:min(300px,86vw);padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));border-radius:0 18px 18px 0;--glass:var(--glass-solid);box-shadow:0 24px 64px rgba(0,0,0,.22)}
   .drawer-open .bar-scrim{display:block}
   .drawer-open .bar-nav{display:flex}
-  .drawer-open .topbar{animation:bar-in .22s var(--ease)}
 }
 @media (min-width:1024px){
   body{--side:84px;padding-top:calc(52px + env(safe-area-inset-top))}
-  .topbar{top:50%;width:60px;max-height:calc(100dvh - 24px);padding:8px;overflow:hidden;transform:translateY(-50%);transition:width .24s var(--ease),padding .24s var(--ease),box-shadow .24s}
+  .topbar{top:50%;width:60px;max-height:calc(100dvh - 24px);padding:8px;overflow:hidden;transform:translateY(-50%);transition:width var(--duration-fast) var(--ease-smooth-out),padding var(--duration-fast) var(--ease-smooth-out),box-shadow var(--duration-fast)}
   .bar-top{flex-direction:column}
   .mark{justify-content:center;padding:0;width:44px;white-space:nowrap}
   .mark span{display:none}
@@ -248,6 +246,7 @@ body:not(.drawer-open) .mark span{display:none}
   /* Rail fermé : les favoris en icônes seulement, sans titre ni aide. */
   body:not(.drawer-open) :is(.favs-head,.favs-empty){display:none}
   body:not(.drawer-open) .favs-list{align-items:center}
+  body:not(.drawer-open) .favs-list :is(li,.bar-btn){max-width:100%}
   /* Rail fermé : seulement les icônes. Les libellés restent lus par les lecteurs d'écran. */
   body:not(.drawer-open) .bar-btn > :is(span:not(.me-av,.fav-ic)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   body:not(.drawer-open) .bar-btn{justify-content:center;width:44px;padding:0}
@@ -257,7 +256,7 @@ body:not(.drawer-open) .mark span{display:none}
   .drawer-open .bar-top{flex-direction:row;min-width:220px}
   .drawer-open .mark{justify-content:flex-start;padding:0 8px;width:auto}
   .drawer-open .mark span{display:inline}
-  .drawer-open .bar-nav{min-width:220px;animation:bar-in .22s var(--ease)}
+  .drawer-open .bar-nav{min-width:220px}
 }
 @media (prefers-reduced-motion:reduce){.topbar,.topbar .bar-nav,.drawer-open .topbar,.bar-toggle,.bar-toggle .chev,.bar-btn,dialog.settings,#menu,#menu:popover-open{transition:none;animation:none}}
 
@@ -301,6 +300,8 @@ body:not(.drawer-open) .mark span{display:none}
 .screen-tools{display:flex;min-height:24px;align-items:center;justify-content:flex-end;gap:8px;margin:8px 0}
 h1{font-family:var(--display);font-size:28px;line-height:1.15;font-weight:var(--display-weight);letter-spacing:-.022em}
 .hello{display:flex;flex-direction:column;gap:4px;margin:28px 0 20px;overflow-wrap:anywhere}
+#bonjour-banner{flex-flow:row wrap;align-items:flex-end;justify-content:space-between;gap:4px 16px}
+#bonjour-banner .bonjour-bilan{margin-top:4px}
 .hello[data-pressable]{user-select:none;-webkit-touch-callout:none}
 .hello h2{font:var(--display-weight) 28px/1.15 var(--display);letter-spacing:-.022em}
 .hello .bonjour-bilan{font-size:15px;color:var(--slate)}
@@ -311,7 +312,7 @@ body.has-wall .hello,.stage .hello{margin:16px 0;padding:16px 24px;border:1px so
   .hello h2{font-size:24px}
   body.has-wall .hello,.stage .hello{margin:12px 0;padding:14px 18px}
 }
-body.has-wall #saved:not(:empty){background:var(--glass-solid);padding:2px 8px;border-radius:var(--r-control)}
+body.has-wall :is(.hello,.custom) #saved:not(:empty),body.has-wall #saved.bad{background:var(--glass-solid);padding:2px 8px;border-radius:var(--r-control)}
 /* Verre poli : le fond est filtré par la coque, les surfaces de lecture n'ajoutent qu'une teinte. */
 :root{
   --poli-rgb:250 251 253; --poli-default:.78; --poli-edge:rgb(255 255 255 / .58);
@@ -332,7 +333,7 @@ body.has-wall #saved:not(:empty){background:var(--glass-solid);padding:2px 8px;b
 @media (prefers-reduced-transparency:reduce){
   :root{--poli-min:.96;--poli-filter:none}
 }
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) :is(.hello,.widget.glass:not(.zoomed,.cahier-open,.etude-open)),
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) :is(.hello,.widget.glass:not(.zoomed,.cahier-open,.etude-open,.etude-sheet,[data-widget=cahier],[data-widget=etude])),
 .fini-apercu[data-fini=poli] .fini-carte{
   --glass:var(--poli-surface); --glass-blur:var(--poli-filter); --glass-edge:var(--poli-edge); --glass-shine:var(--poli-shine);
   --slate:var(--poli-slate); --edge:var(--poli-line); --field:var(--poli-read); --field-hover:rgb(var(--poli-rgb) / .94);
@@ -344,10 +345,9 @@ body.has-wall #saved:not(:empty){background:var(--glass-solid);padding:2px 8px;b
 }
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .boarding{background:var(--poli-inset);box-shadow:inset 0 0 0 1px var(--edge)}
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .bstub svg{fill:currentColor}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open) :is(.notes,.cahier-text,.cahier-feuille){background:var(--poli-read)}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open,.etude-sheet) .notes{background:var(--poli-read)}
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .notes{padding:10px;border-radius:var(--r-control);box-shadow:inset 0 0 0 1px var(--edge)}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open) .cahier-text{padding-inline:10px}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open) :is(button,input,textarea,select,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget:not(.cahier-open,.etude-sheet,[data-widget=cahier],[data-widget=etude]) :is(button,input,textarea,select,[tabindex]):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #saved{font-size:12px;color:var(--slate)}
 #saved.bad{color:var(--error)}
 .msg{color:var(--error)}
@@ -401,10 +401,10 @@ body.has-wall #saved:not(:empty){background:var(--glass-solid);padding:2px 8px;b
 dialog.glass{width:min(640px,100vw - 32px);max-height:85dvh;margin:auto;padding:24px;border-radius:var(--r-panel);color:inherit;overflow:auto;--glass:var(--glass-solid);box-shadow:0 24px 64px rgba(23,25,28,.24)}
 dialog::backdrop{background:var(--veil,rgba(23,25,28,.36))}
 @media (prefers-reduced-motion:no-preference){
-  :is(dialog.cat,dialog.favorite-editor)[open]{animation:sidebar-panel-in .2s var(--ease)}
-  :is(dialog.cat,dialog.favorite-editor)[open]::backdrop{animation:sidebar-fade-in .2s ease}
+  dialog.favorite-editor[open]{animation:favorite-panel-in var(--duration-fast) var(--ease-smooth-out)}
+  dialog.favorite-editor[open]::backdrop{animation:sidebar-fade-in var(--duration-fast) ease}
 }
-@keyframes sidebar-panel-in{from{opacity:.6;translate:0 8px}}
+@keyframes favorite-panel-in{from{opacity:.6;translate:0 8px}}
 @keyframes sidebar-fade-in{from{opacity:0}}
 dialog h2{font-size:18px;line-height:1.3}
 dialog .actions{justify-content:flex-end}
@@ -530,6 +530,8 @@ input[type=range]:disabled{opacity:.5;cursor:default}
 .wall-zoom p{margin-top:6px;font-size:12px;color:var(--slate)}
 .screen-tools .vue-pick{margin-right:auto}
 .screen-tools #saved{order:2}
+/* Le canal d'annonce reste disponible quand Bonjour est masqué. */
+.screen-tools #saved:not(.bad){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .zoom-lock{overflow:hidden}
 
 #page-note{width:fit-content;margin-bottom:var(--gap);font-size:13px}
@@ -1290,12 +1292,13 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
   <div id="screen" hidden>
     <h1 class="sr">Mon tableau de bord</h1>
     <section class="hello" id="bonjour-banner" aria-labelledby="title-bonjour" aria-haspopup="dialog" tabindex="0" data-pressable hidden>
-      <h2 id="title-bonjour">Bonjour.</h2>
-      <p class="bonjour-bilan" id="bonjour-bilan"></p>
-    </section>
-    <div class="screen-tools">
+      <div>
+        <h2 id="title-bonjour">Bonjour.</h2>
+        <p class="bonjour-bilan" id="bonjour-bilan"></p>
+      </div>
       <p id="saved" role="status"></p>
-    </div>
+    </section>
+    <div class="screen-tools"></div>
     <section class="aide glass" id="aide" aria-labelledby="aide-title" hidden></section>
     <p class="desc" id="page-note" role="status"></p>
     <section class="custom glass" id="custom" aria-labelledby="custom-title" hidden>
@@ -1553,7 +1556,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? '' });
 // L'icône du widget dans ses états vides (.empty), par un masque CSS : rien à changer dans chaque widget.
 function iconeVide(box, id) {
-  const url = window.renzviIconeUrl?.(id);
+  const url = window.renzviIconeUrl?.(widgetType(id));
   if (!url) return;
   box.classList.add('a-ic');
   box.style.setProperty('--ic', url);
@@ -2279,7 +2282,7 @@ const BONJOUR = {
       title.textContent = [salut, firstName(user)].filter(Boolean).join(' ') + '.';
       const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
       const facts = [date[0].toUpperCase() + date.slice(1)];
-      if (apercu || listOf(peer('ecran')?.widgets).includes('taches')) {
+      if (apercu || listOf(peer('ecran')?.widgets).some(id => widgetType(id) === 'taches')) {
         const left = listOf(peer('taches')?.items).filter(t => !t?.done).length;
         if (left) facts.push(`${plural(left, 'tâche')} à faire`);
       }
@@ -2295,7 +2298,7 @@ const BONJOUR = {
     draw();
     if (apercu) return;
     const changed = ({ detail }) => {
-      if (['ecran', 'taches', 'minuteur', 'vol'].includes(detail.widget)) draw();
+      if (['ecran', 'taches', 'minuteur', 'vol'].includes(widgetType(detail.widget))) draw();
     };
     document.addEventListener('renzvi:donnees', changed);
     document.addEventListener('visibilitychange', draw);
@@ -2403,9 +2406,9 @@ const WIDGETS = [
   {
     id: 'taches', title: 'Tâches', desc: 'Ta liste de choses à faire.',
     // Une tâche peut avoir une échéance (due, AAAA-MM-JJ) : le widget Aujourd'hui la montre le jour venu, ou en retard.
-    render({ body, meta, data, save, peer, user, apercu }) {
+    render({ body, meta, data, save, peer, user, apercu, instance = 'taches' }) {
       let items = listOf(data?.items);
-      const draftKey = apercu ? null : `flowzvi:task-draft:${user.id}`;
+      const draftKey = apercu ? null : `flowzvi:task-draft:${user.id}${instance === 'taches' ? '' : `:${instance}`}`;
       const keepDraft = value => {
         if (!draftKey) return;
         try {
@@ -2510,7 +2513,7 @@ const WIDGETS = [
       draw();
       body.append(form, note, empty, list, clear);
       // Cochée depuis Aujourd'hui : la même tâche, redessinée ici (aucune copie).
-      if (!apercu && peer) return qEcouter('taches', 'taches', () => { items = listOf(peer('taches')?.items); draw(); });
+      if (!apercu && peer) return qEcouter(instance, instance, () => { items = listOf(peer('taches')?.items); draw(); });
     },
   },
   {
@@ -2541,25 +2544,25 @@ const WIDGETS = [
   },
   {
     id: 'notes', title: 'Notes', desc: 'Une idée, une liste, un numéro.',
-    render({ body, data, save, user, peer, apercu, lectureSeule = false }) {
+    render({ body, data, save, user, peer, apercu, instance = 'notes', lectureSeule = false }) {
       // Reprend les notes écrites quand elles étaient gardées dans le navigateur, puis efface cette copie.
       const oldKey = `renzvi:notes:${user.id}`;
       let text = typeof data?.text === 'string' ? data.text : '';
       try {
         const old = localStorage.getItem(oldKey);
-        if (data === undefined && old) { text = old; if (!lectureSeule) save({ text }); }
-        else if (data !== undefined) localStorage.removeItem(oldKey);
+        if (instance === 'notes' && data === undefined && old) { text = old; if (!lectureSeule) save({ text }); }
+        else if (instance === 'notes' && data !== undefined) localStorage.removeItem(oldKey);
       } catch {}
       const notes = Object.assign(el('textarea', 'notes'), { placeholder: 'Une idée, une liste, un numéro…', maxLength: MAX_NOTES_LENGTH, value: text, readOnly: lectureSeule });
-      notes.setAttribute('aria-labelledby', 'title-notes');
+      notes.setAttribute('aria-labelledby', `title-${instance}`);
       notes.oninput = () => save({ ...peer?.('notes'), text: notes.value });
       body.append(notes);
-      if (!apercu && peer) return qEcouter('notes', 'notes', () => { notes.value = peer('notes')?.text ?? ''; });
+      if (!apercu && peer) return qEcouter(instance, instance, () => { notes.value = peer('notes')?.text ?? ''; });
     },
   },
   {
     id: 'habitudes', title: 'Habitudes', desc: 'Ce que tu veux tenir, jour après jour.',
-    render({ body, meta, data, save, peer, apercu }) {
+    render({ body, meta, data, save, peer, apercu, instance = 'habitudes' }) {
       let items = listOf(data?.items);
       const now = new Date();
       const today = dayKey(now);
@@ -2627,7 +2630,7 @@ const WIDGETS = [
       }
       draw();
       body.append(form, note, empty, list);
-      if (!apercu && peer) return qEcouter('habitudes', 'habitudes', () => { items = listOf(peer('habitudes')?.items); draw(); });
+      if (!apercu && peer) return qEcouter(instance, instance, () => { items = listOf(peer('habitudes')?.items); draw(); });
     },
   },
   {
@@ -3255,7 +3258,18 @@ const PLAN_TEST = (() => {
   } catch { return ''; }
 })();
 const debloque = () => PLAN_TEST ? PLAN_TEST === 'pro' : planActuel !== 'gratuit' || LABO || CHILL_LABO;
-const verrouille = id => PAYANT.has(id) && !debloque();
+// Heure ne persiste aucun contenu. Pour les autres, les clés sont autorisées dans widget_state.
+const MULTI_WIDGETS = new Set(['taches', 'notes', 'habitudes', 'raccourcis', 'playlist', 'lecture', 'heure']);
+const WIDGET_SLOTS = 12;
+const widgetType = id => id.split('--')[0];
+const definitionOf = id => {
+  if (typeof id !== 'string') return;
+  const type = widgetType(id), slot = Number(id.slice(type.length + 2));
+  if (id !== type && (!MULTI_WIDGETS.has(type) || !Number.isInteger(slot) || slot < 2 || slot > WIDGET_SLOTS || id !== `${type}--${slot}`)) return;
+  const definition = WIDGETS.find(w => w.id === type);
+  return definition && id !== type ? { ...definition, id } : definition;
+};
+const verrouille = id => PAYANT.has(widgetType(id)) && !debloque();
 function lockChip() {
   const chip = document.createElement('span');
   chip.className = 'cat-lock';
@@ -3291,6 +3305,16 @@ if (!sb) {
   const screen = { wallpaper: 'blanc', widgets: [], bonjour: true, done: false, accent: DEFAULT_ACCENT, look: { ...LOOK_DEFAULT }, sizes: {}, spans: {}, heights: {}, collapsed: [], favoris: [], pages: [FIRST_PAGE], where: {}, vues: { v: VUES_VERSION, page: {}, places: {} }, polices: [] };
   let currentPage = FIRST_PAGE.id;
   const pageOf = id => screen.where[id] ?? screen.pages[0].id;
+  const instanceIn = (type, mode) => screen.widgets.find(id => widgetType(id) === type && pageOf(id) === mode);
+  const peerIn = (type, mode) => MULTI_WIDGETS.has(type) ? instanceIn(type, mode) ?? type : type;
+  function availableInstance(type, mode) {
+    if (!MULTI_WIDGETS.has(type)) return type;
+    const ids = [type, ...Array.from({ length: WIDGET_SLOTS - 1 }, (_, i) => `${type}--${i + 2}`)];
+    const removed = ids.filter(id => !screen.widgets.includes(id));
+    return removed.find(id => screen.where[id] === mode)
+      ?? removed.find(id => !screen.where[id] && (id === type || stored[id] === undefined))
+      ?? removed.find(id => stored[id] === undefined);
+  }
   const onPage = () => screen.widgets.filter(id => pageOf(id) === currentPage && mounted.has(id)); // un widget payant non affiché (compte Gratuit) ne compte pas
   const saveScreen = () => queueSave('ecran', { ...screen });
   // Modules d'interaction (dossier dash/) : roue des modes, disposition fine, verrou de l'appareil.
@@ -3381,6 +3405,10 @@ if (!sb) {
       if (modes.length !== 1) return { ok: false, message: modes.length ? 'Plusieurs modes correspondent. Précise le nom.' : 'Ce mode est introuvable sur ton tableau.' };
       if (action.type === 'mode_ouvrir') { action.cible = modes[0].id; delete action.mode; }
       else action.mode = modes[0].id;
+    }
+    const dataType = action.type.startsWith('tache') ? 'taches' : /^notes?_/.test(action.type) ? 'notes' : null;
+    if (dataType && peerIn(dataType, action.mode ?? currentPage) !== dataType) {
+      return { ok: false, message: 'Ouvre le widget de cet espace pour modifier son contenu.' };
     }
     if (action.type.startsWith('widget_')) {
       if (action.type === 'widget_ouvrir' && /^(?:le )?vol (?:de )?focus$/.test(nom(action.cible))) action.cible = 'vol';
@@ -3473,7 +3501,7 @@ if (!sb) {
       return { ok: !mounted.has(id), message: `« ${titleOf(id)} » retiré du tableau.` };
     }
     if (!['widget_ajouter', 'widget_deplacer', 'widget_redimensionner'].includes(type)) return { ok: false, message: 'Cette action est indisponible sur le tableau.' };
-    const ajout = type === 'widget_ajouter', definition = WIDGETS.find(w => w.id === id);
+    const ajout = type === 'widget_ajouter', definition = definitionOf(id);
     if (!definition || verrouille(id) || (ajout ? screen.widgets.includes(id) : !widget)) return { ok: false, message: 'Le widget a changé depuis la demande.' };
     const avant = currentPage, depart = ajout ? currentPage : pageOf(id), vers = args.mode ?? depart;
     const origine = screen.vues.places.pages?.[depart]?.d?.[id];
@@ -3590,7 +3618,7 @@ if (!sb) {
     const m = mounted.get(id);
     if (!m || m.box.dataset.retrait) return;
     m.box.dataset.retrait = '1';
-    const w = WIDGETS.find(x => x.id === id);
+    const w = definitionOf(id);
     const rec = { id, index: screen.widgets.indexOf(id), where: screen.where[id], fav: screen.favoris.includes(id), place: vue.place?.(id) ?? null, page: currentPage };
     const fin = () => {
       screen.widgets = screen.widgets.filter(x => x !== id);
@@ -3614,11 +3642,11 @@ if (!sb) {
     if (rec.where) screen.where = { ...screen.where, [rec.id]: rec.where };
     if (rec.fav) screen.favoris = [...new Set([...screen.favoris, rec.id])];
     if (rec.page !== currentPage) showPage(rec.page);
-    mount(WIDGETS.find(x => x.id === rec.id), screenUser, true);
+    mount(definitionOf(rec.id), screenUser, true);
     drawPages();
     vue.placeAgain?.(rec.id, rec.place);
     saveScreen();
-    const w = WIDGETS.find(x => x.id === rec.id);
+    const w = definitionOf(rec.id);
     notice(retraits.length ? `${w?.title} est revenu. ${retraits.length} autre${retraits.length > 1 ? 's' : ''} retrait${retraits.length > 1 ? 's' : ''} à annuler.` : `${w?.title} est revenu sur la page.`, !!retraits.length);
     mounted.get(rec.id)?.box.focus?.({ preventScroll: true });
   }
@@ -3647,9 +3675,11 @@ if (!sb) {
     // si le plan Pro tarde à se charger ; loadPlan l'affiche ensuite).
     if (verrouille(w.id)) return;
     const box = el('section', 'widget glass');
-    box.dataset.widget = w.id;
+    const type = widgetType(w.id);
+    box.dataset.widget = type;
+    box.dataset.instance = w.id;
     box.dataset.size = screen.sizes[w.id] ?? w.size ?? DEFAULT_SIZE;
-    iconeVide(box, w.id);
+    iconeVide(box, type);
     const title = el('h2', '', w.title);
     title.id = `title-${w.id}`;
     box.setAttribute('aria-labelledby', title.id);
@@ -3662,7 +3692,7 @@ if (!sb) {
     const entry = { box, edit };
     layout.apply(box, w.id);
     entry.layout = layout.decorate(w, box, head);
-    if (!OWN_ZOOM.includes(w.id)) {
+    if (!OWN_ZOOM.includes(type)) {
       entry.zoomBtn = button('zoom', '', () => zoom(entry));
       entry.zoomBtn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.500 2.500h4v4M13.500 2.500 9 7M6.500 13.500h-4v-4M2.500 13.500 7 9"/></svg>';
       entry.zoomBtn.ariaLabel = `Agrandir ${w.title}`;
@@ -3672,7 +3702,16 @@ if (!sb) {
       head.append(entry.zoomBtn, entry.backBtn);
     }
     // Un widget qui plante ne doit pas emporter tout l'écran.
-    try { entry.cleanup = w.render({ body, meta, user, sb, flush, data: stored[w.id], save: data => queueSave(w.id, data), peer: id => stored[id], savePeer: (id, data) => queueSave(id, data, w.id), focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)], lectureSeule: w.id === 'notes' && notesZvi, ajouterCompte: (id, action) => enregistrerCompte(id, action, undefined, true) }); }
+    const peerId = id => id === type ? w.id : peerIn(id, pageOf(w.id));
+    try { entry.cleanup = w.render({
+      body, meta, user, sb, flush, instance: w.id, data: stored[w.id],
+      save: data => queueSave(w.id, data), peer: id => stored[peerId(id)],
+      savePeer: (id, data) => queueSave(peerId(id), data, w.id),
+      listenPeer: (id, fn) => qEcouter(() => peerId(id), w.id, fn),
+      focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)],
+      lectureSeule: w.id === 'notes' && notesZvi,
+      ajouterCompte: (id, action) => enregistrerCompte(id, action, undefined, true),
+    }); }
     catch (e) { console.error(w.id, e); body.replaceChildren(el('p', 'msg', "Ce widget n'a pas pu se charger.")); }
     $('board').append(box);
     mounted.set(w.id, entry);
@@ -3682,6 +3721,7 @@ if (!sb) {
     const m = mounted.get(id);
     if (zoomed === m) zoom(null);
     m.cleanup?.();
+    m.edit.destroy();
     m.box.remove();
     mounted.delete(id);
   }
@@ -3846,6 +3886,7 @@ if (!sb) {
     const changed = id !== currentPage;
     zoom(null);
     currentPage = id;
+    if (screen.bonjour) showBonjour(true);
     $('page-note').textContent = '';
     try { localStorage.setItem('renzvi:page', id); } catch {}
     applyWallpaper();
@@ -3899,7 +3940,7 @@ if (!sb) {
           from: before,
           ids: shown,
           box: id => mounted.get(id)?.box,
-          title: id => WIDGETS.find(w => w.id === id)?.title ?? id,
+          title: id => definitionOf(id)?.title ?? id,
           places: () => screen.vues.places[want.id]?.[page] ?? {},
           save: places => {
             screen.vues = { ...screen.vues, places: { ...screen.vues.places, [want.id]: { ...screen.vues.places[want.id], [page]: places } } };
@@ -4088,9 +4129,10 @@ if (!sb) {
       if (open) for (const other of document.querySelectorAll('.edit-panel.open')) if (other !== panel) other.closest('.widget').querySelector('.edit-more').click();
     }
     panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); openMore(false); more.focus(); } });
-    document.addEventListener('pointerdown', e => { if (panel.classList.contains('open') && !box.querySelector('.edit').contains(e.target)) openMore(false); });
+    const outside = e => { if (panel.classList.contains('open') && !bar.contains(e.target)) openMore(false); };
+    document.addEventListener('pointerdown', outside);
     bar.append(grip, trash, more, panel);
-    return { bar, before, after, page, pageField, close: () => openMore(false) };
+    return { bar, before, after, page, pageField, close: () => openMore(false), destroy: () => document.removeEventListener('pointerdown', outside) };
   }
 
   // Les autres widgets glissent de leur ancienne place à la nouvelle.
@@ -4163,7 +4205,7 @@ if (!sb) {
       // Un voisin plus grand peut rester sous le doigt après l'échange : on attend d'en sortir, sinon ils s'échangeraient sans fin.
       if (under && under !== lastUnder) {
         flip(() => {
-          const to = draft.indexOf(under.dataset.widget);
+          const to = draft.indexOf(under.dataset.instance);
           draft = draft.filter(id => id !== w.id);
           draft.splice(to, 0, w.id);
           draft.forEach((id, i) => { mounted.get(id).box.style.order = i; });
@@ -4847,13 +4889,14 @@ if (!sb) {
             if (!gmailSource(source)) throw new Error('Cette conversation est introuvable.');
             if (ecritureZvi) await ecritureZvi;
             if (generation !== courrierGeneration) throw new Error('Mail est fermé.');
-            const widget = stored.taches ?? {};
+            const id = peerIn('taches', currentPage);
+            const widget = stored[id] ?? {};
             const items = listOf(widget.items);
             if (!items.some(task => task.source === source)) {
               if (items.length >= MAX_TASKS) throw new Error(`Ta liste est pleine (${MAX_TASKS} tâches).`);
               const text = subject.trim().slice(0, MAX_TASK_LENGTH) || 'Message Gmail';
               const task = { id: crypto.randomUUID(), text, done: false, source };
-              queueSave('taches', { ...widget, items: [task, ...items] }, 'courrier');
+              queueSave(id, { ...widget, items: [task, ...items] }, 'courrier');
             }
             if (!await flush()) throw new Error('Enregistrement en attente. Réessaie.');
           },
@@ -4892,7 +4935,7 @@ if (!sb) {
 
   // ---------- Favoris : un raccourci vers un widget déjà sur l'écran, jamais une copie ----------
   const favIds = () => screen.favoris.filter(id => screen.widgets.includes(id) && mounted.has(id));
-  const titleOf = id => WIDGETS.find(w => w.id === id).title;
+  const titleOf = id => definitionOf(id).title;
   function drawFavs() {
     const list = $('favs-list'), focused = document.activeElement?.dataset.favorite;
     const many = screen.pages.length > 1;
@@ -4900,7 +4943,7 @@ if (!sb) {
       const li = el('li');
       const b = button('bar-btn', '', () => goFav(id, { sidebar: true }));
       b.dataset.favorite = id;
-      const ic = el('span', 'fav-ic'), url = window.renzviIconeUrl?.(id);
+      const ic = el('span', 'fav-ic'), url = window.renzviIconeUrl?.(widgetType(id));
       ic.setAttribute('aria-hidden', 'true');
       if (url) ic.style.setProperty('--ic', url);
       b.append(ic, el('span', 'fav-name', titleOf(id)));
@@ -5054,12 +5097,16 @@ if (!sb) {
   }
 
   // L'état d'enregistrement suit le panneau : il reste visible même en bas d'un long écran.
+  function placeSaved() {
+    const saved = $('saved');
+    if (document.body.classList.contains('customizing')) $('custom-side').prepend(saved);
+    else (screen.bonjour ? $('bonjour-banner') : document.querySelector('.screen-tools')).append(saved);
+  }
   function setCustomizing(on) {
     zoom(null);
     document.body.classList.toggle('customizing', on);
     $('custom').hidden = !on;
-    if (on) $('custom-side').prepend($('saved'));
-    else document.querySelector('.screen-tools').append($('saved'));
+    placeSaved();
     drawPages();
     // L'écran garde, en bas, la place de la barre : le dernier widget reste atteignable.
     document.documentElement.style.setProperty('--custom-h', on ? `${$('custom').offsetHeight + 40}px` : '');
@@ -5070,10 +5117,17 @@ if (!sb) {
   let screenUser = null;
   document.addEventListener('renzvi:ajouter', e => {
     if (!screenUser) return;
-    const ids = listOf(e.detail?.ids).filter(id => WIDGETS.some(w => w.id === id) && !screen.widgets.includes(id));
+    const ids = [];
+    for (const type of new Set(listOf(e.detail?.ids))) {
+      if (!WIDGETS.some(w => w.id === type) || instanceIn(type, currentPage)) continue;
+      const id = availableInstance(type, currentPage);
+      if (!id || screen.widgets.includes(id)) continue;
+      screen.widgets = [...screen.widgets, id];
+      screen.where = { ...screen.where, [id]: currentPage };
+      mount(definitionOf(id), screenUser, true);
+      ids.push(type);
+    }
     if (!ids.length) return;
-    screen.widgets = [...screen.widgets, ...ids];
-    for (const id of ids) { screen.where = { ...screen.where, [id]: currentPage }; mount(WIDGETS.find(w => w.id === id), screenUser, true); }
     drawPages();
     saveScreen();
     e.detail.added = ids;
@@ -5081,9 +5135,12 @@ if (!sb) {
   // Quotidien : « Ouvrir » depuis Aujourd'hui va au widget (autre mode ou autre page compris), et l'agrandit si demandé.
   // detail.ok reste faux si le widget n'est pas sur l'écran : le widget qui demande propose alors de l'ajouter.
   document.addEventListener('renzvi:ouvrir', e => {
-    const m = mounted.get(e.detail?.id);
-    if (!m || m.box.hidden && !screen.widgets.includes(e.detail.id)) return;
-    e.detail.opened = goFav(e.detail.id, { expand: e.detail.zoom && zoomed !== m });
+    const requested = e.detail?.id;
+    if (!requested) return;
+    const id = peerIn(requested, currentPage);
+    const m = mounted.get(id);
+    if (!m || m.box.hidden && !screen.widgets.includes(id)) return;
+    e.detail.opened = goFav(id, { expand: e.detail.zoom && zoomed !== m });
     e.detail.ok = true;
   });
   // Labo Chill : « Mes ambiances » lit et change le fond de la page affichée, comme le sélecteur de fond.
@@ -5280,10 +5337,11 @@ if (!sb) {
   let stopBonjour;
   function showBonjour(on) {
     $('bonjour-banner').hidden = !on;
+    placeSaved();
     stopBonjour?.();
     stopBonjour = on ? BONJOUR.render({
       title: $('title-bonjour'), summary: $('bonjour-bilan'), user: screenUser,
-      peer: id => id === 'ecran' ? screen : stored[id],
+      peer: id => id === 'ecran' ? screen : stored[peerIn(id, currentPage)],
       focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)],
     }) : null;
   }
@@ -5332,7 +5390,7 @@ if (!sb) {
     start.append(button('primary', 'Choisir un widget', () => openCatalog(user)));
     $('board-empty').append(start);
     if (VUES_LABO && !$('vue-pick')) document.querySelector('.screen-tools').append(vuePicker());
-    for (const id of screen.widgets) if (!mounted.has(id)) mount(WIDGETS.find(w => w.id === id), user);
+    for (const id of screen.widgets) if (!mounted.has(id)) mount(definitionOf(id), user);
     drawPages();
     drawAide();
     $('open-add').onclick = () => openCatalog(user);
@@ -5387,7 +5445,7 @@ if (!sb) {
           screen.sizes = sizes;
           layoutSet(id, { span: null, h: null, collapsed: false }, false);
           const m = mounted.get(id);
-          if (m) { m.box.dataset.size = WIDGETS.find(w => w.id === id).size ?? DEFAULT_SIZE; layout.apply(m.box, id); m.layout.markFold(); }
+          if (m) { m.box.dataset.size = definitionOf(id).size ?? DEFAULT_SIZE; layout.apply(m.box, id); m.layout.markFold(); }
         }
       });
       vue.reset?.();
@@ -5438,8 +5496,12 @@ if (!sb) {
   function installModes() {
     for (const mode of missingModes()) {
       screen.pages = [...screen.pages, { id: mode.id, name: mode.name, ...(mode.wall && { wall: mode.wall }) }];
-      screen.widgets = [...new Set([...screen.widgets, ...mode.widgets])];
-      screen.where = { ...screen.where, ...Object.fromEntries(mode.widgets.map(id => [id, mode.id])) };
+      for (const type of mode.widgets) {
+        const id = instanceIn(type, mode.id) ?? availableInstance(type, mode.id);
+        if (!id) continue;
+        if (!screen.widgets.includes(id)) screen.widgets = [...screen.widgets, id];
+        screen.where = { ...screen.where, [id]: mode.id };
+      }
     }
     // La page de départ, si l'installation l'a vidée, ne reste pas comme un onglet vide.
     screen.pages = screen.pages.filter(p => p.id !== FIRST_PAGE.id || screen.widgets.some(id => pageOf(id) === p.id));
@@ -5455,7 +5517,7 @@ if (!sb) {
     const action = button('ghost', 'Installer', () => {
       const target = missing[0].id;
       installModes();
-      for (const id of screen.widgets) if (!mounted.has(id)) mount(WIDGETS.find(w => w.id === id), user);
+      for (const id of screen.widgets) if (!mounted.has(id)) mount(definitionOf(id), user);
       $('add-dialog').close();
       showPage(target);
       saveScreen();
@@ -5535,7 +5597,9 @@ if (!sb) {
         const ic = window.renzviIcone?.(w.id);
         if (ic) item.prepend(ic);
         if (w === BONJOUR && screen.bonjour) item.append(el('span', 'cat-where', 'En haut du tableau'));
-        else if (screen.widgets.includes(w.id)) item.append(el('span', 'cat-where', pageOf(w.id) === currentPage ? (screen.pages.length > 1 ? 'Sur cette page' : 'Sur ton écran') : `Sur la page « ${pageName(pageOf(w.id))} »`));
+        else if (instanceIn(w.id, currentPage)) item.append(el('span', 'cat-where', screen.pages.length > 1 ? 'Dans cet espace' : 'Sur ton écran'));
+        else if (MULTI_WIDGETS.has(w.id) && screen.widgets.some(id => widgetType(id) === w.id)) item.append(el('span', 'cat-where', 'Exemplaire indépendant'));
+        else if (screen.widgets.includes(w.id)) item.append(el('span', 'cat-where', `Sur la page « ${pageName(pageOf(w.id))} »`));
         const li = el('li');
         li.append(item);
         list.append(li);
@@ -5553,7 +5617,8 @@ if (!sb) {
     previewCleanup = null;
     picked = w?.id ?? null;
     // Un widget déjà utilisé revient à la taille qu'il avait.
-    pickedSize = screen.sizes[w?.id] ?? w?.size ?? DEFAULT_SIZE;
+    const instance = w && (instanceIn(w.id, currentPage) ?? availableInstance(w.id, currentPage));
+    pickedSize = screen.sizes[instance] ?? w?.size ?? DEFAULT_SIZE;
     for (const item of $('catalog').querySelectorAll('.cat-item')) item.setAttribute('aria-pressed', item.dataset.widget === picked);
     $('add-dialog').dataset.vue = w ? 'apercu' : 'liste';
     drawPreview(w, user);
@@ -5574,7 +5639,8 @@ if (!sb) {
       view.replaceChildren(hello);
       return;
     }
-    const on = screen.widgets.includes(w.id), here = on && pageOf(w.id) === currentPage;
+    const active = MULTI_WIDGETS.has(w.id) ? instanceIn(w.id, currentPage) : screen.widgets.includes(w.id) ? w.id : null;
+    const here = active && pageOf(active) === currentPage;
     const head = el('div', 'cat-view-head');
     const text = el('div');
     text.append(el('h2', '', w.title), el('p', '', w.desc));
@@ -5605,12 +5671,12 @@ if (!sb) {
       return;
     }
     const redraw = () => { drawPages(); saveScreen(); drawCatalog(user); };
-    if (on) {
-      stage.append(el('p', 'stage-none', `${w.title} est déjà ${here ? (screen.pages.length > 1 ? 'sur cette page' : 'sur ton écran') : `sur la page « ${pageName(pageOf(w.id))} »`}. Son contenu est gardé si tu le retires.`));
+    if (active) {
+      stage.append(el('p', 'stage-none', `${w.title} est déjà ${here ? (screen.pages.length > 1 ? 'sur cette page' : 'sur ton écran') : `sur la page « ${pageName(pageOf(active))} »`}. Son contenu est gardé si tu le retires.`));
       const remove = button('ghost', 'Retirer', () => {
-        screen.widgets = screen.widgets.filter(id => id !== w.id);
-        screen.favoris = screen.favoris.filter(id => id !== w.id); // un favori ne pointe jamais vers un widget retiré
-        unmount(w.id);
+        screen.widgets = screen.widgets.filter(id => id !== active);
+        screen.favoris = screen.favoris.filter(id => id !== active); // un favori ne pointe jamais vers un widget retiré
+        unmount(active);
         redraw();
         pickWidget(null, user);
         $('catalog').querySelector(`[data-widget=${w.id}]`)?.focus();
@@ -5623,6 +5689,7 @@ if (!sb) {
     // L'aperçu est le vrai widget, avec des exemples ou vide, sur le fond de la personne. Il ne répond à aucun clic (inert) et n'enregistre rien :
     // le son, l'IA et toute écriture partent d'un clic dans les widgets, donc rien de tout cela ne peut se produire ici.
     const box = el('section', 'widget glass');
+    if (w.id === 'cahier' || w.id === 'etude') box.dataset.widget = w.id;
     box.dataset.size = pickedSize;
     iconeVide(box, w.id);
     const meta = el('p', 'meta'), body = el('div', 'body'), boxHead = el('div', 'head');
@@ -5655,21 +5722,25 @@ if (!sb) {
       view.replaceChildren(head, stage, pick);
       return;
     }
+    const instance = availableInstance(w.id, currentPage);
     const add = button('primary', 'Ajouter', () => {
+      if (!instance || screen.widgets.includes(instance)) return;
       // Sur une page vide, le premier ajout lance l'aide des premiers pas, sauf si elle a déjà été vue.
       if (!screen.aide && !onPage().length) screen.aide = {};
-      screen.widgets = [...screen.widgets, w.id];
-      screen.where = { ...screen.where, [w.id]: currentPage };
-      screen.sizes = { ...screen.sizes, [w.id]: pickedSize };
+      screen.widgets = [...screen.widgets, instance];
+      screen.where = { ...screen.where, [instance]: currentPage };
+      screen.sizes = { ...screen.sizes, [instance]: pickedSize };
       previewCleanup?.();
       previewCleanup = null;
-      mount(w, user, true);
+      mount(definitionOf(instance), user, true);
       aideStep('add');
       redraw();
       drawPreview(w, user);
       view.querySelector('.primary').focus();
     });
     add.ariaLabel = `Ajouter : ${w.title}`;
+    add.disabled = !instance;
+    if (!instance) pick.append(el('p', 'desc', `Tu as déjà ${WIDGET_SLOTS} exemplaires associés à tes espaces.`));
     actions.append(add);
     view.replaceChildren(head, stage, pick);
   }
@@ -5932,7 +6003,7 @@ if (!sb) {
     const base = el('ul', 'base');
     for (const mode of MODES) {
       const li = el('li');
-      li.append(el('b', '', mode.name), el('p', 'desc', `${mode.desc} : ${mode.widgets.map(id => WIDGETS.find(w => w.id === id).title).join(', ')}.`));
+      li.append(el('b', '', mode.name), el('p', 'desc', `${mode.desc} : ${mode.widgets.map(id => definitionOf(id).title).join(', ')}.`));
       base.append(li);
     }
     const actions = el('div', 'actions');
@@ -5948,7 +6019,7 @@ if (!sb) {
     loaded = true;
     stored = Object.fromEntries(data.map(row => [row.widget, row.data]));
     const saved = stored.ecran ?? {};
-    const known = id => WIDGETS.some(w => w.id === id);
+    const known = id => !!definitionOf(id);
     screen.widgets = [...new Set(listOf(saved.widgets))].filter(known);
     screen.bonjour = saved.bonjour !== false;
     screen.done = saved.done === true;
@@ -6057,7 +6128,7 @@ if (!sb) {
     if (changed && planActuel === 'worker' && loaded) chargerZvi();
     if (changed && loaded) {
       for (const id of mounted.keys()) if (verrouille(id)) unmount(id);
-      for (const id of screen.widgets) if (!mounted.has(id)) mount(WIDGETS.find(w => w.id === id), screenUser);
+      for (const id of screen.widgets) if (!mounted.has(id)) mount(definitionOf(id), screenUser);
       drawPages();
     }
     $('plan-nom').textContent = plan.nom;
@@ -6255,7 +6326,10 @@ if (!sb) {
       sessionStorage.removeItem('renzvi:espace');
       if (userId) {
         sessionStorage.removeItem(`flowzvi:mail-draft:${userId}`);
-        sessionStorage.removeItem(`flowzvi:task-draft:${userId}`);
+        const taskDraft = `flowzvi:task-draft:${userId}`;
+        for (const key of Object.keys(sessionStorage)) {
+          if (key === taskDraft || key.startsWith(`${taskDraft}:`)) sessionStorage.removeItem(key);
+        }
       }
     } catch {}
     location.replace('login.html');

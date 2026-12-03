@@ -11,6 +11,22 @@ const SHOTS = process.env.SHOTS;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const shot = (page, name, opts = {}) => SHOTS ? page.screenshot({ path: `${SHOTS}/${name}.png`, ...opts }) : null;
 const settle = page => page.waitForFunction(() => ![...document.querySelectorAll('.arbre-world,.cst-world,.etude-space')].some(n => n.getAnimations().length));
+async function sameLook(locator) {
+  const displays = await locator.evaluate(el => {
+    const root = document.documentElement, before = root.dataset.modele;
+    try {
+      return ['classique', 'verre-poli-v1', 'noir-mat-m4'].map(model => {
+        root.dataset.modele = model;
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.color, style.backdropFilter, style.font];
+      });
+    } finally {
+      if (before == null) delete root.dataset.modele;
+      else root.dataset.modele = before;
+    }
+  });
+  assert.deepEqual(displays.slice(1), [displays[0], displays[0]]);
+}
 
 (async () => {
   await new Promise(r => server.listen(0, r));
@@ -53,6 +69,7 @@ const settle = page => page.waitForFunction(() => ![...document.querySelectorAll
     await W(page).getByRole('button', { name: 'Ouvrir mon espace' }).click();
     await page.waitForSelector('.etude-open .arbre-chapitre');
     await settle(page);
+    await sameLook(page.locator('.etude-open .arbre-chapitre').first());
     assert.equal(await page.locator('#wall i').last().getAttribute('data-src'), wall, 'même fond');
     assert.equal(await W(page).evaluate(n => getComputedStyle(n).backgroundColor), 'rgba(0, 0, 0, 0)', 'pas de fond plein');
     assert.equal(await page.locator('[data-widget=notes]').evaluate(n => getComputedStyle(n).visibility), 'hidden', 'les autres widgets sont cachés');
@@ -84,6 +101,7 @@ const settle = page => page.waitForFunction(() => ![...document.querySelectorAll
     const view = await page.locator('.arbre-world').evaluate(n => n.style.transform);
     await page.locator('.etude-panel').getByRole('button', { name: 'Ouvrir le cahier' }).click();
     await page.waitForSelector('.etude-sheet.cahier-open .cahier-text');
+    await sameLook(page.locator('.etude-sheet .cahier-text'));
     assert.match(await page.locator('.etude-sheet .cahier-text').textContent(), /noyau et l’adn/i, 'le carnet s’ouvre au chapitre choisi');
     await page.waitForFunction(() => !document.querySelector('.etude-sheet').getAnimations().length);
     await shot(page, '4b-cahier-depuis-larbre');
@@ -99,6 +117,7 @@ const settle = page => page.waitForFunction(() => ![...document.querySelectorAll
     await page.locator('.etude-tabs').getByRole('button', { name: 'Constellations' }).click();
     await page.waitForSelector('.etude-open .cst-chap');
     await settle(page);
+    await sameLook(page.locator('.etude-open .cst-chap').first());
     assert.equal(await page.locator('.cst-sky, .cst-hills').count(), 0, 'aucun ciel ajouté');
     await shot(page, '5-constellations-sur-le-fond');
     const star = '.etude-open .cst-chap[data-key$="/c1"]';

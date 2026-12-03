@@ -288,8 +288,9 @@ function qProChip() {
   return chip;
 }
 // Écoute les changements faits ailleurs (un autre widget) sur un widget enregistré : renvoie de quoi arrêter d'écouter.
+// L'identifiant peut être résolu à chaque événement, par exemple après un changement d'espace.
 function qEcouter(id, moi, fn) {
-  const h = e => { if (e.detail?.widget === id && e.detail.from !== moi) fn(); };
+  const h = e => { if (e.detail?.widget === (typeof id === 'function' ? id() : id) && e.detail.from !== moi) fn(); };
   document.addEventListener('renzvi:donnees', h);
   return () => document.removeEventListener('renzvi:donnees', h);
 }

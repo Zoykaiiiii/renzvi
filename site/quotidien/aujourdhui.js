@@ -8,7 +8,7 @@
 const AUJ_SECTIONS = { retard: 'En retard', taches: 'Tâches du jour', agenda: 'Rendez-vous', habitudes: 'Habitudes', echeances: 'Bientôt' };
 const AUJ_SOURCES = ['taches', 'habitudes', 'agenda', 'compte', 'abos'];
 
-function aujourdhuiWidget({ body, meta, data, save, peer, savePeer, apercu }) {
+function aujourdhuiWidget({ body, meta, data, save, peer, listenPeer, savePeer, apercu }) {
   const ordre = () => {
     const s = Array.isArray(data?.sections) ? data.sections.filter(x => AUJ_SECTIONS[x]) : [];
     return [...new Set([...s, ...Object.keys(AUJ_SECTIONS)])];
@@ -231,7 +231,8 @@ function aujourdhuiWidget({ body, meta, data, save, peer, savePeer, apercu }) {
 
   dessiner();
   if (apercu) return null;
-  const stops = AUJ_SOURCES.map(id => qEcouter(id, 'aujourdhui', dessiner));
+  const stops = AUJ_SOURCES.map(id => listenPeer ? listenPeer(id, dessiner) : qEcouter(id, 'aujourdhui', dessiner));
+  stops.push(qEcouter('ecran', 'aujourdhui', dessiner));
   const stopPlan = qEcouterPlan(dessiner);
   const minute = setInterval(() => { if (!document.hidden) dessiner(); }, 60000);
   return () => { for (const s of stops) s(); stopPlan(); clearInterval(minute); };

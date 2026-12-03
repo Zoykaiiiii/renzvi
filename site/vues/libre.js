@@ -92,7 +92,7 @@ window.vueLibre = function vueLibre(ctx) {
     const handle = e.target.closest('.vue-grip, .head');
     if (!handle || (!e.target.closest('.vue-grip') && e.target.closest('button, a, input, select, textarea, label, [contenteditable]'))) return;
     e.preventDefault();
-    const id = box.dataset.widget, start = places[id];
+    const id = box.dataset.instance, start = places[id];
     const x0 = e.clientX, y0 = e.clientY;
     let lifted = false, to = start;
     handle.setPointerCapture(e.pointerId);
@@ -135,7 +135,7 @@ window.vueLibre = function vueLibre(ctx) {
   board.addEventListener('pointerdown', drag, { signal });
   // Toucher un widget le passe devant les autres, comme une fenêtre.
   board.addEventListener('pointerdown', e => {
-    const id = e.target.closest('.widget')?.dataset.widget;
+    const id = e.target.closest('.widget')?.dataset.instance;
     if (!id || !places[id] || narrow() || (places[id].z ?? 0) === topZ()) return;
     place(id, { ...places[id], z: topZ() + 1 });
   }, { signal, capture: true });

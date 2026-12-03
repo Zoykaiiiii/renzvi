@@ -42,6 +42,16 @@ begin
   insert into widget_state(user_id,widget,data,updated_at) values (a,'guide','{"masque":true}',now())
     on conflict (user_id,widget) do update set data = excluded.data, updated_at = excluded.updated_at;
   select count(*) into n from widget_state where user_id=a; r := array_append(r, ('A enregistre ses 32 widgets (dont Chill, repas, dictée et Quotidien): '||(n=32)::int)::text);
+  insert into widget_state(user_id,widget,data) values (a,'taches--2','{"items":[{"text":"Sport"}]}');
+  if (select data->'items'->0->>'text' from widget_state where widget='taches--2') is distinct from 'Sport'
+     or (select data from widget_state where widget='taches') is distinct from '{"v":1}'::jsonb then
+    raise exception 'Les exemplaires de Tâches doivent avoir des contenus distincts';
+  end if;
+  begin
+    insert into widget_state(user_id,widget,data) values (a,'taches--13','{}');
+    raise exception 'Le 13e exemplaire a été accepté';
+  exception when check_violation then null;
+  end;
   -- Quotidien : Mes dépenses (depenses.js:insert/update/delete) et le paiement confirmé d'un abonnement (abos.js), colonnes exactes.
   insert into depenses(id,montant_centimes,devise,jour,categorie,libelle) values (gen_random_uuid(),1250,'EUR',current_date,'Courses','Pain');
   insert into depenses(montant_centimes,devise,jour,categorie,libelle,abonnement_id,echeance) values (1199,'EUR',current_date,'Abonnements','Musique','11111111-1111-4111-8111-111111111111',current_date);

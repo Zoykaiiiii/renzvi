@@ -232,7 +232,7 @@ const { server, makeDb, card, course, openBoard, shot, openSpace, transform, cha
     await openSpace(page);
     assert.strictEqual(await page.locator('.arbre-label').count(), 0);
     await page.getByRole('button', { name: 'Importer un premier cours' }).click();
-    await page.waitForSelector('.etude-sheet .cahier-view');
+    await page.waitForSelector('.etude-sheet dialog.cahier-import-dialog[open]');
     await shot(page, 'arbre-vide');
     assert.deepStrictEqual(errors, []);
     await context.close();

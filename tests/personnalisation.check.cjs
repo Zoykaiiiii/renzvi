@@ -583,7 +583,7 @@ async function photo(browser, kind) {
     assert.equal(db.rows.ecran.sizes, undefined);
     await page.click('#custom-done');
     assert.equal(await page.textContent('#saved'), 'Pas encore enregistré. Nouvel essai…', 'Terminer ne prétend pas avoir enregistré');
-    assert.ok(await page.isVisible('.screen-tools #saved'));
+    assert.ok(await page.isVisible('#bonjour-banner #saved'));
     db.failSave = false;
     await saved(page, 'Enregistré');
     assert.equal(db.rows.ecran.sizes.notes, 'l');
