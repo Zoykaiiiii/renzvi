@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowDown, ChevronDown, Mail, Maximize2, Minimize2, X } from 'lucide-react'
+import { ArrowDown, ChevronDown, Maximize2, Minimize2, X } from 'lucide-react'
 import { header, listThreads, messageContent, type MailContent, type Message, type Thread } from '../components/ui/gmail-client'
 import EmailApplication01, { MAIL_FOLDERS, type Email } from '@/components/ui/shadcn-studio-email-application-01'
 import { PermissionChoices, savedChoices, type Choice, type Choices } from './permissions'
@@ -372,7 +372,6 @@ export default function Courrier({ userId, configured, requestSession, returned,
     )
   }
 
-  const accountIcon = gmailIcon ? <img src={gmailIcon} alt="" width="18" height="18" /> : <Mail size={18} aria-hidden="true" />
   const resizeLabel = expanded ? 'Réduire Mail' : 'Agrandir Mail'
 
   return (
@@ -382,7 +381,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
         {email && (
           <details className="courrier-account">
             <summary aria-label="Réglages du compte Gmail">
-              {accountIcon}<strong>Gmail</strong><span translate="no" title={email}>{email}</span><ChevronDown size={14} aria-hidden="true" />
+              <img src={gmailIcon || '/dash/gmail.png'} alt="" width="24" height="24" /><span translate="no" title={email}>{email}</span><ChevronDown size={14} aria-hidden="true" />
             </summary>
             <div className="courrier-account-detail">
               <strong>Compte Gmail</strong>

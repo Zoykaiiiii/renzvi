@@ -192,7 +192,6 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       if (!gmail) return;
       gmail.content = id;
       delete gmail.dataset.origin;
-      document.querySelector('meta[name="flowzvi-gmail-icon"]').content = '/dash/gmail.png';
     }), clientId);
     await page.addInitScript(useWebKit => {
       Object.defineProperty(navigator, 'clipboard', {
@@ -322,7 +321,8 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.equal(await dialog.getByRole('link', { name: 'Ouvrir dans Gmail' }).getAttribute('href'), threadLink(ids[0]));
     const account = page.getByLabel('Réglages du compte Gmail');
     const headerBefore = await account.boundingBox();
-    assert.equal(await account.locator('img').count(), 1);
+    assert.equal(await account.locator('img').getAttribute('src'), '/dash/gmail.png');
+    await page.waitForFunction(() => document.querySelector('.courrier-account summary img')?.naturalWidth > 0);
     const folders = await dialog.getByRole('navigation', { name: 'Dossiers' }).boundingBox();
     const conversations = await dialog.getByRole('region', { name: 'Conversations' }).boundingBox();
     const reader = await dialog.getByRole('region', { name: 'Message ouvert' }).boundingBox();
