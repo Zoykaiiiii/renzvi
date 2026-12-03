@@ -126,6 +126,7 @@ function depensesWidget({ body, meta, data, save, sb, peer, apercu }) {
       const quoi = el('span', 'q-what');
       quoi.append(el('span', 'q-titre', l.txt || l.cat), el('span', 'q-sous', `${l.txt ? `${l.cat} · ` : ''}${Q.jourLabel(l.jour, auj)}${l.abo ? ' · abonnement' : ''}`));
       b.append(quoi, el('span', 'q-num', Q.argent(l.cents, l.devise)));
+      if (t[l.devise] > 0) b.style.setProperty('--part-devise', String(l.cents / t[l.devise]));
       b.ariaLabel = `${l.txt || l.cat}, ${Q.argent(l.cents, l.devise)}, ${Q.dateLongue(l.jour)}. Modifier`;
       li.append(b);
       return li;

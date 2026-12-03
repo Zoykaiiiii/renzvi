@@ -22,7 +22,8 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
   const liste = el('ul', 'q-list');
   const vide = el('div', 'empty q-empty');
   vide.append(el('p', '', 'Aucun rendez-vous dans les deux semaines.'));
-  petit.append(ajouter, vide, liste);
+  const semaine = el('div', 'agenda-reperes');
+  petit.append(semaine, ajouter, vide, liste);
 
   // ---------- Agrandi : jour ou semaine ----------
   const grand = el('div', 'q-big');
@@ -65,6 +66,16 @@ function agendaWidget({ body, meta, data, save, peer, apercu }) {
     const today = Q.aujourdhui();
     // Compact : 14 jours, au plus 6 lignes ; un rendez-vous de plusieurs jours n'apparaît qu'une fois, à son premier jour visible.
     const occ = Q.occurrences(events, today, Q.plus(today, 13));
+    semaine.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
+      const jour = Q.plus(today, i);
+      const date = el('time');
+      date.dateTime = jour;
+      date.title = Q.dateLongue(jour);
+      if (!i) date.setAttribute('aria-current', 'date');
+      date.toggleAttribute('data-event', occ.some(o => o.debut <= jour && o.fin >= jour));
+      date.append(el('span', '', Q.fmt(jour, { weekday: 'short' })), el('b', '', String(Number(jour.slice(8)))));
+      return date;
+    }));
     const now = Q.maintenant();
     const restants = occ.filter(o => !(o.fin === today && !o.e.all && o.debut === today && Q.minutes(o.e.h2) <= now && o.e.h2 !== o.e.h1));
     meta.textContent = restants.length ? `${restants.length} à venir` : '';

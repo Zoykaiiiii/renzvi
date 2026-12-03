@@ -25,7 +25,7 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
     db.rows.ecran = { ...db.rows.ecran, widgets: ordered, where: Object.fromEntries(ids.map(id => [id, 'study'])),
       pages: [{ id: 'study', name: 'Study', wall: 'perso' }, { id: 'chill', name: 'Chill', wall: 'lac' }], sizes: { vol: 's', taches: 'l' },
       look: { fini: 'poli', poliFlou: 7, poliOpacite: 88 } };
-    db.rows.taches = { items: [{ id: 'long', text: 'Préparer la présentation du séminaire de recherche et relire les notes du cours.'.padEnd(80, '.'), done: false }] };
+    db.rows.taches = { items: [{ id: 'long', text: 'Préparer la présentation du séminaire de recherche et relire les notes du cours.'.padEnd(80, '.'), done: false, due: '2020-01-01' }] };
     const draft = page.locator('[data-widget=taches] .add input[type=text]').first();
     const timer = page.locator('[data-widget=minuteur]');
     const models = page.getByRole('group', { name: 'Modèle', exact: true });
@@ -40,8 +40,8 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
       return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
     }).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
     for (const [id, label, color] of [
-      ['verre-poli-v1', 'Verre poli V1', 'rgba(0, 0, 0, 0.64)'],
-      ['noir-mat-m4', 'Noir mat M4', 'rgb(17, 17, 18)'],
+      ['verre-poli-v1', 'Verre poli', 'rgba(0, 0, 0, 0.64)'],
+      ['noir-mat-m4', 'Noir mat', 'rgb(10, 10, 10)'],
       ['classique', 'Classique', classic],
     ]) {
       await page.setViewportSize({ width: 1440, height: 960 });
@@ -65,6 +65,26 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
       assert.ok(await node.evaluate(el => el.isConnected && el.value === 'Brouillon de tâche'));
       await timer.getByRole('button', { name: 'Pause' }).waitFor();
       assert.equal(await surface(), color);
+      if (id === 'noir-mat-m4') {
+        const graph = page.locator('[data-widget=semaine] .focus-week-graph');
+        const bars = graph.getByRole('button');
+        assert.equal(await bars.count(), 7);
+        await bars.first().press('Enter');
+        assert.equal(await bars.first().getAttribute('aria-pressed'), 'true');
+        assert.equal(await graph.getByRole('status').textContent(), await bars.first().getAttribute('aria-label'));
+        assert.equal(await page.locator('.agenda-reperes time').count(), 7);
+        await page.locator('#board [data-widget=taches] .due.set').click();
+        await page.locator('dialog.q-fiche .date-calendar-trigger').click();
+        const calendar = page.locator('dialog.date-calendar-dialog');
+        const selected = calendar.locator('[data-selected] button');
+        assert.equal((await selected.boundingBox()).width, 32);
+        await calendar.getByRole('button', { name: 'Mois suivant' }).click();
+        assert.equal(await calendar.locator('tbody tr').count(), 6);
+        await calendar.getByRole('button', { name: 'Mois précédent' }).click();
+        await selected.waitFor();
+        await page.keyboard.press('Escape');
+        await page.locator('dialog.q-fiche').getByRole('button', { name: 'Annuler' }).click();
+      }
       if (id !== 'classique') {
         const cards = await page.locator('#board .widget[data-widget]').evaluateAll(els => els.map(el => [el.dataset.widget, getComputedStyle(el).backgroundColor]));
         assert.deepEqual(cards.map(([id]) => id).sort(), [...ids].sort());
@@ -84,6 +104,8 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
       await page.reload();
       await card.locator('.boarding').waitFor();
       assert.equal(await surface(), color);
+      assert.equal(await draft.inputValue(), 'Brouillon de tâche');
+      await timer.getByRole('button', { name: 'Pause' }).waitFor();
       await goMode(page, 'Chill');
       await goMode(page, 'Study');
       assert.equal(await surface(), color);
@@ -96,6 +118,13 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
       assert.ok(await models.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       await closeCustom(page);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (id === 'noir-mat-m4') {
+        const task = page.locator('#board [data-widget=taches] .row').first();
+        assert.ok(await task.evaluate(row => {
+          const text = row.querySelector('label span'), due = row.querySelector('.due');
+          return text.scrollWidth <= text.clientWidth + 1 && due.offsetTop >= text.offsetTop + text.offsetHeight;
+        }));
+      }
       await page.locator('#bar-toggle').evaluate(b => { if (b.getAttribute('aria-expanded') === 'true') b.click(); });
       if (process.env.SHOTS) {
         await card.scrollIntoViewIfNeeded();
@@ -103,7 +132,7 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
       }
     }
     await custom(page);
-    await models.getByRole('button', { name: 'Noir mat M4' }).click();
+    await models.getByRole('button', { name: 'Noir mat' }).click();
     await page.getByRole('button', { name: "Revenir à l'apparence d'origine" }).click();
     assert.equal(await models.getByRole('button', { name: 'Classique' }).getAttribute('aria-pressed'), 'true');
     console.log(ids.length + ' widgets, trois modèles, photo, mobile, minuteur, brouillon et rechargement vérifiés.');

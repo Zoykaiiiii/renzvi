@@ -31,6 +31,20 @@ export function openCalendar(input: HTMLInputElement, label: string) {
     }
   }
 
+  const mat = document.documentElement.dataset.modele === "noir-mat-m4";
+  let month = selected ?? new Date();
+  function changeMonth(next: Date) {
+    const offset = next > month ? 12 : -12;
+    month = next;
+    requestAnimationFrame(() => {
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      dialog.querySelector("tbody")?.animate([
+        { opacity: 0, transform: reduced ? "none" : `translateX(${offset}px)` },
+        { opacity: 1, transform: "none" },
+      ], { duration: reduced ? 120 : 180, easing: "cubic-bezier(.23,1,.32,1)" });
+    });
+  }
+
   dialog.showModal();
   root.render(
     <div className="date-calendar-panel">
@@ -40,6 +54,9 @@ export function openCalendar(input: HTMLInputElement, label: string) {
       </header>
       <Calendar
         mode="single"
+        fixedWeeks={mat}
+        formatters={mat ? { formatCaption: date => format(date, "MMMM | yyyy", { locale: fr }) } : undefined}
+        onMonthChange={mat ? changeMonth : undefined}
         autoFocus
         locale={fr}
         selected={selected}

@@ -8,26 +8,26 @@ const { start } = require('./demo.cjs');
 
 const SHOTS = process.env.SHOTS;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-const day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('sv');
+const day = (n, reference = Date.now()) => new Date(reference + n * 864e5).toLocaleDateString('sv');
 const QW = ['aujourdhui', 'agenda', 'courses', 'depenses', 'abos'];
 const ABO_M = '11111111-1111-4111-8111-111111111111', ABO_A = '22222222-2222-4222-8222-222222222222';
 
-function seed(b) {
+function seed(b, date = day) {
   b.rows.taches = { items: [
-    { id: 't1', text: 'Relire le chapitre 4', done: false, due: day(0) },
-    { id: 't2', text: 'Envoyer le dossier de stage', done: false, due: day(-2) },
-    { id: 't3', text: 'Appeler la scolarité', done: false, due: day(3) },
+    { id: 't1', text: 'Relire le chapitre 4', done: false, due: date(0) },
+    { id: 't2', text: 'Envoyer le dossier de stage', done: false, due: date(-2) },
+    { id: 't3', text: 'Appeler la scolarité', done: false, due: date(3) },
     { id: 't4', text: 'Ranger le bureau', done: false },
   ] };
-  b.rows.habitudes = { items: [{ id: 'h1', name: 'Lire vingt minutes', days: [day(-1)] }] };
-  b.rows.compte = { items: [{ id: 'c1', title: 'Partiel de droit civil', date: day(5) }] };
-  b.rows.agenda = { events: [{ id: 'e1', t: 'Dentiste', d: day(0), h1: '23:00', h2: '23:30', lieu: 'Cabinet du centre' }] };
+  b.rows.habitudes = { items: [{ id: 'h1', name: 'Lire vingt minutes', days: [date(-1)] }] };
+  b.rows.compte = { items: [{ id: 'c1', title: 'Partiel de droit civil', date: date(5) }] };
+  b.rows.agenda = { events: [{ id: 'e1', t: 'Dentiste', d: date(0), h1: '23:00', h2: '23:30', lieu: 'Cabinet du centre' }] };
   b.rows.courses = { items: [{ id: 'c1', n: 'pommes', q: 1, u: 'kg', c: 'Fruits et légumes', ok: false }] };
   b.rows.abos = { items: [
-    { id: ABO_M, nom: 'Musique', cents: 1199, devise: 'EUR', periode: 'mois', next: day(-1), actif: true },
-    { id: ABO_A, nom: 'Stockage', cents: 2999, devise: 'EUR', periode: 'an', next: day(20), actif: true },
+    { id: ABO_M, nom: 'Musique', cents: 1199, devise: 'EUR', periode: 'mois', next: date(-1), actif: true },
+    { id: ABO_A, nom: 'Stockage', cents: 2999, devise: 'EUR', periode: 'an', next: date(20), actif: true },
   ] };
-  b.depenses = [{ id: 'aaaaaaaa-0000-4000-8000-000000000001', montant_centimes: 1250, devise: 'EUR', jour: day(0), categorie: 'Courses', libelle: 'Pain', created_at: new Date().toISOString() }];
+  b.depenses = [{ id: 'aaaaaaaa-0000-4000-8000-000000000001', montant_centimes: 1250, devise: 'EUR', jour: date(0), categorie: 'Courses', libelle: 'Pain', created_at: new Date().toISOString() }];
   const ids = [...QW, 'taches', 'habitudes'];
   b.rows.ecran = { ...b.rows.ecran, widgets: ids, where: Object.fromEntries(ids.map(id => [id, 'study'])), pages: [{ id: 'study', name: 'Study' }, { id: 'chill', name: 'Chill', wall: 'lac' }] };
 }
@@ -37,9 +37,10 @@ function seed(b) {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--use-gl=angle'] });
   const errors = [];
   const until = async (fn, what, ms = 8000) => { const t = Date.now(); while (!(await fn())) { if (Date.now() - t > ms) throw new Error(`délai dépassé : ${what}`); await new Promise(r => setTimeout(r, 100)); } };
-  async function open(bac, { plan = 'pro', width = 1440, height = 1000, extra = '', attendre = QW } = {}) {
+  async function open(bac, { plan = 'pro', width = 1440, height = 1000, extra = '', attendre = QW, reference } = {}) {
     const context = await browser.newContext({ viewport: { width, height }, locale: 'fr-FR', timezoneId: 'Europe/Paris', hasTouch: width < 600 });
     const page = await context.newPage();
+    if (reference) await page.clock.setFixedTime(reference);
     page.on('pageerror', e => errors.push(`${bac}: ${e.message}`));
     await page.goto(`${srv.url}/dashboard.html?profil=plein&bac=${bac}&labo=1&plan=${plan}${extra}`);
     for (const id of attendre) await page.waitForSelector(`#board [data-widget=${id}] .body > :not(.empty:only-child)`);
@@ -328,8 +329,11 @@ function seed(b) {
 
   // 5. Mes abonnements : prévu ≠ payé, une seule dépense liée par échéance, même en recommençant.
   {
-    const b = srv.bac('plein', 'abos'); seed(b);
-    const { page, context } = await open('abos');
+    // Le renouvellement annuel à J+20 appartient au mois suivant dans ce scénario.
+    const reference = new Date('2026-11-20T12:00:00Z');
+    const date = n => day(n, reference.getTime());
+    const b = srv.bac('plein', 'abos'); seed(b, date);
+    const { page, context } = await open('abos', { reference });
     const ab = W(page, 'abos');
     assert.match((await ab.locator('.q-estim').textContent()).replace(/\s/g, ' '), /14,49 €[\s\S]*estimation/, '11,99 + 29,99/12 = 14,49');
     assert.equal(b.depenses.length, 1, 'une échéance arrivée n’est jamais payée toute seule');
@@ -341,15 +345,15 @@ function seed(b) {
     await saved(page);
     const liees = () => b.depenses.filter(d => d.abonnement_id === ABO_M);
     assert.equal(liees().length, 1, 'double clic : une seule dépense');
-    assert.equal(liees()[0].echeance, day(-1));
+    assert.equal(liees()[0].echeance, date(-1));
     assert.equal(liees()[0].categorie, 'Abonnements');
     const musique = b.rows.abos.items.find(a => a.id === ABO_M);
-    assert.equal(musique.payes[day(-1)], 'paye');
+    assert.equal(musique.payes[date(-1)], 'paye');
     assert.ok(musique.next > day(0), 'échéance suivante');
     await until(async () => (await W(page, 'depenses').locator('.q-total').textContent()).replace(/\s/g, ' ') === '24,49 €', 'Mes dépenses suit');
     // Nouvel essai sur la même échéance (autre onglet, ancienne version) : la base refuse le doublon, on avance seulement.
     await page.evaluate(() => {}); // rien à faire côté page : on remet l'ancienne échéance dans les données
-    b.rows.abos.items.find(a => a.id === ABO_M).next = day(-1);
+    b.rows.abos.items.find(a => a.id === ABO_M).next = date(-1);
     await page.reload();
     await page.waitForSelector('#board [data-widget=abos] .q-du');
     await W(page, 'abos').getByRole('button', { name: /Musique, échéance .* : payée/ }).click();
@@ -377,7 +381,7 @@ function seed(b) {
     assert.equal(b.rows.abos.items.find(a => a.id === ABO_A).lien, 'https://exemple.fr/compte');
     await context.close();
     // Gratuit : la prévision est proposée en Pro ; les abonnements restent.
-    const g = await open('abos', { plan: 'gratuit' });
+    const g = await open('abos', { plan: 'gratuit', reference });
     await W(g.page, 'abos').getByRole('button', { name: 'Agrandir Mes abonnements' }).click();
     assert.match(await W(g.page, 'abos').locator('.q-prevision').innerText(), /Avec Pro/);
     assert.equal(await W(g.page, 'abos').locator('.q-abos-big .q-item').count(), 2);

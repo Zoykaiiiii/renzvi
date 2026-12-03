@@ -87,7 +87,10 @@ function guideWidget({ body, meta, data, save, sb }) {
         button('primary', 'Ouvrir Révisions du jour', () => goTo('revisions')),
       ]),
     );
-    items.push(list);
+    const progress = Object.assign(el('progress', 'guide-progress'), {
+      max: steps.length, value: steps.filter(Boolean).length, ariaLabel: 'Étapes terminées',
+    });
+    items.push(progress, list);
     if (now < 0) items.push(el('p', 'cartes-sum', 'Tout est prêt.'), el('p', 'zone', 'Reviens chaque jour : Révisions du jour te dit quoi revoir, et rien d’autre.'));
     items.push(button('link', 'Masquer le guide', () => { flags.masque = true; persist(); draw(); }));
     view.replaceChildren(...items);

@@ -10,11 +10,48 @@ function focusHistoryWidget({ body, focusLogs, apercu }) {
   const calendarDay = (now, offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
   const minutesOn = (date, logs) => logs.reduce((sum, log) => sum + (log[dayKey(date)] ?? 0), 0);
 
+  const dateText = day => `${dateLabel.format(day.date)} · ${durationLabel(day.minutes)}`;
+  const graph = el('div', 'focus-week-graph');
+  const bars = el('div', 'focus-history-bars');
+  bars.setAttribute('role', 'group');
+  bars.ariaLabel = renzviT('focusPerDay');
+  const detail = el('p', 'focus-week-detail');
+  detail.setAttribute('role', 'status');
+  graph.append(bars, detail);
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  let inspected;
+
+  function dayButton(d, maximum, selectedKey, dayLabel, select) {
+    const column = button('focus-history-day', '', () => select(d, column));
+    column.dataset.day = d.key;
+    if (!d.minutes) column.dataset.zero = '';
+    column.ariaLabel = dateText(d);
+    column.ariaPressed = String(d.key === selectedKey);
+    const track = el('span', 'focus-history-track');
+    const bar = el('i');
+    bar.style.setProperty('--focus-value', `${100 * d.minutes / maximum}%`);
+    track.append(bar);
+    const label = el('span', 'focus-history-day-label', dayLabel);
+    column.append(track, label);
+    return column;
+  }
+
   function draw() {
     const now = new Date(), logs = focusLogs();
     const sinceMonday = (now.getDay() + 6) % 7;
-    let sum = 0;
-    for (let i = sinceMonday; i >= 0; i--) sum += minutesOn(calendarDay(now, -i), logs);
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const date = calendarDay(now, i - sinceMonday);
+      return { date, key: dayKey(date), minutes: i <= sinceMonday ? minutesOn(date, logs) : 0 };
+    });
+    const sum = days.reduce((n, day) => n + day.minutes, 0);
+    const maximum = Math.max(1, ...days.map(day => day.minutes));
+    const selected = days.find(day => day.key === inspected) ?? days[sinceMonday];
+    detail.textContent = dateText(selected);
+    bars.replaceChildren(...days.map(day => dayButton(day, maximum, selected.key, weekday.format(day.date), (day, column) => {
+      inspected = day.key;
+      for (const b of bars.children) b.ariaPressed = String(b === column);
+      detail.textContent = dateText(day);
+    })));
     total.textContent = durationLabel(sum);
     hint.textContent = renzviT(sum > 0 ? 'thisWeek' : 'emptyFocusWeek');
     refresh?.();
@@ -66,26 +103,14 @@ function focusHistoryWidget({ body, focusLogs, apercu }) {
       scale.replaceChildren(...[maximum, maximum / 2, 0].map(n => el('span', '', durationLabel(n))));
       bars.style.setProperty('--focus-days', count);
       const labelEvery = month ? 5 : count === 14 ? 2 : 1;
-      const dateText = day => `${dateLabel.format(day.date)} · ${durationLabel(day.minutes)}`;
       const selected = days.find(d => d.key === selection) ?? days.find(d => d.key === dayKey(now));
       detail.textContent = dateText(selected);
       bars.replaceChildren(...days.map((d, i) => {
-        const column = button('focus-history-day', '', () => {
-          selection = d.key;
+        return dayButton(d, maximum, selected.key, i % labelEvery === 0 ? String(d.date.getDate()) : '', (day, column) => {
+          selection = day.key;
           for (const b of bars.children) b.ariaPressed = String(b === column);
-          detail.textContent = dateText(d);
+          detail.textContent = dateText(day);
         });
-        column.dataset.day = d.key;
-        if (!d.minutes) column.dataset.zero = '';
-        column.ariaLabel = dateText(d);
-        column.ariaPressed = String(d === selected);
-        const track = el('span', 'focus-history-track');
-        const bar = el('i');
-        bar.style.setProperty('--focus-value', `${100 * d.minutes / maximum}%`);
-        track.append(bar);
-        const label = el('span', 'focus-history-day-label', i % labelEvery === 0 ? String(d.date.getDate()) : '');
-        column.append(track, label);
-        return column;
       }));
     }
 
@@ -103,7 +128,7 @@ function focusHistoryWidget({ body, focusLogs, apercu }) {
     panel.classList.add('focus-history');
   }
 
-  body.append(total, hint, openButton);
+  body.append(total, hint, graph, openButton);
   draw();
   if (!apercu) {
     document.addEventListener('renzvi:focus', draw);

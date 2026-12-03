@@ -1510,7 +1510,7 @@ const LOOK = {
   ],
   coins: [['nets', 'Nets'], ['doux', 'Doux'], ['ronds', 'Ronds']],
   densite: [['compacte', 'Serré'], ['normale', 'Normal'], ['aeree', 'Aéré']],
-  modele: [['classique', 'Classique'], ['verre-poli-v1', 'Verre poli V1'], ['noir-mat-m4', 'Noir mat M4']],
+  modele: [['classique', 'Classique'], ['verre-poli-v1', 'Verre poli'], ['noir-mat-m4', 'Noir mat']],
   fini: [['classique', 'Classique'], ['poli', 'Verre poli']],
 };
 // flou : null = réglage d'origine (24 px, 12 px sur téléphone), sinon 0 à 40 px. opacite : 0 (givré, le plus transparent encore lisible) à 100 (plein).
@@ -2357,8 +2357,16 @@ const WIDGETS = [
   {
     id: 'taches', title: 'Tâches', desc: 'Ta liste de choses à faire.',
     // Une tâche peut avoir une échéance (due, AAAA-MM-JJ) : le widget Aujourd'hui la montre le jour venu, ou en retard.
-    render({ body, meta, data, save, peer, apercu }) {
+    render({ body, meta, data, save, peer, user, apercu }) {
       let items = listOf(data?.items);
+      const draftKey = apercu ? null : `flowzvi:task-draft:${user.id}`;
+      const keepDraft = value => {
+        if (!draftKey) return;
+        try {
+          if (value) sessionStorage.setItem(draftKey, value);
+          else sessionStorage.removeItem(draftKey);
+        } catch {}
+      };
       const note = el('p', 'note');
       note.hidden = true;
       const { form, input } = addForm('Nouvelle tâche', MAX_TASK_LENGTH, text => {
@@ -2370,8 +2378,13 @@ const WIDGETS = [
         items.unshift({ id: crypto.randomUUID(), text, done: false });
         draw();
         save({ items });
+        keepDraft('');
         return true;
       });
+      if (draftKey) {
+        try { input.value = (sessionStorage.getItem(draftKey) || '').slice(0, MAX_TASK_LENGTH); } catch {}
+        input.addEventListener('input', () => keepDraft(input.value));
+      }
       const list = el('ul', 'rows');
       const empty = el('p', 'empty', "Rien à faire pour l'instant. Ajoute ta première tâche.");
       const clear = button('link', 'Effacer les terminées', () => {
@@ -2396,6 +2409,7 @@ const WIDGETS = [
         check.onchange = () => {
           task.done = check.checked;
           li.classList.toggle('done', task.done);
+          li.querySelector('.due').replaceWith(dueButton(task));
           refresh();
           save({ items });
         };
@@ -6155,7 +6169,10 @@ if (!sb) {
     try {
       localStorage.removeItem('renzvi:espace');
       sessionStorage.removeItem('renzvi:espace');
-      if (userId) sessionStorage.removeItem(`flowzvi:mail-draft:${userId}`);
+      if (userId) {
+        sessionStorage.removeItem(`flowzvi:mail-draft:${userId}`);
+        sessionStorage.removeItem(`flowzvi:task-draft:${userId}`);
+      }
     } catch {}
     location.replace('login.html');
   };

@@ -10,14 +10,15 @@
   --valeur-modele:36px; --poids-modele:700; --icone-modele:18px;
 }
 :root[data-theme=dark][data-modele=verre-poli-v1] body:not(.has-wall) .widget {--surface-modele:rgb(0 0 0 / .20)}
-:root[data-modele=noir-mat-m4] :is(.widget,.date-calendar-dialog,.focus-history,.q-fiche), [data-apercu-modele=noir-mat-m4] {
-  --surface-modele:#111112; --bord-modele:#29292b; --relief-modele:none; --flou-modele:none;
-  --rayon-modele:16px; --rayon-action:9px;
-  --ink:#f2f2f0; --slate:#a3a4a8; --rule:#2e2e31;
-  --edge:#454548; --field:#171719; --paper:#171719;
-  --valeur-modele:32px; --poids-modele:650; --icone-modele:16px;
+:root[data-modele=noir-mat-m4] :is(.widget,.date-calendar-dialog,.focus-history,.q-fiche,.chill-big,.cahier-import-dialog,.etude-picker), [data-apercu-modele=noir-mat-m4] {
+  --surface-modele:#0a0a0a; --bord-modele:#222323; --relief-modele:none; --flou-modele:none;
+  --rayon-modele:16px; --rayon-action:10px;
+  --ink:#fafafa; --slate:#a1a1a1; --rule:rgb(250 250 250 / .1);
+  --edge:#363636; --field:#101010; --paper:#0a0a0a;
+  --valeur-modele:13px; --poids-modele:600; --icone-modele:16px;
 }
 :root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) :is(.widget,.date-calendar-dialog,.focus-history,.q-fiche),
+:root[data-modele=noir-mat-m4] :is(.chill-big,.cahier-import-dialog,.etude-picker),
 .fini-carte:is([data-apercu-modele=verre-poli-v1],[data-apercu-modele=noir-mat-m4]) {
   color-scheme:dark; --accent:#f2f2f0; --on-accent:#141414; --error:#ffcdc6;
   --ground:#171719; --tint:rgb(255 255 255 / .08); --press:#333337; --field-hover:#27272b;
@@ -46,7 +47,6 @@
   & :is([role=alert],[role=status],.system-message,.timer-note) {font:500 14px/20px var(--font-interface)}
 }
 :root[data-modele=noir-mat-m4] .widget .ghost {background:transparent}
-:root[data-modele=noir-mat-m4] .widget .ghost:hover {background:#202022}
 #look-modele {grid-template-columns:repeat(3,minmax(0,1fr))}
 #look-modele .theme-btn {min-width:0}
 #look-modele .theme-name {overflow-wrap:anywhere;min-height:2.5em;line-height:1.2}
@@ -68,20 +68,142 @@
   width:32px;height:32px;margin:auto;background:var(--accent);color:var(--on-accent)
 }
 :root[data-modele=verre-poli-v1] .widget .cahier-title {font-size:24px;line-height:30px}
-:root[data-modele=noir-mat-m4] .widget .cahier-title {font-size:20px;line-height:24px}
 :root[data-modele=verre-poli-v1] .widget .cahier-text {background:#30313a}
 @media (prefers-reduced-motion:no-preference) {
   :root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .widget :is(.ghost,.primary) {transition:background-color 150ms,color 150ms}
 }
 
 
-:root[data-modele=noir-mat-m4] .widget .choices button {border-radius:8px}
-@container widget (min-width:480px) {
-  :root[data-modele=noir-mat-m4] .widget[data-widget=semaine]:not(.zoomed) > .body {
-    flex-flow:row wrap;align-items:center;gap:12px;
-  }
-  :root[data-modele=noir-mat-m4] .widget[data-widget=semaine] .focus-week-caption {
-    padding-inline-start:12px;border-inline-start:1px solid var(--rule)
-  }
-  :root[data-modele=noir-mat-m4] .widget[data-widget=semaine] :is(.week-total,.focus-history-open) {margin-block:auto}
+.focus-week-graph, .agenda-reperes, .guide-progress {display:none}
+
+:root[data-modele=noir-mat-m4] :is(.widget,.date-calendar-dialog,.focus-history,.q-fiche,.chill-big,.cahier-import-dialog,.etude-picker),
+.fini-carte[data-apercu-modele=noir-mat-m4] {
+  --accent:#e5e5e5; --on-accent:#0a0a0a; --ground:#0a0a0a;
+  --field-hover:rgb(250 250 250 / .04); --tint:rgb(250 250 250 / .06);
+  --press:var(--tint); --focus-ring:rgb(250 250 250 / .45);
+  font:400 13px/1.4 var(--sans); font-variant-numeric:tabular-nums;
+  & :focus-visible {outline:2px solid var(--focus-ring);outline-offset:1px}
+}
+:root[data-modele=noir-mat-m4][data-densite=normale] .widget:not(.zoomed,.cahier-open,.etude-open) {--pad:12px;padding:var(--pad)}
+:root[data-modele=noir-mat-m4][data-densite=compacte] .widget {--pad:8px}
+:root[data-modele=noir-mat-m4] .widget {
+  & > .head {gap:4px;min-height:28px}
+  & .head h2 {font:500 13px/1.35 var(--display);letter-spacing:-.01em}
+  & .head .zoom svg {width:16px;height:16px;stroke-width:1.9}
+  & > .body {margin-top:8px}
+  & :is(.empty,.notes,.habit-name,.sound span,.break,.book-title,.pl-title,.q-h3,.q-titre,.cahier-title,.cahier-livre-titre,.breath-word,.ring-time) {font:500 13px/1.45 var(--sans)}
+  & :is(.meta,.small,.zone,.q-when,.q-sous,.q-aide,.pl-info,.cahier-livre-matiere,.cahier-livre-mot,.focus-week-caption,.focus-week-detail) {font:400 11px/1.4 var(--sans);color:var(--slate)}
+  & :is(.time,.week-total,.q-total,.comet-dial__figure,.q-num) {font:600 13px/1.4 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:normal}
+  & :is(.ghost,.primary,.link,.choices button,.cahier-livre-open,.add input) {font:500 13px/1.35 var(--sans);border-radius:var(--r-control);white-space:normal}
+  & :is(.ghost,.primary) {padding-inline:10px;height:auto;min-height:28px}
+  & .primary, & .choices button[aria-pressed=true] {background:var(--accent);color:var(--on-accent)}
+  & .ghost:hover:not(:disabled) {background:var(--field-hover)}
+  & :is(.primary,.choices button[aria-pressed=true]):hover:not(:disabled) {--accent:color-mix(in srgb,#e5e5e5 90%,var(--ground))}
+  & .choices {padding:2px;gap:2px;border-radius:var(--r-control);background:var(--tint)}
+  & .choices button {height:auto;min-height:28px}
+  & .empty {border:1px solid var(--rule);padding:8px;background:var(--field);font-weight:400}
+  & .row label {min-height:32px;gap:8px;padding-block:4px}
+  & .row {gap:4px}
+  & .due {font-size:11px;white-space:normal}
+  & .due.set {background:transparent;text-align:end}
+  & .row label input[type=checkbox] {appearance:none;display:grid;place-content:center;width:14px;height:14px;border:1px solid var(--slate);border-radius:50%;background:transparent}
+  & .row label input[type=checkbox]:checked {background:var(--accent);border-color:var(--accent)}
+  & .row label input[type=checkbox]:checked::after {content:"";width:6px;height:3px;border:solid var(--on-accent);border-width:0 0 1.5px 1.5px;transform:rotate(-45deg)}
+  & .row.done .due {opacity:1}
+  & .focus-history-day:focus-visible {outline-offset:-2px}
+  & .cartes-card {gap:8px;padding:12px;border:1px solid var(--rule);border-radius:10px}
+  & :is(.cartes-line,.cartes-face,.cartes-back,.cartes-sum,.quiz-choice,.broute,.dial-d) {font-size:13px}
+  & :is(.bfields dt,.bcity,.blabel,.cartes-deck,.guide-steps small) {font-size:11px}
+  & .boarding {font-size:13px;border-radius:10px}
+  & .taquin-tile:not(.photo) {background:var(--field);color:var(--ink);border:1px solid var(--rule)}
+  &[data-size=s] :is(.tangram-board,.taquin,.atelier-paper,.coloriage-stage svg) {filter:grayscale(1)}
+  & .bar {height:3px}
+  & .q-depenses .q-item-btn {position:relative;padding-bottom:6px}
+  & .q-depenses .q-item-btn::after {content:"";position:absolute;bottom:1px;left:4px;width:calc((100% - 8px) * var(--part-devise,0));height:2px;background:var(--slate)}
+
+  & .due.late {color:var(--ink)}
+  & .breath {background:none;box-shadow:inset 0 0 0 1px var(--slate)}
+  & .breath.in {background:var(--tint)}
+  & .ring circle {stroke-width:2}
+  & .sound {min-height:34px;border-bottom:1px solid var(--rule)}
+  & :is(.pl-cover,.insp img,.taquin-preview,.jardin-mini-row,.fenetre-stage) {filter:grayscale(1)}
+  & .q-item-btn {gap:8px;min-height:32px}
+  & .q-sous.q-late {color:var(--error)}
+  & .repas {gap:8px}
+  & .repas-titre {font-size:13px}
+  & .repas-chercher input {background:var(--field);color:var(--ink);border-radius:var(--r-control)}
+  & :is(.repas-field,.dictee-privacy) {font-size:11px}
+  & .jardin-grid {--jardin-ground:var(--field)}
+  & .jardin-plot[aria-pressed=true] {background:var(--tint)}
+  & .etude-preview {--et-serif:var(--sans)}
+
+  & .q-when {min-width:7ch}
+  & .cahier-book {min-height:110px}
+  & .cahier-livre {gap:8px}
+  & .cahier-feuille {padding:12px}
+  & .cahier-livre-texte {font:400 13px/1.4 var(--sans)}
+  & .cahier-livre-foot {padding-top:8px}
+  & .book-title {width:fit-content;max-width:100%;padding:12px 12px 12px 16px;background:var(--field);border:1px solid var(--edge);border-left:4px double var(--slate);border-radius:2px 6px 6px 2px}
+  & .guide-progress {display:block;width:100%;height:4px;accent-color:var(--accent)}
+  & .notes {padding:8px}
+  & .timer-dial {display:block;width:min(96px,100%);justify-self:center}
+  & .comet-dial__track,& .comet-dial__lit {stroke-width:2}
+  & .comet-dial__head {r:5px}
+  & .comet-dial__comet {display:none}
+  & .timer-field {height:30px}
+  & .timer-field input {font-size:13px}
+  & .timer-note:empty {display:none}
+  &[data-widget=minuteur] > .body {gap:8px;align-content:start}
+  &[data-widget=minuteur] :is(.focus-time,.bar) {display:none}
+  &[data-widget=semaine] > .body {gap:4px;overflow:auto}
+  & .week-total {margin:0}
+  &[data-widget=taches] > .body {reading-flow:flex-visual}
+  &[data-widget=taches] :is(.add,.note) {order:1;margin-top:8px}
+  &[data-widget=taches] .rows {display:flex;flex-direction:column;margin:0}
+  &[data-widget=taches] .link {margin-block:4px}
+
+  & .focus-history-open {margin-top:auto}
+  & .focus-week-detail {margin:4px 0 0}
+  & .agenda-reperes {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:8px}
+  & .agenda-reperes time {display:grid;justify-items:center;gap:2px;color:var(--slate);font-size:11px}
+  & .agenda-reperes b {position:relative;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:500}
+  & .agenda-reperes [aria-current] b {background:var(--accent);color:var(--on-accent)}
+  & .agenda-reperes [data-event] b::after {content:"";position:absolute;bottom:0;width:4px;height:4px;border-radius:50%;background:#0ea5e9}
+}
+@container widget (min-width:210px) {
+  :root[data-modele=noir-mat-m4] .widget[data-widget=semaine]:not([data-collapsed]) > .body {display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;align-items:baseline;column-gap:8px}
+  :root[data-modele=noir-mat-m4] .widget .focus-history-open {grid-column:1/-1;align-self:end;justify-self:start}
+  :root[data-modele=noir-mat-m4] .focus-week-graph {display:block;grid-column:1/-1;--focus-days:7;--focus-plot:32px;max-width:250px;margin:4px 0}
+  :root[data-modele=noir-mat-m4] .focus-week-graph .focus-history-day {grid-template-rows:var(--focus-plot) 16px}
+  :root[data-modele=noir-mat-m4] .focus-week-graph i {width:6px}
+  :root[data-modele=noir-mat-m4] .focus-week-graph [aria-pressed=true] {background:var(--tint)}
+}
+@container widget (min-width:250px) {
+  :root[data-modele=noir-mat-m4] .widget[data-widget=minuteur] > .body {grid-template-columns:92px minmax(0,1fr);grid-template-rows:auto auto auto;align-items:center;justify-items:start}
+  :root[data-modele=noir-mat-m4] .timer-dial {grid-area:1/1/3/2}
+  :root[data-modele=noir-mat-m4] .widget[data-widget=minuteur] :is(.choices,.timer-manual) {grid-column:2;justify-self:start;justify-items:start}
+  :root[data-modele=noir-mat-m4] .widget[data-widget=minuteur] .ctrl {grid-column:1/-1;justify-self:start}
+}
+@container widget (max-width:300px) {
+  :root[data-modele=noir-mat-m4] [data-widget=taches] .row {display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 4px}
+  :root[data-modele=noir-mat-m4] [data-widget=taches] .row label {grid-area:1/1}
+  :root[data-modele=noir-mat-m4] [data-widget=taches] .due.set {grid-area:2/1;justify-self:start;margin-left:26px;padding-inline:0}
+  :root[data-modele=noir-mat-m4] [data-widget=taches] .task-source {grid-area:1/2}
+  :root[data-modele=noir-mat-m4] [data-widget=taches] .due:not(.set) {grid-area:1/3}
+  :root[data-modele=noir-mat-m4] [data-widget=taches] .x {grid-area:1/4}
+}
+:root[data-modele=noir-mat-m4] .date-calendar-dialog {
+  width:min(300px,calc(100vw - 24px));border-radius:16px;
+  & .date-calendar-panel {gap:8px;padding:12px}
+  & .date-calendar-head {min-height:28px;padding:0}
+  & nav button {width:28px;height:28px}
+  & table th {font-size:11px;font-weight:400}
+  & table button {border-radius:50%;font-size:13px}
+  & [aria-live=polite] {font-size:13px;font-weight:500}
+  & .date-calendar-head h2 {font-weight:500;font-size:13px}
+  & .date-calendar-head button {width:28px;min-height:28px;margin:0}
+  & [data-outside]:not([data-selected]) button {color:color-mix(in srgb,var(--slate) 40%, transparent)}
+}
+@media (pointer:coarse) {
+  :root[data-modele=noir-mat-m4] .widget :is(.ghost,.primary,.choices button,.row label) {min-height:44px}
 }
