@@ -127,7 +127,8 @@ const { start } = require('./demo.cjs');
     await page.keyboard.press('Enter');
     await wheelShut(page);
     assert.equal(await pressed(), 'Study');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'bar-toggle', 'menu refermé : le focus revient au bouton de la pastille');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'open-modes', 'le focus revient au bouton qui a ouvert la roue');
+    assert.equal(await page.locator('#bar-toggle').getAttribute('aria-expanded'), 'true', 'le menu reste ouvert');
 
     // Vue agrandie : le même widget, au premier plan ; Échap la referme et rend le focus.
     await page.getByRole('button', { name: 'Agrandir Notes' }).click();

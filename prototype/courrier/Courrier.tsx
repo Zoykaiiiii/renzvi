@@ -2,13 +2,16 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowDown, ChevronDown, Mail, Maximize2, Minimize2, X } from 'lucide-react'
-import { header, listThreads, messageContent, type Message, type Thread } from '../components/ui/gmail-client'
+import { header, listThreads, messageContent, type MailContent, type Message, type Thread } from '../components/ui/gmail-client'
 import EmailApplication01, { MAIL_FOLDERS, type Email } from '@/components/ui/shadcn-studio-email-application-01'
+import { PermissionChoices, savedChoices, type Choice, type Choices } from './permissions'
+import { prepareMessage, type PendingDraft } from './send'
 import { useGmailSession, type GmailReturn, type GmailSessionRequest } from './session'
 function messageDate(raw?: string) {
   const date = new Date(Number(raw))
   return Number(raw) > 0 && Number.isFinite(date.getTime()) ? date : undefined
 }
+const addressFromHeader = (value: string) => value.trim().replace(/^(?:"[^"\r\n]*"|[^,<>\r\n]*)\s*<([^<>]+)>\s*$/, '$1')
 const sender = (from: string) => from.replace(/<[^<>]+>\s*$/, '').trim().replace(/^"|"$/g, '') || from || 'Expéditeur inconnu'
 const subject = (thread: Thread) => header(thread.messages?.[0], 'subject') || '(Sans objet)'
 const flowzviMark = (
@@ -36,6 +39,7 @@ function mailSummary(thread: Thread): Email {
 }
 
 type Props = {
+  userId: string
   configured: boolean
   requestSession: GmailSessionRequest
   returned?: GmailReturn
@@ -44,11 +48,21 @@ type Props = {
   onClose: () => void
 }
 
-export default function Courrier({ configured, requestSession, returned, gmailIcon, addTask, onClose }: Props) {
+export default function Courrier({ userId, configured, requestSession, returned, gmailIcon, addTask, onClose }: Props) {
   const [expanded, setExpanded] = useState(false)
   const gmail = useGmailSession(configured, requestSession, returned)
   const { email, error } = gmail
   const connected = gmail.status === 'ready'
+  const key = `flowzvi:mail-permissions:${userId}`
+  const draftKey = `flowzvi:mail-draft:${userId}`
+  const [saved, setSaved] = useState(() => savedChoices(key))
+  const choices: Choices = saved ?? { read: gmail.read ? 'allow' : 'later', send: gmail.send ? 'allow' : 'later' }
+  const canRead = Boolean(connected && gmail.read && choices.read === 'allow')
+  const canSend = Boolean(connected && gmail.send && choices.send === 'allow')
+  const sending = useRef(false)
+  const [resume, setResume] = useState<PendingDraft>()
+  const [confirmSend, setConfirmSend] = useState<PendingDraft>()
+  const [draftError, setDraftError] = useState('')
   const expired = gmail.status === 'reconnect'
   const [folder, setFolder] = useState('INBOX')
   const [search, setSearch] = useState('')
@@ -61,7 +75,7 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
   const [revision, setRevision] = useState(0)
   const [selected, setSelected] = useState<Thread>()
   const [reading, setReading] = useState(false)
-  const [detail, setDetail] = useState<{ id: string; messages: (Message & ReturnType<typeof messageContent>)[] }>()
+  const [detail, setDetail] = useState<{ id: string; messages: (Message & { body: MailContent })[] }>()
   const [detailError, setDetailError] = useState('')
   const [detailRevision, setDetailRevision] = useState(0)
   const [taskFeedback, setTaskFeedback] = useState<{ id: string; text: string }>()
@@ -120,7 +134,7 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
   }, [connected, gmail.status])
 
   async function loadList(page = '', controller = new AbortController()) {
-    if (!connected) return
+    if (!canRead) { setThreads([]); setNextPage(''); setListLoading(false); setListError(''); return }
     listRequests.current?.abort()
     listRequests.current = controller
     setListLoading(true)
@@ -131,7 +145,7 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
       if (list.current) list.current.scrollTop = 0
     }
     try {
-      const result = await listThreads(gmail.read, folder, [query, unread ? 'is:unread' : ''].filter(Boolean).join(' '), page, controller.signal)
+      const result = await listThreads(gmail.readMessages, folder, [query, unread ? 'is:unread' : ''].filter(Boolean).join(' '), page, controller.signal)
       if (controller.signal.aborted) return
       setThreads(previous => page ? [...previous, ...result.threads.filter(thread => !previous.some(item => item.id === thread.id))] : result.threads)
       setNextPage(result.nextPage)
@@ -147,24 +161,112 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
     setReading(false)
     void loadList()
     return () => listRequests.current?.abort()
-  }, [connected, email, folder, query, unread, revision])
+  }, [canRead, email, folder, query, unread, revision])
 
   const selectedId = selected?.id
   const taskStatus = taskFeedback?.id === selectedId ? taskFeedback?.text ?? '' : ''
   useEffect(() => {
-    if (!connected || !selectedId) return
+    if (!canRead || !selectedId) return
     const controller = new AbortController()
-    setDetail(undefined)
+    setDetail(previous => previous?.id === selectedId ? previous : undefined)
     setDetailError('')
-    gmail.read<Thread>(`threads/${encodeURIComponent(selectedId)}?format=full`, controller.signal)
-      .then(thread => {
-        if (controller.signal.aborted) return
-        const messages = (thread.messages ?? []).map(message => ({ ...message, ...messageContent(message, gmail.read) }))
-        setDetail({ id: thread.id, messages })
+    gmail.readMessages<Thread>(`threads/${encodeURIComponent(selectedId)}?format=full`, controller.signal)
+      .then(async thread => {
+        const messages = await Promise.all((thread.messages ?? []).map(async message => ({
+          ...message,
+          body: await messageContent(message, gmail.readMessages, controller.signal),
+        })))
+        if (!controller.signal.aborted) setDetail({ id: thread.id, messages })
       })
       .catch(() => { if (!controller.signal.aborted) setDetailError('Impossible de joindre Gmail. Réessaie.') })
     return () => controller.abort()
-  }, [connected, email, selectedId, detailRevision])
+  }, [canRead, email, selectedId, detailRevision])
+
+  useEffect(() => {
+    if (!connected) return
+    try {
+      const savedDraft = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')
+      sessionStorage.removeItem(draftKey)
+      if (savedDraft?.email !== email || !(savedDraft.expiresAt > Date.now())) return
+      const draft: PendingDraft = savedDraft.draft
+      if (draft.reply && !canRead) {
+        // La réponse reste disponible si la lecture est réautorisée.
+        sessionStorage.setItem(draftKey, JSON.stringify(savedDraft))
+        return
+      }
+      setResume(draft)
+      if (draft.reply) {
+        setSelected({ id: draft.reply.threadId })
+        setReading(true)
+      }
+    } catch {}
+  }, [connected, canRead, email, draftKey])
+
+  useEffect(() => {
+    const update = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) setSaved(savedChoices(key))
+    }
+    addEventListener('storage', update)
+    return () => removeEventListener('storage', update)
+  }, [key])
+
+  function closeSendConsent() {
+    setConfirmSend(undefined)
+    requestAnimationFrame(() => {
+      const actions = shell.current?.querySelector('.mail-draft-actions')
+      const button = actions?.querySelector<HTMLButtonElement>('.mail-send') ?? actions?.querySelector('button')
+      button?.focus({ preventScroll: true })
+    })
+  }
+
+  function setChoice(permission: keyof Choices, value: Choice) {
+    const next = { ...choices, [permission]: value }
+    setSaved(next)
+    if (permission === 'send' && value === 'deny' && confirmSend) closeSendConsent()
+    try { localStorage.setItem(key, JSON.stringify(next)) } catch {}
+    return next
+  }
+
+  function authorize(next: Choices = choices) {
+    return gmail.connect(next.read === 'allow', next.send === 'allow', connected)
+  }
+
+  async function authorizeSend() {
+    if (!confirmSend || gmail.busy) return
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({ email, draft: confirmSend, expiresAt: Date.now() + 600_000 }))
+    } catch {
+      setDraftError('Impossible de conserver ce brouillon. Copie ton texte avant de continuer.')
+      return
+    }
+    if (!await authorize(setChoice('send', 'allow'))) {
+      try { sessionStorage.removeItem(draftKey) } catch {}
+    }
+  }
+
+  async function sendDraft(draft: PendingDraft) {
+    if (resume?.reply && resume.reply.threadId === draft.reply?.threadId) {
+      draft = { ...resume, body: draft.body }
+    }
+    const message = prepareMessage(email, draft, draft.reply)
+    if (choices.send === 'deny' || sending.current) return false
+    if (!canSend) {
+      setDraftError('')
+      setConfirmSend(draft)
+      requestAnimationFrame(() => shell.current?.querySelector<HTMLElement>('.courrier-send-consent button')?.focus({ preventScroll: true }))
+      return false
+    }
+    sending.current = true
+    try {
+      await gmail.sendMessage(email, message)
+      if (draft.reply) {
+        if (draft.reply.threadId === resume?.reply?.threadId) setResume(undefined)
+        setDetailRevision(value => value + 1)
+      }
+      else if (folder === 'SENT') void loadList()
+      return true
+    } finally { sending.current = false }
+  }
 
   function openThread(id: string, button: HTMLButtonElement) {
     const thread = threads.find(item => item.id === id)
@@ -210,15 +312,20 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
 
   const currentDetail = detail?.id === selectedId ? detail : undefined
   const selectedEmail = selected && {
-    ...mailSummary(selected),
+    ...mailSummary(currentDetail ?? selected),
     messages: currentDetail?.messages?.map(message => {
       const from = header(message, 'from')
+      const fromEmail = addressFromHeader(from)
+      const replyTo = fromEmail.toLowerCase() === email.toLowerCase()
+        ? header(message, 'to') : header(message, 'reply-to') || from
       return {
         id: message.id,
         from: sender(from),
-        fromEmail: from.match(/<([^<>]+)>\s*$/)?.[1] ?? from,
+        fromEmail,
+        replyTo: addressFromHeader(replyTo),
+        messageId: header(message, 'message-id'),
+        references: header(message, 'references'),
         body: message.body,
-        images: message.images,
         date: messageDate(message.internalDate),
       }
     }),
@@ -242,8 +349,9 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
           {expired && <p className="courrier-connect-status system-message">Ta connexion Gmail a expiré. <span translate="no">{email}</span></p>}
           {!configured && <p className="courrier-connect-status system-message">La connexion Gmail n’est pas configurée dans cet environnement.</p>}
           {error && <p className="courrier-connect-status system-message" role="alert">{error}</p>}
+          {configured && !retry && <PermissionChoices choices={choices} onChange={setChoice} busy={gmail.busy} />}
           <div className={retry || error || expired || gmail.busy ? "courrier-connect-actions system-message" : "courrier-connect-actions"}>
-            <button type="button" className="courrier-google" disabled={!configured || gmail.busy} onClick={retry ? gmail.retry : gmail.connect}>
+            <button type="button" className="courrier-google" disabled={!configured || gmail.busy || (!retry && choices.read !== 'allow' && choices.send !== 'allow')} onClick={retry ? gmail.retry : () => void authorize()}>
               {!retry && <img src="/dash/google-g.png" width="18" height="18" alt="" />}
               {gmail.busy ? 'Connexion…' : retry ? 'Réessayer' : 'Continuer avec Google'}
             </button>
@@ -269,6 +377,9 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
             <div className="courrier-account-detail">
               <strong>Compte Gmail</strong>
               <span translate="no">{email}</span>
+              <PermissionChoices choices={choices} onChange={setChoice} busy={gmail.busy} />
+              {((choices.read === 'allow' && !gmail.read) || (choices.send === 'allow' && !gmail.send)) &&
+                <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorize()}>Continuer avec Google</button>}
               <button type="button" className="courrier-control" disabled={gmail.busy} onClick={gmail.disconnect}>
                 {gmail.busy ? 'Déconnexion…' : 'Déconnecter de Mail'}
               </button>
@@ -281,9 +392,25 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
         </button>
         <button type="button" className="courrier-icon courrier-close" aria-label="Fermer Mail" title="Fermer Mail" onClick={onClose}><X size={20} aria-hidden="true" /></button>
       </header>
+      {resume && !canSend && !confirmSend && choices.send !== 'deny' && (
+        <p role="status" className="courrier-send-consent">Brouillon retrouvé. L’envoi reste à autoriser.</p>
+      )}
+      {confirmSend && <div className="courrier-send-consent" role="group" aria-label="Autorisation d’envoi">
+        <p>Google doit autoriser Flowzvi à envoyer des mails depuis ce compte. Ton brouillon sera conservé pendant la connexion.</p>
+        <div>
+          <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorizeSend()}>Autoriser l’envoi avec Google</button>
+          <button type="button" className="courrier-control" disabled={gmail.busy} onClick={closeSendConsent}>Plus tard</button>
+          <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => setChoice('send', 'deny')}>Refuser</button>
+        </div>
+        {(error || draftError) && <p role="alert">{error || draftError}</p>}
+      </div>}
       <EmailApplication01
         mailData={threads.map(mailSummary)}
-        folders={MAIL_FOLDERS}
+        folders={canRead ? MAIL_FOLDERS : []}
+        canRead={canRead}
+        paused={Boolean(confirmSend)}
+        resume={resume}
+        onSend={choices.send === 'deny' ? undefined : sendDraft}
         folder={folder}
         onFolderChange={setFolder}
         search={search}
@@ -302,7 +429,10 @@ export default function Courrier({ configured, requestSession, returned, gmailIc
           {listLoading && <p role="status">Chargement des conversations…</p>}
           {listError && <><p role="alert">{listError}</p>
             <button type="button" className="courrier-control system-message" onClick={() => nextPage ? void loadList(nextPage) : setRevision(value => value + 1)}>Réessayer</button></>}
-          {!listLoading && !listError && !threads.length && <p>{query ? 'Aucun résultat.' : 'Aucune conversation.'}</p>}
+          {!canRead && <p>Accès à la lecture désactivé.</p>}
+          {!canRead && choices.read !== 'deny' && <button type="button" className="courrier-control"
+            disabled={gmail.busy} onClick={() => void authorize(setChoice('read', 'allow'))}>Autoriser la lecture</button>}
+          {canRead && !listLoading && !listError && !threads.length && <p>{query ? 'Aucun résultat.' : 'Aucune conversation.'}</p>}
           {!listLoading && !listError && nextPage && <button type="button" className="courrier-control" onClick={() => void loadList(nextPage)}>Charger la suite</button>}
         </div>}
         detailStatus={detailError ? <div role="alert"><p>{detailError}</p>

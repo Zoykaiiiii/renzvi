@@ -1,4 +1,6 @@
-const scope = 'https://www.googleapis.com/auth/gmail.readonly'
+const readScope = 'https://www.googleapis.com/auth/gmail.readonly'
+const sendScope = 'https://www.googleapis.com/auth/gmail.send'
+const identityScopes = ['openid', 'https://www.googleapis.com/auth/userinfo.email']
 const tokenEndpoint = 'https://oauth2.googleapis.com/token'
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
@@ -19,7 +21,8 @@ type Settings = {
   redirectUri: string
   encryptionKey: string
 }
-type Consent = { verifier: string; expiresAt: number }
+type Consent = { verifier: string; expiresAt: number; read?: boolean; send?: boolean; account?: string }
+type Credential = { refresh: string; read: boolean; send: boolean }
 type GoogleTokens = { access_token?: string; refresh_token?: string; expires_in?: number; scope?: string; error?: string }
 
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
@@ -55,9 +58,25 @@ export function gmailSession(settings: Settings, store: Store, request = fetch) 
     return { token: data.access_token, expiresAt: Date.now() + data.expires_in * 1000, scope: data.scope, refresh: data.refresh_token }
   }
 
-  const validScope = (value: string | undefined) => value?.trim() === scope
-  const ready = (email: string, access: { token: string; expiresAt: number }) =>
-    ({ status: 'ready', email, token: access.token, expiresAt: access.expiresAt })
+  function permissions(value: string | undefined, requested: { read: boolean; send: boolean }) {
+    const scopes = value?.trim().split(/\s+/) ?? []
+    if (scopes.some(scope => !(
+      scope === readScope && requested.read ||
+      scope === sendScope && requested.send ||
+      requested.send && (identityScopes.includes(scope) || scope === 'email')
+    ))) return null
+    const read = scopes.includes(readScope)
+    const send = scopes.includes(sendScope)
+    return read || send ? { read, send } : null
+  }
+
+  const ready = (email: string, access: { token: string; expiresAt: number }, granted: { read: boolean; send: boolean }) =>
+    ({ status: 'ready', email, token: access.token, expiresAt: access.expiresAt, ...granted })
+
+  async function openCredential(credential: string, user: string): Promise<Credential> {
+    const clear = await unseal(credential, `refresh:${user}`)
+    return clear.startsWith('{') ? JSON.parse(clear) : { refresh: clear, read: true, send: false }
+  }
 
   return async (req: Request) => {
     const headers = { 'Cache-Control': 'no-store', Vary: 'Origin' }
@@ -94,13 +113,22 @@ export function gmailSession(settings: Settings, store: Store, request = fetch) 
       if (await store.plan(user, authorization) !== 'worker') return json({ status: 'error' }, 403)
 
       if (action === 'start') {
+        // Les clients précédents demandent la lecture seule.
+        const read = body.read ?? true
+        const send = body.send ?? false
+        if (typeof read !== 'boolean' || typeof send !== 'boolean' || !(read || send) ||
+            (body.sameAccount !== undefined && typeof body.sameAccount !== 'boolean')) return json({ status: 'error' }, 400)
+        const account = body.sameAccount ? (await store.find(user))?.email : undefined
+        if (body.sameAccount && !account) return json({ status: 'error' }, 409)
+        const scopes = [...(read ? [readScope] : []), ...(send ? [sendScope, ...identityScopes] : [])]
         const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)))
         const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(verifier))))
-        const state = await seal(JSON.stringify({ verifier, expiresAt: Date.now() + 600_000 }), `consent:${user}`)
+        const state = await seal(JSON.stringify({ verifier, expiresAt: Date.now() + 600_000, read, send, account }), `consent:${user}`)
         const url = new URL('https://accounts.google.com/o/oauth2/v2/auth')
         url.search = new URLSearchParams({
           client_id: settings.clientId, redirect_uri: settings.redirectUri, response_type: 'code',
-          scope, access_type: 'offline', prompt: 'consent select_account', include_granted_scopes: 'false',
+          scope: scopes.join(' '), access_type: 'offline', prompt: account ? 'consent' : 'consent select_account',
+          include_granted_scopes: 'false', ...(account ? { login_hint: account } : {}),
           state, code_challenge: challenge, code_challenge_method: 'S256',
         }).toString()
         return json({ status: 'authorize', url: url.href })
@@ -112,33 +140,60 @@ export function gmailSession(settings: Settings, store: Store, request = fetch) 
         const consent: Consent | null = await unseal(body.state, `consent:${user}`).then(JSON.parse, () => null)
         if (!consent || consent.expiresAt <= Date.now()) return json({ status: 'error' }, 400)
         const access = await grant({ grant_type: 'authorization_code', code: body.code, redirect_uri: settings.redirectUri, code_verifier: consent.verifier })
-        if (!access?.refresh || !validScope(access.scope)) return json({ status: 'error' }, 409)
-        const profile = await request('https://gmail.googleapis.com/gmail/v1/users/me/profile', {
+        const granted = permissions(access?.scope, { read: consent.read ?? true, send: consent.send ?? false })
+        if (!access || !granted) return json({ status: 'error' }, 409)
+        const profileUrl = granted.read ? 'https://gmail.googleapis.com/gmail/v1/users/me/profile'
+          : 'https://openidconnect.googleapis.com/v1/userinfo'
+        const profile = await request(profileUrl, {
           headers: { Authorization: `Bearer ${access.token}` },
           signal: AbortSignal.timeout(8000),
         })
         if (!profile.ok) return json({ status: 'error' }, 502)
-        const { emailAddress } = await profile.json()
-        if (typeof emailAddress !== 'string' || !emailAddress) return json({ status: 'error' }, 502)
-        const credential = await seal(access.refresh, `refresh:${user}`)
-        await store.save(user, { email: emailAddress, credential })
-        return json(ready(emailAddress, access))
+        const profileData = await profile.json()
+        const email = granted.read ? profileData.emailAddress : profileData.email_verified === true && profileData.email
+        if (typeof email !== 'string' || !email) return json({ status: 'error' }, 502)
+        if (consent.account && consent.account.toLowerCase() !== email.toLowerCase()) return json({ status: 'error' }, 409)
+        const link = consent.account || !access.refresh ? await store.find(user) : undefined
+        const existing = link?.email.toLowerCase() === email.toLowerCase() ? link.credential : null
+        if (consent.account && !existing) return json({ status: 'error' }, 409)
+
+        let refresh = access.refresh
+        if (!refresh && existing) {
+          const previous = await openCredential(existing, user)
+          const renewed = await grant({ grant_type: 'refresh_token', refresh_token: previous.refresh })
+          const confirmed = renewed?.scope === undefined ? previous : permissions(renewed.scope, granted)
+          if (renewed && confirmed?.read === granted.read && confirmed.send === granted.send) {
+            refresh = renewed.refresh || previous.refresh
+          }
+        }
+        if (!refresh) return json({ status: 'error' }, 409)
+        const credential = await seal(JSON.stringify({ refresh, ...granted }), `refresh:${user}`)
+        if (existing) {
+          if (!await store.replace(user, existing, credential)) return json({ status: 'error' }, 409)
+        } else {
+          await store.save(user, { email, credential })
+        }
+        return json(ready(email, access, granted))
       }
 
       const link = await store.find(user)
       if (!link) return json({ status: 'missing' })
       if (!link.credential) return json({ status: 'reconnect', email: link.email })
-      const refresh = await unseal(link.credential, `refresh:${user}`)
-      const access = await grant({ grant_type: 'refresh_token', refresh_token: refresh })
-      if (!access || (access.scope !== undefined && !validScope(access.scope))) {
+      const previous = await openCredential(link.credential, user)
+      const access = await grant({ grant_type: 'refresh_token', refresh_token: previous.refresh })
+      const granted = access?.scope === undefined
+        ? { read: previous.read, send: previous.send }
+        : permissions(access.scope, previous)
+      if (!access || !granted) {
         if (!await store.replace(user, link.credential, null)) return json({ status: 'error' }, 409)
         return json({ status: 'reconnect', email: link.email })
       }
-      if (access.refresh && access.refresh !== refresh) {
-        const updated = await seal(access.refresh, `refresh:${user}`)
+      const refresh = access.refresh || previous.refresh
+      if (refresh !== previous.refresh || granted.read !== previous.read || granted.send !== previous.send) {
+        const updated = await seal(JSON.stringify({ refresh, ...granted }), `refresh:${user}`)
         if (!await store.replace(user, link.credential, updated)) return json({ status: 'error' }, 409)
       }
-      return json(ready(link.email, access))
+      return json(ready(link.email, access, granted))
     } catch {
       return json({ status: 'error' }, 503)
     }

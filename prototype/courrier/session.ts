@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { gmail, GmailError, type GmailRead } from '../components/ui/gmail-client'
 
 export type GmailReturn = { code: string; state: string } | { cancelled: true }
-type Action = { action: 'start' | 'restore' | 'disconnect' } | { action: 'finish'; code: string; state: string }
-type Access = { status: 'ready'; email: string; token: string; expiresAt: number }
+type Action = { action: 'start'; read: boolean; send: boolean; sameAccount: boolean } | { action: 'restore' | 'disconnect' } | { action: 'finish'; code: string; state: string }
+type Access = { status: 'ready'; email: string; token: string; expiresAt: number; read?: boolean; send?: boolean }
 type Result = Access | { status: 'missing' } | { status: 'reconnect'; email: string } | { status: 'authorize'; url: string }
 export type GmailSessionRequest = (body: Action) => Promise<Result>
-type State = { status: 'checking' | 'missing' | 'ready' | 'reconnect' | 'retry'; email: string }
+type State = { status: 'checking' | 'missing' | 'ready' | 'reconnect' | 'retry'; email: string; read?: boolean; send?: boolean }
 
 export function useGmailSession(configured: boolean, request: GmailSessionRequest, returned?: GmailReturn) {
   const [state, setState] = useState<State>({ status: configured ? 'checking' : 'missing', email: '' })
@@ -20,7 +20,11 @@ export function useGmailSession(configured: boolean, request: GmailSessionReques
   function receive(result: Result) {
     if (result.status === 'authorize') throw new Error('Réponse Gmail inattendue')
     access.current = result.status === 'ready' ? result : undefined
-    setState({ status: result.status, email: result.status === 'missing' ? '' : result.email })
+    setState({
+      status: result.status, email: result.status === 'missing' ? '' : result.email,
+      read: result.status === 'ready' && result.read !== false,
+      send: result.status === 'ready' && result.send === true,
+    })
     return access.current
   }
 
@@ -55,21 +59,23 @@ export function useGmailSession(configured: boolean, request: GmailSessionReques
     return () => { generation.current++ }
   }, [])
 
-  async function connect() {
-    if (busy) return
+  async function connect(read: boolean, send: boolean, sameAccount: boolean) {
+    if (busy || !(read || send)) return false
     setBusy(true)
     setError('')
     try {
-      const response = await request({ action: 'start' })
+      const response = await request({ action: 'start', read, send, sameAccount })
       if (response.status !== 'authorize') throw new Error('Autorisation Gmail indisponible')
       const url = new URL(response.url)
       const state = url.searchParams.get('state')
       if (url.origin !== 'https://accounts.google.com' || url.pathname !== '/o/oauth2/v2/auth' || !state) throw new Error('URL Gmail invalide')
       sessionStorage.setItem('flowzvi:mail-oauth', JSON.stringify({ state, returnTo: location.pathname + location.search + location.hash }))
       location.assign(url.href)
+      return true
     } catch {
       setError('Impossible de lancer la connexion à Gmail. Réessaie.')
       setBusy(false)
+      return false
     }
   }
 
@@ -105,7 +111,7 @@ export function useGmailSession(configured: boolean, request: GmailSessionReques
   const read: GmailRead = async <T,>(path: string, signal: AbortSignal) => {
     let token = await getAccess()
     signal.throwIfAborted()
-    if (!token) throw new GmailError(401)
+    if (!token || token.read === false) throw new GmailError(401)
     try {
       return await gmail<T>(token.token, path, signal)
     } catch (error) {
@@ -114,10 +120,24 @@ export function useGmailSession(configured: boolean, request: GmailSessionReques
       if (access.current === token) access.current = undefined
       token = await getAccess()
       signal.throwIfAborted()
-      if (!token) throw error
+      if (!token || token.read === false) throw error
       return gmail<T>(token.token, path, signal)
     }
   }
 
-  return { ...state, busy, error, read, connect, disconnect, retry: () => restore() }
+  async function send(email: string, message: { raw: string; threadId?: string }) {
+    const token = await getAccess()
+    if (token && token.email !== email) throw new Error('Le compte Gmail a changé. Vérifie ton compte avant d’envoyer.')
+    if (!token?.send) throw new Error('Vérifie l’autorisation d’envoi dans les réglages Gmail.')
+    try {
+      await gmail(token.token, 'messages/send', AbortSignal.timeout(15_000), message)
+    } catch (error) {
+      if (error instanceof GmailError && error.status === 401 && access.current === token) access.current = undefined
+      throw new Error(error instanceof GmailError && error.status < 500
+        ? 'Gmail a refusé l’envoi. Ton texte a été conservé.'
+        : 'Envoi non confirmé. Vérifie dans Gmail avant de réessayer.')
+    }
+  }
+
+  return { ...state, busy, error, readMessages: read, sendMessage: send, connect, disconnect, retry: () => restore() }
 }

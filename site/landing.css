@@ -760,6 +760,7 @@ footer{padding-block:48px 32px}
 }
 /* En dernier : prime sur les règles de largeur ci-dessus. */
 @media (prefers-reduced-motion:reduce){
+  #scatter *,#scatter *::before,#scatter *::after{animation:none!important;transition:none!important}
   .js .sc-seg,.js .sc-foot #scatterCap{display:none}
   .js .sc-foot{justify-content:flex-end}
 }

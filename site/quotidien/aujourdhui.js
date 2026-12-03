@@ -144,7 +144,17 @@ function aujourdhuiWidget({ body, meta, data, save, peer, savePeer, apercu }) {
     bientot.sort((x, y) => x.date.localeCompare(y.date) || x.quoi.localeCompare(y.quoi));
     if (bientot.length) blocs.echeances = section('echeances', bientot.map(x => {
       const li = el('li', 'q-item');
-      const b = button('q-item-btn', '', () => ouvrir(x.src));
+      const b = button('q-item-btn', '', () => {
+        if (ouvrir(x.src)) return;
+        const box = el('div', 'q-form');
+        box.append(el('p', 'q-texte', Q.dateLongue(x.date)));
+        const actions = el('div', 'q-actions');
+        actions.append(button('ghost', 'Ajouter le widget sur cette page', () => {
+          if (qAjouterWidget(x.src) || ouvrir(x.src)) d.close();
+        }), button('primary', 'Fermer', () => d.close()));
+        box.append(actions);
+        const d = qFiche(x.quoi, box);
+      });
       const quoi = el('span', 'q-what');
       quoi.append(el('span', 'q-titre', x.quoi), el('span', 'q-sous', x.type));
       b.append(el('span', 'q-when', Q.jourLabel(x.date, today)), quoi);

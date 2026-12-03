@@ -10,6 +10,7 @@ const email = 'une-adresse-tres-longue-pour-la-beta@example.fr';
 const scope = 'https://www.googleapis.com/auth/gmail.readonly';
 const threadLink = id => `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#all/${id}`;
 const testImage = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
+const messageHtml = remoteImage => `<style>style privé</style><img src="cid:logo%40exemple" alt="Logo intégré" width="32"><p>Voici le document pour vendredi.</p><img src="cid:plan" alt="Plan intégré"><p>Fin du message.</p><img src="${remoteImage}" alt="Image distante"><script>window.emailScriptRan = true</script>`;
 const makeThread = (id, full, remoteImage) => ({
   id, snippet: 'Un suivi à préparer pour vendredi.',
   messages: [...(id === 'fil-0' ? [{
@@ -22,11 +23,16 @@ const makeThread = (id, full, remoteImage) => ({
     id: `message-${id}`, internalDate: String(1796202000000 + Number(id.split('-').at(-1)) * 60_000),
     labelIds: ['INBOX', 'UNREAD', ...(id === 'fil-0' ? ['CATEGORY_SOCIAL', 'STARRED'] : [])],
     payload: {
-      headers: [{ name: 'Subject', value: `Suivi ${id}` }, { name: 'From', value: 'Mina Laurent <mina@example.fr>' }],
+      headers: [
+        { name: 'Subject', value: `Suivi ${id}` },
+        { name: 'From', value: 'Mina Laurent <mina@example.fr>' },
+        { name: 'Message-ID', value: `<${id}@example.fr>` },
+      ],
       ...(full && {
         mimeType: 'multipart/related',
         parts: [
-          { mimeType: 'text/html', body: { data: Buffer.from(`<style>style privé</style><p>Voici le document pour vendredi.</p><img src="cid:plan" alt="Plan intégré"><img src="${remoteImage}" alt="Image distante"><script>window.emailScriptRan = true</script>`).toString('base64url') } },
+          { mimeType: 'text/html', body: id === 'fil-0' ? { data: '', attachmentId: 'html-test' } : { data: Buffer.from(messageHtml(remoteImage)).toString('base64url') } },
+          { mimeType: 'image/gif', headers: [{ name: 'Content-ID', value: '<logo@exemple>' }], body: { data: testImage.toString('base64url') } },
           { mimeType: 'image/gif', filename: 'plan.gif', headers: [{ name: 'Content-ID', value: '<plan>' }], body: { attachmentId: 'plan-test' } },
         ],
       }),
@@ -107,15 +113,26 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
   let expired = false;
   let linked = false;
   let consentCount = 0;
+  let wantsSend = false;
+  let sendAllowed = false;
+  let sentCount = 0;
+  let sentMessage;
   let restoreCount = 0;
   let accessNumber = 0;
   let rejectedToken;
   let fullReads = 0;
   function mockGmail(url, authorization, method) {
     assert.match(authorization, /^Bearer test-token-\d+$/);
+    if (url.pathname.endsWith('/messages/send')) {
+      assert.equal(method, 'POST');
+      assert.equal(sendAllowed, true);
+      sentCount++;
+      return { json: { id: 'envoye' } };
+    }
     assert.equal(method, 'GET');
     const name = url.pathname.split('/').at(-1);
     if (expired || authorization === rejectedToken) return { status: 401, json: {} };
+    if (name === 'html-test') return { json: { data: Buffer.from(messageHtml(remoteImage)).toString('base64url') } };
     if (name === 'plan-test') return { json: { data: testImage.toString('base64url') } };
     if (name === 'threads') {
       const rows = url.searchParams.get('labelIds') === 'CATEGORY_SOCIAL' ? ids.slice(0, 1) : ids;
@@ -125,7 +142,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     if (full) fullReads++;
     return { json: makeThread(name, full, remoteImage) };
   }
-  const ready = () => ({ status: 'ready', email, token: `test-token-${++accessNumber}`, expiresAt: Date.now() + 3600_000 });
+  const ready = () => ({ status: 'ready', email, token: `test-token-${++accessNumber}`, expiresAt: Date.now() + 3600_000, read: true, send: sendAllowed });
   const state = () => `test-state-${consentCount}`;
   const demo = await start(0, {
     mockGmail: useWebKit ? mockGmail : undefined,
@@ -134,6 +151,9 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       assert.equal(headers['x-requested-with'], 'XmlHttpRequest');
       if (body.action === 'start') {
         consentCount++;
+        assert.equal(body.read, true);
+        wantsSend = body.send;
+        if (wantsSend) assert.equal(body.sameAccount, true);
         const params = new URLSearchParams({ state: state(), redirect_uri: `${demo.url}/gmail-retour.html`, scope });
         return { status: 'authorize', url: `https://accounts.google.com/o/oauth2/v2/auth?${params}` };
       }
@@ -141,6 +161,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
         assert.equal(body.state, state());
         assert.equal(body.code, 'test-code');
         linked = true;
+        sendAllowed = wantsSend;
         return ready();
       }
       if (body.action === 'disconnect') {
@@ -193,9 +214,10 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
       return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(callback.href)})</script>` });
     });
     if (!useWebKit) await page.route('https://gmail.googleapis.com/gmail/v1/users/me/**', async route => {
-      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization' };
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, OPTIONS' };
       const request = route.request();
       if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      if (request.method() === 'POST') sentMessage = request.postDataJSON();
       return route.fulfill({ headers, ...mockGmail(new URL(request.url()), request.headers().authorization, request.method()) });
     });
     await page.goto(`${demo.url}/dashboard.html?profil=simple&bac=courrier&pages=1`);
@@ -207,6 +229,9 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     const setup = page.getByRole('dialog', { name: 'Connecter Gmail' });
     const continueWithGoogle = setup.getByRole('button', { name: 'Continuer avec Google' });
     await setup.getByText('Consulte tes mails et transforme un message en tâche.').waitFor();
+    assert.ok(await continueWithGoogle.isDisabled());
+    await setup.getByRole('group', { name: 'Lire mes mails' }).getByRole('radio', { name: 'Autoriser' }).check();
+    assert.ok(await setup.getByRole('group', { name: 'Envoyer des mails' }).getByRole('radio', { name: 'Plus tard' }).isChecked());
     await page.locator('.courrier-google:enabled').waitFor();
     for (const width of [1440, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -322,6 +347,12 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     await earlier.click();
     assert.deepEqual(await account.boundingBox(), headerBefore);
     await page.waitForFunction(() => document.querySelector('img[alt="Plan intégré"]')?.naturalWidth === 1);
+    const order = await dialog.locator('article').last().locator('p, img.mail-message-image').evaluateAll(nodes =>
+      nodes.map(node => node.tagName === 'IMG' ? node.alt : node.textContent));
+    assert.deepEqual(order, ['Logo intégré', 'Voici le document pour vendredi.', 'Plan intégré', 'Fin du message.']);
+    const logo = dialog.getByRole('img', { name: 'Logo intégré' });
+    assert.equal(await logo.getAttribute('width'), '32');
+    await page.waitForFunction(() => document.querySelector('img[alt="Logo intégré"]')?.naturalWidth > 0);
     assert.equal(trackerLoaded, false);
     await dialog.getByRole('button', { name: 'Afficher les images distantes' }).click();
     await page.waitForFunction(() => document.querySelector('img[alt="Image distante"]')?.naturalWidth > 0);
@@ -498,6 +529,70 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.equal(restoreCount, beforeReloadRestore + 1);
     assert.equal(consentCount, 2);
     assert.equal(await dialog.getByRole('button', { name: 'Continuer avec Google' }).count(), 0);
+    await account.click();
+    const permissionSend = dialog.getByRole('group', { name: 'Envoyer des mails' });
+    await permissionSend.getByRole('radio', { name: 'Refuser' }).check();
+    await account.click();
+    await dialog.getByRole('button', { name: 'Nouveau mail', exact: true }).click();
+    const message = dialog.getByRole('textbox', { name: 'Message', exact: true });
+    await dialog.getByRole('textbox', { name: 'Destinataire' }).fill('team@example.fr');
+    await dialog.getByRole('textbox', { name: 'Objet' }).fill('Réunion');
+    await message.fill('À jeudi !');
+    const send = dialog.getByRole('button', { name: 'Envoyer', exact: true });
+    assert.equal(await send.count(), 0);
+    await account.click();
+    await permissionSend.getByRole('radio', { name: 'Plus tard' }).check();
+    await account.click();
+    await send.click();
+    assert.equal(consentCount, 2);
+    assert.equal(sentCount, 0);
+    await Promise.all([
+      page.waitForResponse(res => res.url().endsWith('/functions/v1/gmail') && res.request().postDataJSON()?.action === 'finish'),
+      dialog.getByRole('button', { name: 'Autoriser l’envoi avec Google' }).click(),
+    ]);
+    await message.waitFor();
+    assert.equal(await message.inputValue(), 'À jeudi !');
+    assert.equal(consentCount, 3);
+    assert.equal(sentCount, 0);
+    await send.click();
+    await dialog.getByText('Message envoyé.', { exact: true }).waitFor();
+    assert.equal(sentCount, 1);
+    assert.equal(await message.inputValue(), '');
+    if (!useWebKit) {
+      const mime = Buffer.from(sentMessage.raw, 'base64url').toString('utf8');
+      assert.match(mime, /To: team@example.fr/);
+      assert.match(mime, /Subject: =\?UTF-8\?B\?UsOpdW5pb24=\?=/);
+      assert.equal(Buffer.from(mime.split('\r\n\r\n')[1], 'base64').toString('utf8'), 'À jeudi !');
+    }
+    await dialog.getByRole('button', { name: 'Retour', exact: true }).click();
+    await firstRow.click();
+    await dialog.getByRole('button', { name: 'Répondre', exact: true }).click();
+    await dialog.getByRole('textbox', { name: 'Ta réponse' }).fill('Merci !');
+    await send.click();
+    await dialog.getByText('Message envoyé.', { exact: true }).waitFor();
+    assert.equal(sentCount, 2);
+    if (!useWebKit) {
+      assert.equal(sentMessage.threadId, ids[0]);
+      assert.match(Buffer.from(sentMessage.raw, 'base64url').toString('utf8'), /In-Reply-To: <fil-0@example.fr>/);
+    }
+    await page.evaluate(({ email, threadId }) => {
+      const key = Object.keys(localStorage).find(key => key.startsWith('flowzvi:mail-permissions:'));
+      sessionStorage.setItem(key.replace('mail-permissions:', 'mail-draft:'), JSON.stringify({
+        email, expiresAt: Date.now() + 60000, draft: {
+          to: 'original@example.fr', subject: 'Re: Suivi', body: 'Réponse reprise',
+          reply: { threadId, messageId: '<original@example.fr>', references: '' },
+        },
+      }));
+    }, { email, threadId: ids[0] });
+    await page.reload();
+    await dialog.getByRole('textbox', { name: 'Ta réponse' }).waitFor();
+    await send.click();
+    await dialog.getByText('Message envoyé.', { exact: true }).waitFor();
+    if (!useWebKit) {
+      const mime = Buffer.from(sentMessage.raw, 'base64url').toString('utf8');
+      assert.match(mime, /To: original@example.fr/);
+      assert.match(mime, /In-Reply-To: <original@example.fr>/);
+    }
     await account.click();
     await dialog.getByRole('button', { name: 'Déconnecter de Mail' }).click();
     await continueWithGoogle.waitFor();

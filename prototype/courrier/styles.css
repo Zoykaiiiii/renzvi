@@ -383,3 +383,20 @@
 }
 
 .mail-message-image { display: block; max-width: 100%; height: auto; margin-block: 8px; }
+
+.courrier-permissions { display: grid; gap: 12px; margin-top: 14px; text-align: start; }
+.courrier-permissions fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.courrier-permissions legend { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+.courrier-permission-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.courrier-permission-options label { position: relative; min-width: 0; cursor: pointer; }
+.courrier-permission-options input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.courrier-permission-options span {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 44px; padding: 4px; border: 1px solid var(--edge); border-radius: var(--r-control); font-size: 11px;
+}
+.courrier-permission-options :checked + span { border-color: var(--accent); background: var(--tint); font-weight: 650; }
+.courrier-permission-options :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.courrier-permission-options :disabled + span { opacity: .6; }
+.courrier:has(> .courrier-send-consent) { grid-template-rows: auto auto minmax(0, 1fr); }
+.courrier-send-consent { padding: 10px 14px; border-bottom: 1px solid var(--mail-border); font-size: 13px; }
+.courrier-send-consent > div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

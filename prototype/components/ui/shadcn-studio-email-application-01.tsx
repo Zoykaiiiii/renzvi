@@ -10,7 +10,8 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { differenceInMinutes, format, isToday, isYesterday } from 'date-fns'
 import { fr } from 'date-fns/locale/fr'
 import { Archive, ArrowDownUp, Check, ChevronDown, ChevronLeft, ExternalLink, FileText, Inbox, Mail, MailPlus, Menu as MenuIcon, Reply, Search, Send, ShieldAlert, Star, Trash2, X, type LucideIcon } from 'lucide-react'
-import type { MailImage } from './gmail-client'
+import type { PendingDraft } from '@/courrier/send'
+import type { MailContent, MailImage } from './gmail-client'
 import { useEffect, useRef, useState, type ComponentProps, type FormEvent, type ReactNode, type Ref } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { cn } from '@/lib/utils'
@@ -32,7 +33,7 @@ export const MAIL_FOLDERS: MailFolder[] = [
   { id: 'SPAM', label: 'Spam', icon: ShieldAlert },
   { id: 'TRASH', label: 'Corbeille', icon: Trash2 },
 ]
-export type ThreadMessage = { id: string; from: string; fromEmail: string; body: string; images?: MailImage[]; date?: Date; avatar?: string }
+export type ThreadMessage = { id: string; from: string; fromEmail: string; replyTo?: string; messageId?: string; references?: string; body: string | MailContent; date?: Date; avatar?: string }
 export type Email = {
   id: string
   from: string
@@ -68,6 +69,10 @@ type Props = {
   detailStatus?: ReactNode
   source?: string
   composeUrl?: string
+  canRead?: boolean
+  paused?: boolean
+  resume?: PendingDraft
+  onSend?: (draft: PendingDraft) => Promise<boolean>
   taskAction?: { onClick: () => void; disabled: boolean; status: string }
 }
 
@@ -132,7 +137,7 @@ function MailNav({ folders, folder, onChange, onCompose }: {
           <MailPlus aria-hidden="true" /><span className="mail-nav-label">Nouveau mail</span>
         </Button>
       </div>}
-      <nav aria-label="Dossiers" className="mail-nav cw:min-h-0 cw:flex-1 cw:overflow-auto">
+      {folders.length > 0 && <nav aria-label="Dossiers" className="mail-nav cw:min-h-0 cw:flex-1 cw:overflow-auto">
         <div className="cw:grid cw:gap-1">
           {folders.map(({ id, label, icon: Icon }) => (
             <Button key={id} variant="ghost" aria-label={label} title={label} aria-current={id === folder || undefined} onClick={() => onChange(id)}
@@ -151,21 +156,37 @@ function MailNav({ folders, folder, onChange, onCompose }: {
             </Button>
           ))}
         </div>
-      </nav>
+      </nav>}
     </>
   )
 }
 
 const emptyDraft = { to: '', subject: '', body: '' }
 
-function DraftEditor({ body, onBodyChange, gmailUrl, reply = false }: {
+function DraftEditor({ body, onBodyChange, gmailUrl, onSend, reply = false }: {
   body: string
   onBodyChange: (value: string) => void
   gmailUrl: string
+  onSend?: () => Promise<boolean>
   reply?: boolean
 }) {
   const field = useRef<HTMLTextAreaElement>(null)
   const [copyStatus, setCopyStatus] = useState('')
+  const [sending, setSending] = useState(false)
+
+  async function send() {
+    if (!onSend || sending) return
+    setSending(true)
+    setCopyStatus('')
+    try {
+      if (await onSend()) {
+        onBodyChange('')
+        setCopyStatus('Message envoyé.')
+      }
+    } catch (error) {
+      setCopyStatus(error instanceof Error ? error.message : 'Envoi non confirmé.')
+    } finally { setSending(false) }
+  }
 
   async function copy() {
     try {
@@ -181,12 +202,13 @@ function DraftEditor({ body, onBodyChange, gmailUrl, reply = false }: {
     <>
       <label className="mail-field">
         {reply ? 'Ta réponse' : 'Message'}
-        <textarea ref={field} value={body} onChange={event => { setCopyStatus(''); onBodyChange(event.target.value) }} autoFocus={reply} />
+        <textarea ref={field} value={body} readOnly={sending} onChange={event => { setCopyStatus(''); onBodyChange(event.target.value) }} autoFocus={reply} />
       </label>
-      <p className="mail-draft-help">Copie ton texte puis envoie-le dans Gmail.</p>
+      {!onSend && <p className="mail-draft-help">Copie ton texte puis envoie-le dans Gmail.</p>}
       <div className="mail-draft-actions">
+        {onSend && <Button className="mail-send" onClick={() => void send()} disabled={sending || !body.trim()}><Send aria-hidden="true" />{sending ? 'Envoi…' : 'Envoyer'}</Button>}
         <Button variant="outline" disabled={!body.trim()} onClick={() => void copy()}>Copier le texte</Button>
-        <a href={gmailUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
+        <a href={gmailUrl} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: onSend ? 'ghost' : 'default' })}>
           <ExternalLink aria-hidden="true" /> Continuer dans Gmail
         </a>
       </div>
@@ -207,12 +229,14 @@ function MessageImage({ image }: { image: MailImage }) {
     return () => controller.abort()
   }, [image])
   if (failed) return <span role="status">Image indisponible · {image.alt}</span>
-  return src && <img className="mail-message-image" src={src} alt={image.alt} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+  return src && <img className="mail-message-image" src={src} alt={image.alt} width={image.width} referrerPolicy="no-referrer" onError={() => setFailed(true)} />
 }
 
 function MailMessage({ message, earlier }: { message: ThreadMessage; earlier?: boolean }) {
   const [showRemote, setShowRemote] = useState(false)
-  const images = message.images ?? []
+  const parts = typeof message.body === 'string' ? [message.body].filter(Boolean) : message.body
+  const content = parts.length ? parts : ['Ouvre la conversation dans Gmail pour consulter le contenu de ce message.']
+  const hasRemote = content.some(part => typeof part !== 'string' && part.remote)
   return (
     <article className={cn('cw:wrap-anywhere', earlier ? 'cw:rounded-lg cw:border cw:border-border cw:bg-muted/40 cw:p-4' : 'cw:px-3')}>
       <header className="cw:mb-4 cw:flex cw:items-start cw:gap-3">
@@ -227,17 +251,16 @@ function MailMessage({ message, earlier }: { message: ThreadMessage; earlier?: b
           <div translate="no" className="cw:text-xs cw:text-muted-foreground">{message.fromEmail}</div>
         </div>
       </header>
-      {(message.body || !images.length) && <p translate={message.body ? 'no' : undefined} className="cw:text-sm cw:whitespace-pre-wrap">
-        {message.body || 'Ouvre la conversation dans Gmail pour consulter le contenu de ce message.'}
-      </p>}
-      {images.some(image => image.remote) && !showRemote &&
+      {hasRemote && !showRemote &&
         <Button variant="outline" onClick={() => setShowRemote(true)}>Afficher les images distantes</Button>}
-      {images.map((image, index) => (!image.remote || showRemote) && <MessageImage key={index} image={image} />)}
+      {content.map((part, index) => typeof part === 'string'
+        ? <p key={index} translate="no" className="cw:text-sm cw:whitespace-pre-wrap">{part}</p>
+        : (!part.remote || showRemote) && <MessageImage key={index} image={part} />)}
     </article>
   )
 }
 
-function MailDisplay({ email, detailStatus, source, taskAction, onBack, replyDraft, onReplyChange }: {
+function MailDisplay({ email, detailStatus, source, taskAction, onBack, replyDraft, onReplyChange, onSend, autoReply }: {
   email: Email
   detailStatus?: ReactNode
   source?: string
@@ -245,11 +268,14 @@ function MailDisplay({ email, detailStatus, source, taskAction, onBack, replyDra
   onBack: () => void
   replyDraft: string
   onReplyChange: (value: string) => void
+  onSend?: Props['onSend']
+  autoReply: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
-  const [replying, setReplying] = useState(Boolean(replyDraft))
+  const [replying, setReplying] = useState(Boolean(replyDraft) || autoReply)
   const earlier = email.messages?.slice(0, -1) ?? []
   const latest = email.messages?.at(-1)
+  const replyMessageId = latest?.messageId
   const labelBadges = MAIL_LABELS.filter(label => email.labels.includes(label.id))
 
   return (
@@ -278,7 +304,13 @@ function MailDisplay({ email, detailStatus, source, taskAction, onBack, replyDra
         {expanded && earlier.map(message => <MailMessage key={message.id} message={message} earlier />)}
         {latest && <MailMessage key={latest.id} message={latest} />}
         {replying && source && <div className="mail-draft mail-reply">
-          <DraftEditor reply body={replyDraft} onBodyChange={onReplyChange} gmailUrl={source} />
+          <DraftEditor reply body={replyDraft} onBodyChange={onReplyChange} gmailUrl={source}
+            onSend={onSend && latest && replyMessageId ? () => onSend({
+              to: latest.replyTo ?? latest.fromEmail,
+              subject: /^re:/i.test(email.subject) ? email.subject : `Re: ${email.subject}`,
+              body: replyDraft,
+              reply: { threadId: email.id, messageId: replyMessageId, references: latest.references ?? '' },
+            }) : undefined} />
         </div>}
       </div>
       <div className="mail-message-actions">
@@ -301,7 +333,7 @@ const splitHandle = 'cw:relative cw:flex cw:w-px cw:items-center cw:justify-cent
 
 export default function EmailApplication01({
   mailData, folders, folder, onFolderChange, search, onSearchChange, onSearchSubmit, unread, onUnreadChange,
-  selectedEmail, onSelect, reading, onBack, listRef, readerRef, loading, listStatus, detailStatus, source, composeUrl, taskAction,
+  selectedEmail, onSelect, reading, onBack, listRef, readerRef, loading, listStatus, detailStatus, source, composeUrl, taskAction, canRead = true, paused, resume, onSend,
 }: Props) {
   const shell = useRef<HTMLElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -309,6 +341,16 @@ export default function EmailApplication01({
   const [composing, setComposing] = useState(false)
   const [draft, setDraft] = useState(emptyDraft)
   const [replies, setReplies] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!resume) return
+    if (resume.reply) {
+      const { threadId } = resume.reply
+      setReplies(previous => ({ ...previous, [threadId]: resume.body }))
+    } else {
+      setDraft({ to: resume.to, subject: resume.subject, body: resume.body })
+      setComposing(true)
+    }
+  }, [resume])
   const title = [...folders, ...MAIL_LABELS].find(item => item.id === folder)?.label ?? 'Mail'
   const newMailUrl = composeUrl ? new URL(composeUrl) : undefined
   if (newMailUrl) {
@@ -343,7 +385,7 @@ export default function EmailApplication01({
   })
 
   return (
-    <section className="mail-app cw:flex cw:h-full cw:flex-col" ref={shell} data-reading={reading || composing} data-ui>
+    <section className="mail-app cw:flex cw:h-full cw:flex-col" ref={shell} inert={paused} data-reading={reading || composing} data-ui>
       <Group orientation="horizontal" className="mail-group cw:items-stretch cw:overflow-hidden">
         <Panel id="mail-folders" data-mail-pane="folders" defaultSize={174} minSize={144} maxSize={245} groupResizeBehavior="preserve-pixel-size" className="cw:bg-card">
           <div className="cw:flex cw:h-full cw:min-h-0 cw:flex-col"><MailNav folders={folders} folder={folder} onChange={changeFolder} onCompose={composeUrl ? openComposer : undefined} /></div>
@@ -352,7 +394,7 @@ export default function EmailApplication01({
         <Panel id="mail-list" data-mail-pane="list" defaultSize="35%" minSize={245}>
           <section className="courrier-list cw:flex cw:h-full cw:min-h-0 cw:flex-col" aria-label="Conversations">
             <div className="mail-list-header">
-              <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+              {canRead && <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
                 <Dialog.Trigger render={<Button variant="ghost" size="icon" className="mail-compact-only" aria-label="Ouvrir les dossiers" />}><MenuIcon aria-hidden="true" /></Dialog.Trigger>
                 <Dialog.Portal container={shell}>
                   <Dialog.Backdrop className="cw:absolute cw:inset-0 cw:z-20 cw:bg-black/30" />
@@ -364,17 +406,17 @@ export default function EmailApplication01({
                     <MailNav folders={folders} folder={folder} onChange={id => { changeFolder(id); setMenuOpen(false) }} />
                   </Dialog.Popup>
                 </Dialog.Portal>
-              </Dialog.Root>
+              </Dialog.Root>}
               <h2 className="cw:min-w-0 cw:flex-1 cw:truncate cw:text-lg cw:font-semibold" title={title}>{title}</h2>
-              <div role="group" aria-label="Filtrer les conversations" className="mail-filters cw:flex cw:shrink-0 cw:gap-0.5 cw:rounded-lg cw:p-[3px]">
+              {canRead && <div role="group" aria-label="Filtrer les conversations" className="mail-filters cw:flex cw:shrink-0 cw:gap-0.5 cw:rounded-lg cw:p-[3px]">
                 {['Tous', 'Non lus'].map((label, i) => (
                   <button key={label} type="button" aria-pressed={unread === Boolean(i)} onClick={() => onUnreadChange(Boolean(i))}
                     className="cw:h-7 cw:rounded-md cw:px-2 cw:text-xs cw:whitespace-nowrap cw:text-muted-foreground">{label}</button>
                 ))}
-              </div>
+              </div>}
               {composeUrl && <Button variant="default" size="icon" className="mail-compose-trigger mail-compact-only" aria-label="Nouveau mail" title="Nouveau mail" onClick={openComposer}><MailPlus aria-hidden="true" /></Button>}
             </div>
-            <div className="mail-list-search">
+            {canRead && <div className="mail-list-search">
               <form onSubmit={onSearchSubmit} className="cw:flex cw:min-w-0 cw:flex-1 cw:items-center cw:rounded-lg cw:border cw:border-border cw:focus-within:border-ring">
                 <Button type="submit" size="icon" variant="ghost" aria-label="Rechercher"><Search aria-hidden="true" /></Button>
                 <Input type="search" className="cw:h-full cw:min-w-0 cw:flex-1 cw:pr-2 cw:text-sm" aria-label="Rechercher dans les mails" placeholder="Rechercher un mail" value={search} onChange={event => onSearchChange(event.target.value)} />
@@ -393,7 +435,7 @@ export default function EmailApplication01({
                   </Menu.Positioner>
                 </Menu.Portal>
               </Menu.Root>
-            </div>
+            </div>}
             <div className="courrier-scroll cw:min-h-0 cw:flex-1 cw:overflow-y-auto cw:overflow-x-hidden cw:overscroll-contain" ref={listRef} aria-busy={loading}>
               {visibleMail.map(email => (
                 <button key={email.id} type="button" aria-current={!composing && selectedEmail?.id === email.id || undefined} data-unread={!email.isRead || undefined}
@@ -433,11 +475,12 @@ export default function EmailApplication01({
                 <div className="mail-draft">
                   <label className="mail-field">Destinataire<Input type="email" autoComplete="off" value={draft.to} onValueChange={to => setDraft(previous => ({ ...previous, to }))} /></label>
                   <label className="mail-field">Objet<Input value={draft.subject} onValueChange={subject => setDraft(previous => ({ ...previous, subject }))} /></label>
-                  <DraftEditor body={draft.body} onBodyChange={body => setDraft({ ...draft, body })} gmailUrl={newMailUrl.href} />
+                  <DraftEditor body={draft.body} onBodyChange={body => setDraft(previous => ({ ...previous, body }))} gmailUrl={newMailUrl.href}
+                    onSend={onSend && (() => onSend(draft))} />
                 </div>
               </div>
             ) : selectedEmail ? (
-              <MailDisplay key={selectedEmail.id} email={selectedEmail} detailStatus={detailStatus} source={source} taskAction={taskAction} onBack={onBack}
+              <MailDisplay key={selectedEmail.id} email={selectedEmail} onSend={onSend} autoReply={resume?.reply?.threadId === selectedEmail.id} detailStatus={detailStatus} source={source} taskAction={taskAction} onBack={onBack}
                 replyDraft={replies[selectedEmail.id] ?? ''} onReplyChange={body => setReplies(previous => ({ ...previous, [selectedEmail.id]: body }))} />
             ) : (
               <div className="mail-reader-empty">

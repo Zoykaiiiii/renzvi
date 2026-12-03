@@ -105,6 +105,13 @@ function seed(b) {
     await page.waitForSelector('#board [data-widget=aujourdhui].zoomed');
     await shot(auj, 'aujourdhui-agrandi');
     await page.getByRole('button', { name: 'Retour au tableau' }).click();
+    // Les données d’un widget retiré restent lisibles. Le clic propose de remettre le widget.
+    assert.equal(await W(page, 'compte').count(), 0);
+    await auj.getByRole('button', { name: /Partiel de droit civil/ }).click();
+    const echeance = page.getByRole('dialog', { name: 'Partiel de droit civil' });
+    await echeance.getByRole('button', { name: 'Ajouter le widget sur cette page' }).click();
+    await echeance.waitFor({ state: 'hidden' });
+    await W(page, 'compte').waitFor();
     // Ouvrir : va au widget.
     await auj.locator('.q-sec-agenda .q-item-btn').first().click();
     await page.waitForSelector('#board [data-widget=agenda].zoomed');

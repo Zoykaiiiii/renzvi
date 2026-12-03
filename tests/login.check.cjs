@@ -190,12 +190,12 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.deepEqual(errors, []);
   }
 
-  // La connexion remplace la vitrine dans l’historique sans bloquer le bouton Retour.
+  // L’accès à l’espace remplace la vitrine dans l’historique sans bloquer le bouton Retour.
   {
     const { context, page } = await openDashboard(browser, base, {}, {});
     await page.goto(`${base}/legal.html`);
     await page.goto(`${base}/index.html`);
-    await page.getByRole('link', { name: 'Connexion', exact: true }).first().click();
+    await page.locator('#nav .nav-end').getByRole('link', { name: 'Accéder à mon espace', exact: true }).click();
     await page.waitForURL('**/dashboard.html');
     await page.locator('#hello').waitFor();
     await page.goBack();

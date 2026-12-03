@@ -4728,7 +4728,7 @@ if (!sb) {
     if (!response.ok) throw new Error('Connexion Gmail indisponible');
     return response.json();
   }
-  let retourCourrier;
+  let retourCourrier, brouillonCourrierRepris = false;
   function terminerRetourCourrier() {
     if (retourCourrier) return;
     try {
@@ -4748,14 +4748,14 @@ if (!sb) {
     courrierButton.disabled = true;
     try {
       if (!unmountCourrier) {
-        const css = document.querySelector('link[href="dash/courrier.css?v=4"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
-          rel: 'stylesheet', href: 'dash/courrier.css?v=4',
+        const css = document.querySelector('link[href="dash/courrier.css?v=5"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), {
+          rel: 'stylesheet', href: 'dash/courrier.css?v=5',
         }));
         const ready = css.sheet ? Promise.resolve() : new Promise((resolve, reject) => {
           css.onload = resolve;
           css.onerror = () => { css.remove(); reject(new Error('Mail indisponible')); };
         });
-        courrierLoading = Promise.all([import('./dash/courrier.js?v=5'), ready, retourCourrier]);
+        courrierLoading = Promise.all([import('./dash/courrier.js?v=6'), ready, retourCourrier]);
         const [{ mountCourrier }] = await courrierLoading;
         if (generation !== courrierGeneration || lock?.isLocked()) return;
         const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
@@ -4766,6 +4766,7 @@ if (!sb) {
           sessionStorage.removeItem('flowzvi:mail-return');
         } catch {}
         unmountCourrier = mountCourrier($('courrier-root'), {
+          userId: mailUserId,
           configured: !!gmail.content && (!gmail.dataset.origin || gmail.dataset.origin === location.origin),
           returned,
           requestSession: body => sessionCourrier(body, generation, mailUserId),
@@ -4806,7 +4807,15 @@ if (!sb) {
   }
   function actualiserCourrier() {
     courrierButton.hidden = planActuel !== 'worker' || $('screen').hidden;
-    if (!courrierButton.hidden) terminerRetourCourrier();
+    if (!courrierButton.hidden) {
+      terminerRetourCourrier();
+      try {
+        if (!brouillonCourrierRepris && !lock?.isLocked() && sessionStorage.getItem(`flowzvi:mail-draft:${userId}`)) {
+          brouillonCourrierRepris = true;
+          Promise.resolve(retourCourrier).then(() => courrierButton.click());
+        }
+      } catch {}
+    }
     if (courrierButton.hidden && (courrierLoading || unmountCourrier)) viderCourrier();
   }
 
@@ -6116,7 +6125,10 @@ if (!sb) {
 
   const toLogin = () => {
     viderCourrier();
-    try { sessionStorage.removeItem('renzvi:espace'); } catch {}
+    try {
+      sessionStorage.removeItem('renzvi:espace');
+      if (userId) sessionStorage.removeItem(`flowzvi:mail-draft:${userId}`);
+    } catch {}
     location.replace('login.html');
   };
 
