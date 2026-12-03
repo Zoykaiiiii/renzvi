@@ -611,7 +611,7 @@ async function photo(browser, kind) {
       const buffer = custom ? await photo(browser, wall) : null;
       const { page, context } = await openBoard(browser, base, { viewport: { width, height } }, few({ wallpaper: custom ? 'perso' : wall }), db => { db.photo = buffer; });
       await page.waitForFunction(() => document.body.classList.contains('has-wall'));
-      await page.waitForTimeout(200);
+      await page.locator('#dashboard-entrance').waitFor({ state: 'hidden' });
       const dark = await darkestGlass(page);
       assert.ok(contrast(SLATE, dark) >= 4.5, `${wall} à ${width} px : gris secondaire ${contrast(SLATE, dark).toFixed(2)}, fond ${dark}`);
       for (const a of ACCENTS) assert.ok(contrast(a, dark) >= 3, `${wall} à ${width} px : accent ${a} ${contrast(a, dark).toFixed(2)}, fond ${dark}`);

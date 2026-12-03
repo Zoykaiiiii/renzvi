@@ -53,6 +53,14 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
       await choice.press('Enter');
       assert.equal(await choice.getAttribute('aria-pressed'), 'true');
       assert.equal(await page.locator('#look-fini').isVisible(), id === 'classique');
+      if (id === 'verre-poli-v1') {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+        assert.equal(await surface(), 'rgb(38, 40, 50)');
+        assert.equal(await card.evaluate(el => getComputedStyle(el).backdropFilter), 'none');
+        await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+        await cdp.detach();
+      }
       await closeCustom(page);
       assert.ok(await node.evaluate(el => el.isConnected && el.value === 'Brouillon de tâche'));
       await timer.getByRole('button', { name: 'Pause' }).waitFor();
