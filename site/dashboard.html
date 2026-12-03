@@ -6102,7 +6102,7 @@ if (!sb) {
     try { await lock.refresh(); }
     catch { return block('Impossible de vérifier le verrou du compte. Recharge la page.'); }
     $('blocked').hidden = true;
-    try { sessionStorage.setItem('renzvi:espace', '1'); } catch {}
+    try { localStorage.setItem('renzvi:espace', '1'); } catch {}
     $('hello').dataset.prenom = first;
     saluer(first);
     $('who').textContent = user.email ?? '';
@@ -6126,6 +6126,7 @@ if (!sb) {
   const toLogin = () => {
     viderCourrier();
     try {
+      localStorage.removeItem('renzvi:espace');
       sessionStorage.removeItem('renzvi:espace');
       if (userId) sessionStorage.removeItem(`flowzvi:mail-draft:${userId}`);
     } catch {}

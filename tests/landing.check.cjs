@@ -78,6 +78,24 @@ const into = (page, sel) => page.evaluate(s => document.querySelector(s).scrollI
     await context.close();
   }
 
+  // Retour sur une ancienne ancre : une fois entré dans l’espace, on retrouve le dashboard.
+  {
+    const { context, page } = await open({ reducedMotion: 'reduce' });
+    await page.evaluate(() => localStorage.setItem('sb-xjkmztfsyyccveaeyzov-auth-token', JSON.stringify({ access_token: 'test', refresh_token: 'test' })));
+    await page.reload();
+    await page.getByRole('navigation', { name: 'Sections de la page' }).getByRole('link', { name: 'Composer' }).click();
+    await page.waitForURL('**/#composer');
+    await page.route('**/dashboard.html', route => route.fulfill({ contentType: 'text/html', body: '<h1>Dashboard</h1>' }));
+    await page.locator('#nav .nav-end').getByRole('link', { name: 'Accéder à mon espace' }).click();
+    await page.waitForURL('**/dashboard.html');
+    await page.goBack();
+    await page.waitForURL('**/dashboard.html');
+    await page.evaluate(() => localStorage.removeItem('sb-xjkmztfsyyccveaeyzov-auth-token'));
+    await page.goto(base);
+    await page.locator('.hero').getByRole('link', { name: 'Créer mon espace' }).waitFor();
+    await context.close();
+  }
+
   // Le premier écran répond aux quatre questions, à toutes les largeurs, sans débordement.
   for (const [width, height] of WIDTHS) {
     const { context, page, errors } = await open({ viewport: { width, height } });

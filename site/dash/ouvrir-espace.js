@@ -5,14 +5,8 @@ document.addEventListener('click', e => {
   if (!lien || lien.origin !== location.origin || (lien.pathname !== '/login.html' && !lien.hasAttribute('data-espace')) ||
       (lien.target && lien.target !== '_self') || lien.hasAttribute('download')) return;
   e.preventDefault();
+  if (lien.hasAttribute('data-espace')) {
+    try { localStorage.setItem('renzvi:espace', '1'); } catch {}
+  }
   location.replace(lien.href);
 }, true);
-
-// Une ancre visitée avant la connexion peut encore laisser une entrée de vitrine dans l’historique.
-function reprendreEspace() {
-  try {
-    if (sessionStorage.getItem('renzvi:espace')) location.replace('/dashboard.html');
-  } catch {}
-}
-if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') reprendreEspace();
-addEventListener('pageshow', e => { if (e.persisted) reprendreEspace(); });

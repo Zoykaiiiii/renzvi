@@ -22,7 +22,7 @@ const JWT = `${b64({ alg: 'HS256' })}.${b64({ sub: 'u1', exp: 4102444800, role: 
 const USER = { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'lea@exemple.fr', app_metadata: {}, user_metadata: {}, created_at: '2026-11-03T00:00:00Z' };
 
 const server = http.createServer((req, res) => {
-  const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+  const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/$/, '/index.html'));
   if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png' }[path.extname(file)] || 'image/jpeg' });
   fs.createReadStream(file).pipe(res);
@@ -200,6 +200,11 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.locator('#hello').waitFor();
     await page.goBack();
     await page.waitForURL('**/legal.html');
+    await page.goto(base + '/index.html#composer');
+    await page.waitForURL('**/dashboard.html');
+    const autre = await context.newPage();
+    await autre.goto(base + '/');
+    await autre.waitForURL('**/dashboard.html');
     await context.close();
   }
 
