@@ -4755,7 +4755,7 @@ if (!sb) {
           css.onload = resolve;
           css.onerror = () => { css.remove(); reject(new Error('Mail indisponible')); };
         });
-        courrierLoading = Promise.all([import('./dash/courrier.js?v=6'), ready, retourCourrier]);
+        courrierLoading = Promise.all([import('./dash/courrier.js?v=7'), ready, retourCourrier]);
         const [{ mountCourrier }] = await courrierLoading;
         if (generation !== courrierGeneration || lock?.isLocked()) return;
         const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');

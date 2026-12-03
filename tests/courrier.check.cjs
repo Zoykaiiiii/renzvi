@@ -10,7 +10,7 @@ const email = 'une-adresse-tres-longue-pour-la-beta@example.fr';
 const scope = 'https://www.googleapis.com/auth/gmail.readonly';
 const threadLink = id => `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#all/${id}`;
 const testImage = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
-const messageHtml = remoteImage => `<style>style privé</style><img src="cid:logo%40exemple" alt="Logo intégré" width="32"><p>Voici le document pour vendredi.</p><img src="cid:plan" alt="Plan intégré"><p>Fin du message.</p><img src="${remoteImage}" alt="Image distante"><script>window.emailScriptRan = true</script>`;
+const messageHtml = remoteImage => `<style>style privé</style><img src="cid:logo%40exemple" alt="Logo intégré" width="32"><p>Voici le document pour vendredi.</p><img src="cid:plan" alt="Plan intégré"><p>Fin du message.</p><img srcset="${remoteImage} 2x" alt="Image distante"><table><tr><td background="${remoteImage}"></td></tr></table><script>window.emailScriptRan = true</script>`;
 const makeThread = (id, full, remoteImage) => ({
   id, snippet: 'Un suivi à préparer pour vendredi.',
   messages: [...(id === 'fil-0' ? [{
@@ -357,6 +357,10 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     await dialog.getByRole('button', { name: 'Afficher les images distantes' }).click();
     await page.waitForFunction(() => document.querySelector('img[alt="Image distante"]')?.naturalWidth > 0);
     assert.equal(trackerLoaded, true);
+    await page.waitForFunction(() => document.querySelector('img[alt="Image du message"]')?.naturalWidth > 0);
+    await account.click();
+    await dialog.getByLabel('Toujours afficher les images distantes').check();
+    await account.click();
     assert.equal(await page.evaluate(() => window.emailScriptRan), undefined);
     assert.equal(await dialog.getByRole('link', { name: 'Ouvrir dans Gmail' }).getAttribute('href'), threadLink(ids[0]));
     if (out) {
@@ -566,6 +570,8 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     }
     await dialog.getByRole('button', { name: 'Retour', exact: true }).click();
     await firstRow.click();
+    await page.waitForFunction(() => document.querySelector('img[alt="Image distante"]')?.naturalWidth > 0);
+    assert.equal(await dialog.getByRole('button', { name: 'Afficher les images distantes' }).count(), 0);
     await dialog.getByRole('button', { name: 'Répondre', exact: true }).click();
     await dialog.getByRole('textbox', { name: 'Ta réponse' }).fill('Merci !');
     await send.click();

@@ -33,7 +33,7 @@ export const MAIL_FOLDERS: MailFolder[] = [
   { id: 'SPAM', label: 'Spam', icon: ShieldAlert },
   { id: 'TRASH', label: 'Corbeille', icon: Trash2 },
 ]
-export type ThreadMessage = { id: string; from: string; fromEmail: string; replyTo?: string; messageId?: string; references?: string; body: string | MailContent; date?: Date; avatar?: string }
+export type ThreadMessage = { id: string; from: string; fromEmail: string; replyTo?: string; messageId?: string; references?: string; body: string | MailContent; autoImages?: boolean; date?: Date; avatar?: string }
 export type Email = {
   id: string
   from: string
@@ -236,6 +236,7 @@ function MailMessage({ message, earlier }: { message: ThreadMessage; earlier?: b
   const [showRemote, setShowRemote] = useState(false)
   const parts = typeof message.body === 'string' ? [message.body].filter(Boolean) : message.body
   const content = parts.length ? parts : ['Ouvre la conversation dans Gmail pour consulter le contenu de ce message.']
+  const displayRemote = message.autoImages || showRemote
   const hasRemote = content.some(part => typeof part !== 'string' && part.remote)
   return (
     <article className={cn('cw:wrap-anywhere', earlier ? 'cw:rounded-lg cw:border cw:border-border cw:bg-muted/40 cw:p-4' : 'cw:px-3')}>
@@ -251,11 +252,11 @@ function MailMessage({ message, earlier }: { message: ThreadMessage; earlier?: b
           <div translate="no" className="cw:text-xs cw:text-muted-foreground">{message.fromEmail}</div>
         </div>
       </header>
-      {hasRemote && !showRemote &&
+      {hasRemote && !displayRemote &&
         <Button variant="outline" onClick={() => setShowRemote(true)}>Afficher les images distantes</Button>}
       {content.map((part, index) => typeof part === 'string'
         ? <p key={index} translate="no" className="cw:text-sm cw:whitespace-pre-wrap">{part}</p>
-        : (!part.remote || showRemote) && <MessageImage key={index} image={part} />)}
+        : (!part.remote || displayRemote) && <MessageImage key={index} image={part} />)}
     </article>
   )
 }

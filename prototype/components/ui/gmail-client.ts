@@ -45,7 +45,8 @@ export async function messageContent(message: Message, read: GmailRead, signal: 
   const embedded = new Map<string, MailImage>()
   const plain: string[] = [], html: string[] = []
   async function visit(part: Part) {
-    const { mimeType = '', body, filename } = part
+    const { body, filename } = part
+    const mimeType = part.mimeType?.split(';')[0].trim().toLowerCase() ?? ''
     if (mimeType === 'message/rfc822') return
     const attachment = body?.attachmentId
     const load = attachment ? (signal: AbortSignal) =>
@@ -87,9 +88,14 @@ export async function messageContent(message: Message, read: GmailRead, signal: 
         text += node.textContent
         continue
       }
-      if (!(node instanceof HTMLImageElement)) continue
-      const src = node.getAttribute('src')?.trim() || ''
-      const alt = node.alt || 'Image du message'
+      if (!(node instanceof Element)) continue
+      const isImage = node.localName === 'img'
+      const altText = node.getAttribute('alt')
+      const src = isImage
+        ? node.getAttribute('data-src')?.trim() || node.getAttribute('srcset')?.trim().split(/[\s,]+/)[0] || node.getAttribute('src')?.trim() || ''
+        : node.getAttribute('background')?.trim() || ''
+      if (!src) continue
+      const alt = altText || 'Image du message'
       const declaredWidth = Number(node.getAttribute('width'))
       const width = Number.isInteger(declaredWidth) && declaredWidth > 0 ? declaredWidth : undefined
       let image: MailImage | undefined
@@ -99,7 +105,7 @@ export async function messageContent(message: Message, read: GmailRead, signal: 
         const part = embedded.get(id)
         if (part) {
           used.add(id)
-          image = { ...part, alt: node.alt || part.alt, width }
+          image = { ...part, alt: altText || part.alt, width }
         }
       } else if (/^(https?:)?\/\//i.test(src)) {
         image = { src: src.startsWith('//') ? `https:${src}` : src, alt, width, remote: true }

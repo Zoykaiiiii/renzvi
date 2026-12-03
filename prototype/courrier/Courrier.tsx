@@ -54,6 +54,15 @@ export default function Courrier({ userId, configured, requestSession, returned,
   const { email, error } = gmail
   const connected = gmail.status === 'ready'
   const key = `flowzvi:mail-permissions:${userId}`
+  const imageKey = `flowzvi:mail-images:${userId}:${email}`
+  const [imageChoice, setImageChoice] = useState<{ key: string; enabled: boolean }>()
+  let autoImages = false
+  try { autoImages = localStorage.getItem(imageKey) === 'true' } catch {}
+  if (imageChoice?.key === imageKey) autoImages = imageChoice.enabled
+  function setAutoImages(enabled: boolean) {
+    setImageChoice({ key: imageKey, enabled })
+    try { localStorage.setItem(imageKey, String(enabled)) } catch {}
+  }
   const draftKey = `flowzvi:mail-draft:${userId}`
   const [saved, setSaved] = useState(() => savedChoices(key))
   const choices: Choices = saved ?? { read: gmail.read ? 'allow' : 'later', send: gmail.send ? 'allow' : 'later' }
@@ -326,6 +335,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
         messageId: header(message, 'message-id'),
         references: header(message, 'references'),
         body: message.body,
+        autoImages,
         date: messageDate(message.internalDate),
       }
     }),
@@ -378,6 +388,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
               <strong>Compte Gmail</strong>
               <span translate="no">{email}</span>
               <PermissionChoices choices={choices} onChange={setChoice} busy={gmail.busy} />
+              <label><input type="checkbox" checked={autoImages} onChange={event => setAutoImages(event.target.checked)} /> Toujours afficher les images distantes</label>
               {((choices.read === 'allow' && !gmail.read) || (choices.send === 'allow' && !gmail.send)) &&
                 <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorize()}>Continuer avec Google</button>}
               <button type="button" className="courrier-control" disabled={gmail.busy} onClick={gmail.disconnect}>
