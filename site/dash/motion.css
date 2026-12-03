@@ -1,0 +1,196 @@
+/* Durées, courbe et amplitudes d'après transitions.dev. */
+:root {
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --ease-smooth-out: cubic-bezier(.22, 1, .36, 1);
+  --distance-base: 8px;
+  --scale-large: .96;
+  --scale-medium: .97;
+  --scale-tiny: .99;
+}
+
+.task-check {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--task-check-size, 18px);
+  height: var(--task-check-size, 18px);
+}
+.task-check > * { grid-area: 1 / 1; }
+.task-check input { width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.task-check svg { display: none; }
+.dd-list { transform-origin: top left; }
+.dd-list[data-side=top] { transform-origin: bottom left; }
+.dd-list[inert] { pointer-events: none; }
+
+@media (forced-colors: none) {
+  .task-check input {
+    appearance: none;
+    border: 1px solid var(--slate);
+    border-radius: var(--task-check-radius, 4px);
+    background: var(--field);
+  }
+  .task-check input:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .task-check svg {
+    display: block;
+    width: 85%;
+    fill: none;
+    stroke: var(--on-accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .task-check path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .task-check input:checked + svg path { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .task-check input {
+    transition: background-color var(--duration-quick) var(--ease-smooth-out),
+      border-color var(--duration-quick) var(--ease-smooth-out);
+  }
+  .task-check path {
+    transition: stroke-dashoffset var(--duration-quick) var(--ease-smooth-out);
+  }
+  .task-check input:checked + svg path {
+    transition-duration: var(--duration-fast);
+  }
+
+  :is(.cat-item, .x, .due, .choices button, .days button, .theme-btn, .font-opt, .dd-opt) {
+    transition: background-color var(--duration-quick), color var(--duration-quick),
+      border-color var(--duration-quick), box-shadow var(--duration-quick),
+      transform var(--duration-quick);
+  }
+  .stage > .widget { transition: width var(--duration-fast) var(--ease-smooth-out); }
+  .cat-view :is(.stage, .cat-pick),
+  #custom:not([hidden]),
+  #page-note:not(:empty) {
+    animation: dashboard-panel-in var(--duration-fast) var(--ease-smooth-out);
+  }
+  @keyframes dashboard-panel-in {
+    from { opacity: 0; translate: 0 var(--distance-base); }
+  }
+
+  /* Les dialogues restent natifs et rendent le focus au bouton dès la fermeture. */
+  dialog.glass:not(.chill-big, .q-fiche) {
+    opacity: 0;
+    scale: var(--scale-large);
+    transition: opacity var(--duration-quick) var(--ease-smooth-out),
+      scale var(--duration-quick) var(--ease-smooth-out),
+      display var(--duration-quick) allow-discrete,
+      overlay var(--duration-quick) allow-discrete;
+  }
+  dialog.glass:not(.chill-big, .q-fiche)[open] {
+    opacity: 1;
+    scale: 1;
+    transition-duration: var(--duration-fast);
+  }
+  dialog.glass:not([open]) { pointer-events: none; interactivity: inert; }
+  dialog.glass:not(.chill-big, .q-fiche)::backdrop {
+    opacity: 0;
+    transition: opacity var(--duration-quick), display var(--duration-quick) allow-discrete,
+      overlay var(--duration-quick) allow-discrete;
+  }
+  dialog.glass:not(.chill-big, .q-fiche)[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--duration-fast);
+  }
+  dialog.glass:not([open])::backdrop { pointer-events: none; }
+  @starting-style {
+    dialog.glass:not(.cat, .favorite-editor, .chill-big, .q-fiche)[open] {
+      opacity: 0;
+      scale: var(--scale-large);
+    }
+    dialog.glass:not(.cat, .favorite-editor, .chill-big, .q-fiche)[open]::backdrop { opacity: 0; }
+  }
+
+  /* Le voile mobile et la notice Annuler restent visibles jusqu'à la fin du fondu. */
+  @supports (transition-behavior: allow-discrete) {
+    #renzvi-chat-panel {
+      transition: opacity var(--duration-fast) var(--ease-smooth-out),
+        transform var(--duration-fast) var(--ease-smooth-out),
+        display var(--duration-fast) allow-discrete;
+    }
+    #renzvi-chat-panel[hidden] {
+      opacity: 0;
+      transform: translateY(var(--distance-base)) scale(var(--scale-tiny));
+      pointer-events: none;
+      interactivity: inert;
+      transition-duration: var(--duration-quick);
+    }
+    @starting-style {
+      #renzvi-chat-panel:not([hidden]) {
+        opacity: 0;
+        transform: translateY(var(--distance-base)) scale(var(--scale-medium));
+      }
+    }
+
+    .retrait-notice {
+      animation: none;
+      transition: opacity var(--duration-medium) var(--ease-smooth-out),
+        translate var(--duration-medium) var(--ease-smooth-out),
+        scale var(--duration-medium) var(--ease-smooth-out),
+        display var(--duration-medium) allow-discrete;
+    }
+    .retrait-notice[hidden] {
+      opacity: 0;
+      translate: 0 var(--distance-base);
+      scale: var(--scale-medium);
+      pointer-events: none;
+      interactivity: inert;
+      transition-duration: var(--duration-fast);
+    }
+    @starting-style {
+      .retrait-notice:not([hidden]) {
+        opacity: 0;
+        translate: 0 var(--distance-base);
+        scale: var(--scale-medium);
+      }
+    }
+  }
+
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .acct-row::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      opacity: 0;
+      overflow: clip;
+      transition: block-size var(--duration-fast) var(--ease-smooth-out),
+        opacity var(--duration-quick),
+        content-visibility var(--duration-fast) allow-discrete;
+    }
+    .acct-row[open]::details-content { block-size: auto; opacity: 1; }
+  }
+
+  @media (max-width: 1023px) {
+    .bar-scrim {
+      opacity: 0;
+      transition: opacity var(--duration-quick) var(--ease-smooth-out),
+        display var(--duration-quick) allow-discrete;
+    }
+    .drawer-open .bar-scrim { opacity: 1; transition-duration: var(--duration-fast); }
+    @starting-style {
+      .drawer-open .bar-scrim { opacity: 0; }
+    }
+  }
+  @media (max-width: 727px) {
+    .cat-view :is(.stage, .cat-pick) { animation: none; }
+    .cat[data-vue=apercu] .cat-view {
+      animation: catalogue-aller var(--duration-fast) var(--ease-smooth-out);
+    }
+    .cat[data-vue=liste] .cat-list.cat-returning {
+      animation: catalogue-retour var(--duration-fast) var(--ease-smooth-out);
+    }
+    @keyframes catalogue-aller {
+      from { opacity: .55; translate: var(--distance-base) 0; }
+    }
+    @keyframes catalogue-retour {
+      from { opacity: .55; translate: calc(-1 * var(--distance-base)) 0; }
+    }
+  }
+}

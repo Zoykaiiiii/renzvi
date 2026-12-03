@@ -25,6 +25,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     await custom(page);
     await page.click('#layout-edit');
     await page.waitForFunction(() => document.body.classList.contains('pages-editing'));
+    await page.getByRole('button', { name: 'Masquer le menu' }).click();
     return { page, context };
   }
   const rows = bac => srv.bac('plein', bac).rows;

@@ -106,9 +106,7 @@
   & .row {gap:4px}
   & .due {font-size:11px;white-space:normal}
   & .due.set {background:transparent;text-align:end}
-  & .row label input[type=checkbox] {appearance:none;display:grid;place-content:center;width:14px;height:14px;border:1px solid var(--slate);border-radius:50%;background:transparent}
-  & .row label input[type=checkbox]:checked {background:var(--accent);border-color:var(--accent)}
-  & .row label input[type=checkbox]:checked::after {content:"";width:6px;height:3px;border:solid var(--on-accent);border-width:0 0 1.5px 1.5px;transform:rotate(-45deg)}
+  & .task-check {--task-check-size:14px;--task-check-radius:50%}
   & .row.done .due {opacity:1}
   & .focus-history-day:focus-visible {outline-offset:-2px}
   & .cartes-card {gap:8px;padding:12px;border:1px solid var(--rule);border-radius:10px}

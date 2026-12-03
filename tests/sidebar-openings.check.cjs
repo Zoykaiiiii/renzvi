@@ -129,6 +129,9 @@ const { start } = require('./demo.cjs');
       const back = mobileCatalog.getByRole('button', { name: 'Retour au catalogue' });
       assert.ok(await back.evaluate(button => button === document.activeElement));
       await back.tap();
+      assert.equal(await mobileCatalog.locator('.cat-list').evaluate(list =>
+        list.getAnimations().some(animation => animation.animationName === 'catalogue-retour')
+      ), reducedMotion !== 'reduce');
       assert.ok(await mobileCatalog.locator('#catalog [data-widget=notes]').evaluate(button => button === document.activeElement));
       await touch.close();
     }

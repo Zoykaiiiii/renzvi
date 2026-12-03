@@ -14,7 +14,7 @@
   const CHECK = '<svg class="dd-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
   const GAP = 6, EDGE = 8, MAX_H = 320;
   const all = new WeakMap();
-  let uid = 0, current = null;
+  let uid = 0, current = null, finishExit = null;
 
   // Le texte du <label> sans celui du menu qu'il contient (« Page », pas « Page Mon écran page2 »).
   function labelOf(sel) {
@@ -45,7 +45,7 @@
     // Couche du dessus : la liste passe au-dessus des widgets et des dialogues sans être coupée par leurs bords.
     if ('popover' in list) list.popover = 'manual';
 
-    let items = [], active = -1, buf = '', bufTimer = 0, host = null;
+    let items = [], active = -1, buf = '', bufTimer = 0, host = null, entrance = null;
     const inst = { btn, close };
     const isOpen = () => current === inst;
 
@@ -135,8 +135,10 @@
     function open(at, kbd) {
       if (isOpen() || sel.disabled || !sel.options.length) return;
       current?.close(false);
+      finishExit?.();
       current = inst;
       render();
+      list.inert = false;
       // Dans un dialogue modal, le reste de la page est inerte ; dans un menu (popover), un clic hors de lui le fermerait.
       host = sel.closest('dialog,[popover]') || document.body;
       host.append(list);
@@ -148,7 +150,13 @@
       setActive(i, kbd);
       // L'option choisie est visible, au milieu de la liste, à chaque ouverture.
       if (items[i]) list.scrollTop = items[i].d.offsetTop - (list.clientHeight - items[i].d.offsetHeight) / 2;
-      if (!reduced()) list.animate([{ opacity: 0, transform: `translateY(${list.dataset.side === 'top' ? 4 : -4}px) scale(.98)` }, { opacity: 1, transform: 'none' }], { duration: 140, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (!reduced()) {
+        const style = getComputedStyle(list);
+        entrance = list.animate([
+          { opacity: 0, scale: style.getPropertyValue('--scale-medium') },
+          { opacity: 1, scale: 1 },
+        ], { duration: parseFloat(style.getPropertyValue('--duration-fast')), easing: style.getPropertyValue('--ease-smooth-out').trim() });
+      }
       document.addEventListener('pointerdown', outside, true);
       addEventListener('scroll', onScroll, true);
       addEventListener('resize', place);
@@ -157,8 +165,6 @@
     function close(refocus = true) {
       if (!isOpen()) return;
       current = null;
-      try { list.hidePopover?.(); } catch {}
-      list.remove();
       btn.setAttribute('aria-expanded', 'false');
       btn.removeAttribute('aria-activedescendant');
       document.removeEventListener('pointerdown', outside, true);
@@ -166,6 +172,28 @@
       removeEventListener('resize', place);
       host?.removeEventListener('close', closeQuiet);
       if (refocus && btn.isConnected && document.activeElement !== btn) btn.focus({ preventScroll: true });
+
+      list.inert = true;
+      const remove = () => {
+        if (finishExit !== remove) return;
+        finishExit = null;
+        try { list.hidePopover?.(); } catch {}
+        list.remove();
+      };
+      finishExit = remove;
+      const style = getComputedStyle(list);
+      const { opacity, scale } = style;
+      entrance?.cancel();
+      entrance = null;
+      if (reduced() || !btn.isConnected || host?.matches('dialog:not([open]),[popover]:not(:popover-open)')) {
+        remove();
+        return;
+      }
+      const exit = list.animate([
+        { opacity, scale },
+        { opacity: 0, scale: style.getPropertyValue('--scale-tiny') },
+      ], { duration: parseFloat(style.getPropertyValue('--duration-quick')), easing: style.getPropertyValue('--ease-smooth-out').trim() });
+      exit.finished.then(remove, remove);
     }
     const closeQuiet = () => close(false);
     const outside = e => { if (!btn.contains(e.target) && !list.contains(e.target)) close(false); };

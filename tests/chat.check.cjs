@@ -28,7 +28,7 @@ const { dispose } = require('./menu.cjs');
   const launch = page => page.locator('.chat-ia-launch');
   const panel = page => page.locator('#renzvi-chat-panel');
   const field = page => panel(page).locator('textarea');
-  const isOpen = page => panel(page).isVisible();
+  const isOpen = page => page.locator('#renzvi-chat-panel:not([hidden])').isVisible();
   const box = async loc => loc.boundingBox();
   const inside = (a, w, h) => a.x >= 0 && a.y >= 0 && a.x + a.width <= w && a.y + a.height <= h;
   const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;

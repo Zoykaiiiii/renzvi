@@ -21,7 +21,7 @@ const { dispose, openMe, acctSection, goMode, options } = require('./menu.cjs');
     return { page, context };
   };
   const list = page => page.locator('.dd-list');
-  const isOpen = async page => (await list(page).count()) > 0 && list(page).isVisible();
+  const isOpen = async page => page.locator('.dd-list:not([inert])').isVisible();
   const settle = page => page.waitForTimeout(220);
   // Zone de capture autour du bouton et de sa liste.
   const around = async (page, trigger) => {
@@ -74,7 +74,15 @@ const { dispose, openMe, acctSection, goMode, options } = require('./menu.cjs');
     assert.equal(await page.locator('.dd-opt.is-active').textContent(), 'Chill');
     assert.equal(await trigger.getAttribute('aria-activedescendant'), await page.locator('.dd-opt.is-active').getAttribute('id'));
     await shot(page, 'page-ouvert-clavier', await around(page, trigger));
-    await page.keyboard.press('Escape');
+    const exitStarted = await trigger.evaluate(button => {
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      const popup = document.getElementById(button.getAttribute('aria-controls'));
+      return {
+        inert: popup.inert,
+        fading: popup.getAnimations().some(animation => Number(animation.effect.getKeyframes().at(-1).opacity) === 0),
+      };
+    });
+    assert.deepEqual(exitStarted, { inert: true, fading: true }, 'la liste se ferme en fondu et ne reçoit plus de clic');
     assert.equal(await isOpen(page), false);
     assert.equal(await trigger.evaluate(n => n === document.activeElement), true, 'focus rendu au bouton');
     assert.equal(await page.isVisible('#custom'), true, 'Échap ne ferme que la liste');
@@ -235,7 +243,7 @@ const { dispose, openMe, acctSection, goMode, options } = require('./menu.cjs');
     await context.close();
   }
 
-  // 6. Mouvement réduit : aucune animation d’ouverture.
+  // 6. Mouvement réduit : ouverture et fermeture immédiates.
   {
     const { page, context } = await open({ width: 1440, height: 900 }, 'reduit', { reduced: true });
     await dispose(page);
@@ -244,6 +252,8 @@ const { dispose, openMe, acctSection, goMode, options } = require('./menu.cjs');
     await trigger.scrollIntoViewIfNeeded();
     await trigger.click();
     assert.equal(await list(page).evaluate(n => n.getAnimations().length), 0);
+    await page.keyboard.press('Escape');
+    assert.equal(await list(page).count(), 0);
     await context.close();
   }
 
