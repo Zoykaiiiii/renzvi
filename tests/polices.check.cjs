@@ -71,7 +71,7 @@ function withFvar(ttf) {
   const ecran = (bac, profil = 'simple') => srv.bac(profil, bac).rows.ecran;
   const files = (bac, profil = 'simple') => [...srv.bac(profil, bac).files.keys()].filter(k => k.startsWith('polices/'));
   const sans = page => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--sans').trim());
-  const helloFont = page => page.evaluate(() => getComputedStyle(document.getElementById('hello')).fontFamily);
+  const titleFont = page => page.evaluate(() => getComputedStyle(document.querySelector('#board .head h2')).fontFamily);
   // Espaces insécables du français (« … », ? !) lus comme des espaces simples.
   const txt = async (page, sel) => (await page.textContent(sel)).replace(/\u00a0/g, ' ');
   const msg = page => txt(page, '#mp-msg');
@@ -126,7 +126,7 @@ function withFvar(ttf) {
     assert.match(await txt(page, '.mp-facts'), /Pas d’italique/);
     assert.match(await txt(page, '.mp-sample'), /Où en est l’œuvre \? Déjà 12 h 45 — « Ça avance ! »/);
     assert.match(await sans(page), /^"rz-[0-9a-f]{16}"/);
-    assert.match(await helloFont(page), /^"?rz-/);
+    assert.match(await titleFont(page), /^"?rz-/);
     assert.equal(await page.evaluate(() => document.activeElement.className), 'mp-head', 'le focus va sur l’aperçu');
     assert.equal(ecran('a').polices, undefined, 'rien enregistré pendant l’aperçu');
     await shot(page, '2-apercu');
@@ -175,7 +175,7 @@ function withFvar(ttf) {
     await (await chooserT).setFiles(path.join(SYS, 'opentype/tlwg/Loma.otf'));
     await waitPreview(page);
     assert.equal(await page.locator('#mp-preview .choices [aria-pressed=true]').textContent(), 'Titres');
-    assert.match(await page.evaluate(() => getComputedStyle(document.getElementById('hello')).fontFamily), /^"?rz-/);
+    assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('#board .head h2')).fontFamily), /^"?rz-/);
     await page.getByRole('button', { name: 'Appliquer', exact: true }).click();
     await waitSaved('a', e => e?.polices?.length === 2);
     const loma = ecran('a').polices[1];

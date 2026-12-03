@@ -286,7 +286,7 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     const bar = await page.locator('#bar').boundingBox();
     assert.ok(bar.width < 200 && bar.height <= 64, 'pas de colonne réservée');
     assert.equal(await toggle(page).getAttribute('aria-expanded'), 'false');
-    assert.ok((await page.locator('.hello').boundingBox()).x < 40, 'l’écran prend toute la largeur');
+    assert.ok((await page.locator('.screen-tools').boundingBox()).x < 40, 'l’écran prend toute la largeur');
     await shot(page, 'telephone');
     await toggle(page).tap();
     await settle(page);

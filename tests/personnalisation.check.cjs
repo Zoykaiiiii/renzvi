@@ -490,7 +490,7 @@ async function photo(browser, kind) {
     assert.equal(await page.getByRole('button', { name: 'Sombre' }).getAttribute('aria-pressed'), 'true');
     const look = () => page.evaluate(() => {
       const css = (s, p) => getComputedStyle(document.querySelector(s))[p];
-      return { ground: css('body', 'backgroundColor'), ink: css('body', 'color'), title: css('#hello', 'fontFamily'), radius: css('.widget', 'borderTopLeftRadius'), theme: document.querySelector('meta[name=theme-color]').content };
+      return { ground: css('body', 'backgroundColor'), ink: css('body', 'color'), title: css('#board .head h2', 'fontFamily'), radius: css('.widget', 'borderTopLeftRadius'), theme: document.querySelector('meta[name=theme-color]').content };
     });
     let l = await look();
     assert.equal(l.ground, 'rgb(17, 17, 18)');
@@ -513,7 +513,7 @@ async function photo(browser, kind) {
     await pagerT.getByRole('button', { name: 'Page suivante' }).click();
     await page.waitForFunction(() => document.querySelector('#pager-titre [aria-label="Page 2 sur 5"]').getAttribute('aria-current') === 'true');
     await page.getByRole('button', { name: 'Gochi Hand', exact: true }).click();
-    assert.match(await page.evaluate(() => getComputedStyle(document.getElementById('hello')).fontFamily), /^"Gochi Hand"/);
+    assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('#board .head h2')).fontFamily), /^"Gochi Hand"/);
     // Couleur libre : même un jaune très clair reste lisible, assombri en clair ou gardé clair en sombre, et enregistré tel quel.
     const pickColor = hex => page.locator('#accent-pick').evaluate((n, v) => { n.value = v; n.dispatchEvent(new Event('input', { bubbles: true })); }, hex);
     await pickColor('#ffe14d');
@@ -583,7 +583,7 @@ async function photo(browser, kind) {
     assert.equal(db.rows.ecran.sizes, undefined);
     await page.click('#custom-done');
     assert.equal(await page.textContent('#saved'), 'Pas encore enregistré. Nouvel essai…', 'Terminer ne prétend pas avoir enregistré');
-    assert.ok(await page.isVisible('.hello #saved'));
+    assert.ok(await page.isVisible('.screen-tools #saved'));
     db.failSave = false;
     await saved(page, 'Enregistré');
     assert.equal(db.rows.ecran.sizes.notes, 'l');

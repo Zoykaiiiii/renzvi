@@ -111,7 +111,7 @@ const { start } = require('./demo.cjs');
     await goMode(page, 'Study');
     assert.equal(await page.locator('[data-widget=taches] .row span').first().textContent(), 'Réviser la procédure');
     assert.equal(await page.locator('[data-widget=notes] textarea').inputValue(), 'note gardée');
-    assert.match(await page.textContent('#today'), /4 tâches à faire/, 'le fait du jour suit les tâches');
+    assert.equal(await page.locator('[data-widget=taches] .meta').textContent(), '4 à faire');
     await saved(page);
     assert.equal(db.rows.taches.items[0].text, 'Réviser la procédure');
     await goMode(page, 'Chill');

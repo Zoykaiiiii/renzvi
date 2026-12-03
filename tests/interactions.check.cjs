@@ -26,11 +26,11 @@ const { custom, dispose, openMe, acctSection, goMode, modeNow, options, showMenu
   const until = async (test, what) => { for (let i = 0; i < 60; i++) { if (test()) return; await new Promise(r => setTimeout(r, 100)); } assert.fail(what); };
   const timer = page => page.locator('.widget[data-widget=minuteur]');
   const wheelOpen = page => page.evaluate(() => !!document.querySelector('dialog.mode-wheel[open]'));
-  // Appui sur un point libre : le bandeau « Bonjour » (pas un contrôle, pas un widget).
-  async function press(page, ms, { dx = 0, target = '.hello' } = {}) {
+  // Appui sur un point libre : la ligne des commandes du tableau (pas un contrôle, pas un widget).
+  async function press(page, ms, { dx = 0, target = '.screen-tools' } = {}) {
     await page.locator(target).first().scrollIntoViewIfNeeded();
     const b = await page.locator(target).first().boundingBox();
-    const x = target === '.hello' ? b.x + b.width - 60 : b.x + b.width / 2, y = b.y + b.height / 2;
+    const x = target === '.screen-tools' ? b.x + b.width - 60 : b.x + b.width / 2, y = b.y + b.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
     if (dx) await page.mouse.move(x + dx, y, { steps: 2 });

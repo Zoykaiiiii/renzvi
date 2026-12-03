@@ -53,7 +53,7 @@ const { start } = require('./demo.cjs');
     const result = await page.evaluate(({ index, checkLeft }) => {
       const board = document.querySelector('#board'), viewport = board.parentElement;
       const grid = document.querySelector('#screen').getBoundingClientRect();
-      const fixed = () => ['#wall', '.hello', '.pg-dots'].map(sel => {
+      const fixed = () => ['#wall', '.screen-tools', '.pg-dots'].map(sel => {
         const { x, y, width, height } = document.querySelector(sel).getBoundingClientRect();
         return [x, y, width, height];
       });

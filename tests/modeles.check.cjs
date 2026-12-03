@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { start } = require('./demo.cjs');
-const { custom, closeCustom, goMode } = require('./menu.cjs');
+const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
 
 (async () => {
   const server = await start();
@@ -86,6 +86,9 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
         await page.locator('dialog.q-fiche').getByRole('button', { name: 'Annuler' }).click();
       }
       if (id !== 'classique') {
+        assert.equal(await page.locator('#bar').evaluate(el => getComputedStyle(el).backgroundColor), color);
+        assert.equal(await page.locator('#bar').evaluate(el => getComputedStyle(el, '::before').content), 'none');
+        assert.match(await page.locator('#board [data-widget=bonjour] .bonjour-bilan').textContent(), /1 tâche à faire/);
         const cards = await page.locator('#board .widget[data-widget]').evaluateAll(els => els.map(el => [el.dataset.widget, getComputedStyle(el).backgroundColor]));
         assert.deepEqual(cards.map(([id]) => id).sort(), [...ids].sort());
         for (const [widget, background] of cards) assert.equal(background, color, widget);
@@ -135,6 +138,27 @@ const { custom, closeCustom, goMode } = require('./menu.cjs');
     await models.getByRole('button', { name: 'Noir mat' }).click();
     await page.getByRole('button', { name: "Revenir à l'apparence d'origine" }).click();
     assert.equal(await models.getByRole('button', { name: 'Classique' }).getAttribute('aria-pressed'), 'true');
+    await closeCustom(page);
+    await page.setViewportSize({ width: 1440, height: 960 });
+    const chooseGreeting = async () => {
+      await showMenu(page);
+      await page.locator('#open-add').click();
+      await page.locator('#catalog [data-widget=bonjour]').click();
+    };
+    await chooseGreeting();
+    await page.getByRole('button', { name: 'Retirer : Bonjour' }).click();
+    await page.waitForFunction(() => document.querySelector('#saved').textContent === 'Enregistré');
+    await page.reload();
+    await card.locator('.boarding').waitFor();
+    assert.equal(await page.locator('#board [data-widget=bonjour]').count(), 0);
+    await chooseGreeting();
+    await page.locator('#cat-view .stage .bonjour-bilan').waitFor();
+    await page.getByRole('button', { name: 'Ajouter : Bonjour' }).click();
+    await page.getByRole('button', { name: 'Terminer', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#saved').textContent === 'Enregistré');
+    await page.reload();
+    await page.locator('#title-bonjour').waitFor();
+    assert.match(await page.locator('#title-bonjour').textContent(), /Léa/);
     console.log(ids.length + ' widgets, trois modèles, photo, mobile, minuteur, brouillon et rechargement vérifiés.');
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

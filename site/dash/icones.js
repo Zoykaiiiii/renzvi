@@ -13,6 +13,7 @@
     etude: '<circle cx="5" cy="17" r="1.5"/><circle cx="10" cy="7" r="1.5"/><circle cx="19" cy="5" r="1.5"/><circle cx="16" cy="16" r="1.5"/><path d="M5.7 15.6 9.3 8.4M11.5 6.7l6-1.3M18.6 6.5l-2.2 8M14.5 16.1l-8 .8"/>',
     vol: '<path d="M21 3 3 10.5l7 3 3 7.5Z"/><path d="m10 13.5 4.5-4.5"/>',
     taches: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><path d="m5.6 7.1 1.2 1.2 2.1-2.4"/><path d="M14 7h6.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M14 17h6.5"/>',
+    bonjour: '<path d="M3 17h18M5 20h14M7 14a5 5 0 0 1 10 0M12 3v3M3.5 8l2.5 1.5M20.5 8 18 9.5"/>',
     heure: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     minuteur: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2.5h4M18.5 6.5l1-1"/>',
     semaine: '<path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6" rx="1"/><rect x="10.5" y="6" width="3" height="11" rx="1"/><rect x="15.5" y="9" width="3" height="8" rx="1"/>',

@@ -223,7 +223,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     const command = page.getByRole('button', { name: 'Mail', exact: true });
     await command.waitFor();
     const dashboardBefore = await page.locator('#board').boundingBox();
-    const welcomeBefore = await page.locator('#hello').textContent();
+    const modeBefore = await page.locator('#bar-mode-name').textContent();
     await command.click();
     const setup = page.getByRole('dialog', { name: 'Connecter Gmail' });
     const continueWithGoogle = setup.getByRole('button', { name: 'Continuer avec Google' });
@@ -291,7 +291,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     assert.ok(title.x < resizeButton.x && resizeButton.x < (await close.boundingBox()).x);
     assert.equal(await dialog.locator('h1 use[href="#renzvi-square"]').count(), 4);
     assert.deepEqual(await page.locator('#board').boundingBox(), dashboardBefore);
-    assert.equal(await page.locator('#hello').textContent(), welcomeBefore);
+    assert.equal(await page.locator('#bar-mode-name').textContent(), modeBefore);
     assert.equal(await dialog.evaluate(el => getComputedStyle(el, '::backdrop').backgroundColor), 'rgba(0, 0, 0, 0)');
     assert.equal(await dialog.getByRole('region', { name: 'Message ouvert' }).isVisible(), true);
     assert.equal(await dialog.locator('.courrier-row[aria-current]').count(), 0);

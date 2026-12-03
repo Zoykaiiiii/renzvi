@@ -162,7 +162,7 @@ button{cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
-/* 12 x 77 + 11 x 16 = 1100 : la barre, le bonjour et toutes les largeurs de widgets tombent sur ces colonnes. */
+/* 12 x 77 + 11 x 16 = 1100 : la barre et toutes les largeurs de widgets tombent sur ces colonnes. */
 .col{width:min(1100px,100% - 32px);margin-inline:auto}
 .glass{background:var(--glass);border:1px solid var(--glass-edge);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -298,12 +298,11 @@ body:not(.drawer-open) .mark span{display:none}
 .out:disabled{cursor:progress}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* Le bonjour et le fait du jour, tiré des widgets de la personne. Sur une photo, la bande devient un panneau de verre. */
-.hello{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 16px;margin:28px 0 20px}
+.screen-tools{display:flex;min-height:24px;align-items:center;justify-content:flex-end;gap:8px;margin:8px 0}
 h1{font-family:var(--display);font-size:28px;line-height:1.15;font-weight:var(--display-weight);letter-spacing:-.022em}
-.today{margin-top:4px;font-size:15px;color:var(--slate)}
-.today:empty{display:none}
-body.has-wall .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine)}
+.bonjour-titre,.bonjour-bilan{overflow-wrap:anywhere}
+.bonjour-bilan{font-size:15px;color:var(--slate)}
+body.has-wall #saved:not(:empty){background:var(--glass-solid);padding:2px 8px;border-radius:var(--r-control)}
 /* Verre poli : le fond est filtré par la coque, les surfaces de lecture n'ajoutent qu'une teinte. */
 :root{
   --poli-rgb:250 251 253; --poli-default:.78; --poli-edge:rgb(255 255 255 / .58);
@@ -324,15 +323,10 @@ body.has-wall .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glas
 @media (prefers-reduced-transparency:reduce){
   :root{--poli-min:.96;--poli-filter:none}
 }
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) :is(.hello,.widget.glass:not(.zoomed,.cahier-open,.etude-open)),
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget.glass:not(.zoomed,.cahier-open,.etude-open),
 .fini-apercu[data-fini=poli] .fini-carte{
   --glass:var(--poli-surface); --glass-blur:var(--poli-filter); --glass-edge:var(--poli-edge); --glass-shine:var(--poli-shine);
   --slate:var(--poli-slate); --edge:var(--poli-line); --field:var(--poli-read); --field-hover:rgb(var(--poli-rgb) / .94);
-}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) body:not(.has-wall) .hello{position:relative;isolation:isolate}
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) body:not(.has-wall) .hello::before{
-  content:"";position:absolute;z-index:-1;inset:-8px -12px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);
-  background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine);pointer-events:none
 }
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .boarding{background:var(--poli-inset);box-shadow:inset 0 0 0 1px var(--edge)}
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .bstub svg{fill:currentColor}
@@ -520,8 +514,8 @@ input[type=range]:disabled{opacity:.5;cursor:default}
 @media (prefers-reduced-motion:reduce){.is-thumb{transition:none}}
 .wall-zoom{margin-top:16px;max-width:420px}
 .wall-zoom p{margin-top:6px;font-size:12px;color:var(--slate)}
-.hello .vue-pick{order:1}
-.hello #saved{order:2}
+.screen-tools .vue-pick{margin-right:auto}
+.screen-tools #saved{order:2}
 .zoom-lock{overflow:hidden}
 
 #page-note{width:fit-content;margin-bottom:var(--gap);font-size:13px}
@@ -859,8 +853,6 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 /* Le flou se recalcule à chaque image de défilement : plus léger et plus opaque sur téléphone. */
 @media (max-width:760px){
   :root{--glass-blur:blur(12px) saturate(1.4);--glass-wall:rgba(255,255,255,min(1,.8 + var(--boost,0)));--control:44px}
-  .hello{margin:20px 0 16px}
-  body.has-wall .hello{margin:12px 0;padding:14px 18px}
   h1{font-size:24px}
   .setup{margin-top:16px;padding:20px}
   .ref input,.ref .ghost{height:44px}
@@ -1281,11 +1273,8 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <main class="col" id="app" hidden>
   <section class="setup glass" id="setup" hidden></section>
   <div id="screen" hidden>
-    <div class="hello">
-      <div>
-        <h1 id="hello">Bonjour.</h1>
-        <p class="today" id="today"></p>
-      </div>
+    <h1 class="sr">Mon tableau de bord</h1>
+    <div class="screen-tools">
       <p id="saved" role="status"></p>
     </div>
     <section class="aide glass" id="aide" aria-labelledby="aide-title" hidden></section>
@@ -2465,6 +2454,47 @@ const WIDGETS = [
     },
   },
   {
+    id: 'bonjour', title: 'Bonjour', cat: 'Quotidien', desc: 'Ton prénom, la date et ton bilan de tâches et de focus.',
+    render({ body, user, peer, focusLogs, apercu }) {
+      const title = body.parentElement.querySelector('.head h2');
+      title.classList.add('bonjour-titre');
+      const summary = el('p', 'bonjour-bilan');
+      body.append(summary);
+      let timer;
+      function draw() {
+        const now = new Date(), hour = now.getHours();
+        const salut = hour < 5 || hour >= 18 ? 'Bonsoir' : hour >= 12 ? 'Bon après-midi' : 'Bonjour';
+        title.textContent = [salut, firstName(user)].filter(Boolean).join(' ') + '.';
+        const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+        const facts = [date[0].toUpperCase() + date.slice(1)];
+        if (apercu || listOf(peer('ecran')?.widgets).includes('taches')) {
+          const left = listOf(peer('taches')?.items).filter(t => !t?.done).length;
+          if (left) facts.push(`${plural(left, 'tâche')} à faire`);
+        }
+        const day = dayKey(now);
+        const focus = focusLogs().reduce((sum, log) => sum + (log[day] ?? 0), 0);
+        if (focus) facts.push(`${durationLabel(focus)} de focus aujourd'hui`);
+        summary.textContent = facts.join(' · ');
+        if (!apercu) {
+          clearTimeout(timer);
+          timer = setTimeout(draw, now.setHours(hour + 1, 0, 0, 0) - Date.now());
+        }
+      }
+      draw();
+      if (apercu) return;
+      const changed = ({ detail }) => {
+        if (['ecran', 'taches', 'minuteur', 'vol'].includes(detail.widget)) draw();
+      };
+      document.addEventListener('renzvi:donnees', changed);
+      document.addEventListener('visibilitychange', draw);
+      return () => {
+        clearTimeout(timer);
+        document.removeEventListener('renzvi:donnees', changed);
+        document.removeEventListener('visibilitychange', draw);
+      };
+    },
+  },
+  {
     id: 'heure', title: 'Heure', desc: "L'heure et la date du jour.",
     render({ body }) {
       const time = el('time', 'time');
@@ -3271,7 +3301,6 @@ if (!sb) {
     // Les widgets qui montrent les mêmes données se redessinent : Aujourd'hui coche une tâche → Tâches ; Tâches change → Aujourd'hui.
     document.dispatchEvent(new CustomEvent('renzvi:donnees', { detail: { widget, from } }));
     if (widget === 'vol' || widget === 'minuteur') document.dispatchEvent(new Event('renzvi:focus'));
-    if (loaded && ['vol', 'minuteur', 'taches', 'ecran'].includes(widget)) drawToday();
   }
   function queueSave(widget, data, from = widget) {
     pending.set(widget, data);
@@ -3723,20 +3752,6 @@ if (!sb) {
       box.classList.add('arrive');
       box.addEventListener('animationend', () => box.classList.remove('arrive'), { once: true });
     });
-  }
-
-  // Le fait du jour, sous le bonjour : la date, et ce que disent les widgets de la personne.
-  function drawToday() {
-    const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-    const facts = [];
-    if (screen.widgets.includes('taches')) {
-      const left = listOf(stored.taches?.items).filter(t => !t?.done).length;
-      if (left) facts.push(`${plural(left, 'tâche')} à faire`);
-    }
-    const today = dayKey(new Date());
-    const focus = (focusLog(stored.vol)[today] ?? 0) + (focusLog(stored.minuteur)[today] ?? 0);
-    if (focus) facts.push(`${durationLabel(focus)} de focus aujourd'hui`);
-    $('today').textContent = [date[0].toUpperCase() + date.slice(1), ...facts].join(' · ');
   }
 
   // Premiers pas : une aide courte, cochée par les vraies actions, qu'on peut masquer et revoir depuis le menu du compte.
@@ -5025,7 +5040,7 @@ if (!sb) {
     document.body.classList.toggle('customizing', on);
     $('custom').hidden = !on;
     if (on) $('custom-side').prepend($('saved'));
-    else $('today').parentNode.after($('saved'));
+    else document.querySelector('.screen-tools').append($('saved'));
     drawPages();
     // L'écran garde, en bas, la place de la barre : le dernier widget reste atteignable.
     document.documentElement.style.setProperty('--custom-h', on ? `${$('custom').offsetHeight + 40}px` : '');
@@ -5254,10 +5269,9 @@ if (!sb) {
     const start = el('div', 'actions');
     start.append(button('primary', 'Choisir un widget', () => openCatalog(user)));
     $('board-empty').append(start);
-    if (VUES_LABO && !$('vue-pick')) document.querySelector('.hello').append(vuePicker());
+    if (VUES_LABO && !$('vue-pick')) document.querySelector('.screen-tools').append(vuePicker());
     for (const id of screen.widgets) if (!mounted.has(id)) mount(WIDGETS.find(w => w.id === id), user);
     drawPages();
-    drawToday();
     drawAide();
     $('open-add').onclick = () => openCatalog(user);
     if (LABO || planActuel === 'worker') chargerZvi();
@@ -5351,8 +5365,8 @@ if (!sb) {
         open.disabled = false;
       });
       open.id = 'chill-labo';
-      // Sous le bonjour, pas dans la barre : elle n'a pas la place d'un bouton de plus sur téléphone.
-      $('today').parentNode.after(open);
+      // Dans les commandes du tableau, pas dans la barre : elle n'a pas la place d'un bouton de plus sur téléphone.
+      document.querySelector('.screen-tools').append(open);
     }
   }
 
@@ -6098,16 +6112,7 @@ if (!sb) {
     } catch { $('ref-link').select(); }
   };
 
-  let entree = null, salutTimer;
-  function saluer(prenom) {
-    clearTimeout(salutTimer);
-    const maintenant = new Date(), heure = maintenant.getHours();
-    const salut = heure < 5 || heure >= 18 ? 'Bonsoir' : heure >= 12 ? 'Bon après-midi' : 'Bonjour';
-    $('hello').textContent = prenom ? `${salut} ${prenom}.` : `${salut}.`;
-    maintenant.setHours(heure + 1, 0, 0, 0);
-    salutTimer = setTimeout(() => saluer(prenom), Math.max(1000, maintenant.getTime() - Date.now()));
-  }
-
+  let entree = null;
   async function enter(user) {
     userId = user.id;
     videoXL = user.app_metadata?.fonds_video_xl === true;
@@ -6144,8 +6149,6 @@ if (!sb) {
     catch { return block('Impossible de vérifier le verrou du compte. Recharge la page.'); }
     $('blocked').hidden = true;
     try { localStorage.setItem('renzvi:espace', '1'); } catch {}
-    $('hello').dataset.prenom = first;
-    saluer(first);
     $('who').textContent = user.email ?? '';
     // Carte du compte : le vrai nom s'il existe, sinon « Mon compte » (rien d'inventé) ; photo du compte Google, sinon initiales.
     const meta = user.user_metadata ?? {}, full = (meta.full_name || meta.name || '').trim();
@@ -6192,7 +6195,6 @@ if (!sb) {
     $('app').hidden = true;
   });
   addEventListener('pageshow', e => { if (e.persisted) check(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && userId) saluer($('hello').dataset.prenom ?? ''); });
   sb.auth.onAuthStateChange(event => { if (event === 'SIGNED_OUT') toLogin(); });
 
   $('logout').onclick = async () => {

@@ -9,7 +9,7 @@ const { custom, closeCustom } = require('./menu.cjs');
 (async () => {
   const server = await start();
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  const widgets = ['semaine', 'vol', 'playlist', 'minuteur', 'notes', 'cahier'];
+  const widgets = ['semaine', 'vol', 'playlist', 'minuteur', 'notes', 'cahier', 'bonjour'];
   const errors = [];
   const open = async (name, viewport, { theme, wall, motion = 'reduce' }) => {
     const db = server.bac('plein', name);
@@ -37,6 +37,7 @@ const { custom, closeCustom } = require('./menu.cjs');
   };
   const shot = (page, name) => process.env.SHOTS && page.screenshot({ path: path.join(process.env.SHOTS, name + '.png') });
   const finish = (page, name) => page.getByRole('button', { name, exact: true });
+  const legacyPolish = page => page.locator('#look-fini').getByRole('button', { name: 'Verre poli', exact: true });
   const style = (page, selector) => page.locator(selector).evaluate(el => {
     const c = getComputedStyle(el);
     return { color: c.backgroundColor, blur: c.backdropFilter, shadow: c.boxShadow, opacity: c.opacity, filter: c.filter };
@@ -62,13 +63,13 @@ const { custom, closeCustom } = require('./menu.cjs');
 
     await custom(page);
     assert.match(await page.locator('#fini-poli').evaluate(el => getComputedStyle(el).backgroundImage), /blob:/);
-    await finish(page, 'Verre poli').click();
-    assert.equal(await finish(page, 'Verre poli').getAttribute('aria-pressed'), 'true');
+    await legacyPolish(page).click();
+    assert.equal(await legacyPolish(page).getAttribute('aria-pressed'), 'true');
     const after = await style(page, vol);
     assert.equal(after.color, 'rgba(20, 22, 27, 0.72)');
     assert.equal(after.blur, 'blur(12px) saturate(1.12)');
     assert.notEqual(after.shadow, before.shadow);
-    assert.deepEqual(await style(page, '.hello'), after);
+    assert.deepEqual(await style(page, '[data-widget=bonjour]'), after);
     assert.equal((await style(page, vol + ' .boarding')).blur, 'none');
     assert.equal((await style(page, vol + ' .broute')).opacity, '1');
     assert.equal(await page.locator(vol + ' .broute').textContent(), 'PAR → LIS');
@@ -93,7 +94,7 @@ const { custom, closeCustom } = require('./menu.cjs');
     await custom(page);
     await page.locator('#look-fini').getByRole('button', { name: 'Classique', exact: true }).click();
     assert.deepEqual(await style(page, vol), before);
-    await finish(page, 'Verre poli').click();
+    await legacyPolish(page).click();
     await slide(page, '#look-opacite', 88);
     await slide(page, '#look-flou', 7);
     assert.equal((await style(page, vol)).color, 'rgba(20, 22, 27, 0.88)');
@@ -133,7 +134,7 @@ const { custom, closeCustom } = require('./menu.cjs');
     ]) {
       const { page } = await open(name, { width, height: 900 }, { theme, wall });
       await custom(page);
-      await finish(page, 'Verre poli').click();
+      await legacyPolish(page).click();
       await closeCustom(page);
       assert.equal((await style(page, vol)).color, color);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -144,7 +145,7 @@ const { custom, closeCustom } = require('./menu.cjs');
     if (process.env.FOND_VIDEO) {
       const { page } = await open('verreanime', { width: 1440, height: 900 }, { theme: 'dark', wall: 'video', motion: 'no-preference' });
       await custom(page);
-      await finish(page, 'Verre poli').click();
+      await legacyPolish(page).click();
       await page.waitForFunction(() => ['#wall video', '#fini-poli video'].every(selector => document.querySelector(selector)?.currentTime > 0));
       assert.equal((await style(page, vol)).blur, 'blur(12px) saturate(1.12)');
       await closeCustom(page);
