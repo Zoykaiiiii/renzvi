@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="install.css">
 <link rel="stylesheet" href="landing.css">
 <script src="install.js" defer></script>
+<link rel="stylesheet" href="dash/session-landing.css">
+<script src="dash/session-landing.js" defer></script>
 <script src="landing.js" defer></script>
 <script src="dash/ouvrir-espace.js" defer></script>
 <script src="lockin.js" defer></script>
@@ -38,8 +40,9 @@
       <a href="#composer">Composer</a><a href="#modes">Study et Chill</a><a href="#vol">Vol de focus</a><a href="#widgets">Widgets</a><a href="#offres">Offres</a><a href="#questions">Questions</a>
     </nav>
     <div class="nav-end">
-      <a class="signin" href="login.html">Connexion</a>
-      <a class="btn btn-primary" href="login.html">Créer mon espace</a>
+      <a data-invite class="signin" href="login.html">Connexion</a>
+      <a data-invite class="btn btn-primary" href="login.html">Créer mon espace</a>
+      <a class="btn btn-primary" data-espace href="dashboard.html">Accéder à mon espace</a>
       <button class="menu-btn" type="button" popovertarget="menu" aria-label="Ouvrir le menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></button>
     </div>
   </div>
@@ -50,7 +53,8 @@
     <a href="#widgets">Les widgets</a>
     <a href="#offres">Offres envisagées</a>
     <a href="#questions">Questions</a>
-    <a href="login.html">Créer mon espace</a>
+    <a data-invite href="login.html">Créer mon espace</a>
+    <a data-espace href="dashboard.html">Accéder à mon espace</a>
   </div>
 </header>
 
@@ -61,7 +65,8 @@
       <h1 class="display enter" id="titre">Tes outils, au&nbsp;même&nbsp;endroit</h1>
       <p class="intro enter enter-2">Réunis tâches, notes, minuteur et musique dans un espace que tu composes pour travailler et décompresser.</p>
       <div class="hero-actions enter enter-3">
-        <a class="btn btn-primary btn-lg" href="login.html">Créer mon espace</a>
+        <a data-invite class="btn btn-primary btn-lg" href="login.html">Créer mon espace</a>
+        <a class="btn btn-primary btn-lg" data-espace href="dashboard.html">Accéder à mon espace</a>
         <a class="btn btn-soft btn-lg" href="#reunir">Voir la démo</a>
         <span class="ins-row" data-install-row><button class="ins-open" type="button" data-install><span>Installer l'app</span></button></span>
       </div>
@@ -310,7 +315,8 @@ Acheter du café.</p></div><div class="w" data-k="playlist"><div class="w-t">Pla
             <li>Fonds d'écran au choix</li>
             <li>Limites exactes encore à confirmer</li>
           </ul>
-          <a class="btn btn-soft" href="login.html">Créer mon espace</a>
+          <a data-invite class="btn btn-soft" href="login.html">Créer mon espace</a>
+          <a class="btn btn-soft" data-espace href="dashboard.html">Accéder à mon espace</a>
         </article>
         <article class="plan feature reveal" aria-labelledby="p-pro">
           <div class="plan-name"><h3 class="h3" id="p-pro">Pro</h3></div>
@@ -363,7 +369,8 @@ Acheter du café.</p></div><div class="w" data-k="playlist"><div class="w-t">Pla
         <h2 class="h2 reveal" id="t-close">Réunis tes outils aujourd'hui</h2>
         <p class="reveal">Tâches, notes, minuteur et musique, au même endroit, à chaque fois que tu reviens. Il te suffit de Google ou d'un code reçu par email.</p>
         <div class="close-actions reveal">
-          <a class="btn btn-primary btn-lg" href="login.html">Créer mon espace</a>
+          <a data-invite class="btn btn-primary btn-lg" href="login.html">Créer mon espace</a>
+          <a class="btn btn-primary btn-lg" data-espace href="dashboard.html">Accéder à mon espace</a>
           <a class="btn btn-soft btn-lg" href="#top" data-replay>Revoir la démo</a>
         </div>
       </div>
@@ -382,7 +389,8 @@ Acheter du café.</p></div><div class="w" data-k="playlist"><div class="w-t">Pla
       </div>
       <div class="foot-links">
         <div><b>Découvrir</b><a href="#composer">Composer</a><a href="#modes">Study et Chill</a><a href="#vol">Vol de focus</a><a href="#widgets">Widgets</a></div>
-        <div><b>Compte</b><a href="login.html">Connexion</a><a href="#offres">Offres envisagées</a><a href="#questions">Questions</a></div>
+        <div><b>Compte</b><a data-invite href="login.html">Connexion</a>
+          <a data-espace href="dashboard.html">Accéder à mon espace</a><a href="#offres">Offres envisagées</a><a href="#questions">Questions</a></div>
         <div><b>Légal</b><a href="legal.html#mentions">Mentions légales</a><a href="legal.html#cgv">CGV</a><a href="legal.html#confidentialite">Confidentialité</a></div>
       </div>
     </div>

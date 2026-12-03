@@ -2,7 +2,7 @@
 document.addEventListener('click', e => {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const lien = e.target.closest?.('a[href]');
-  if (!lien || lien.origin !== location.origin || lien.pathname !== '/login.html' ||
+  if (!lien || lien.origin !== location.origin || (lien.pathname !== '/login.html' && !lien.hasAttribute('data-espace')) ||
       (lien.target && lien.target !== '_self') || lien.hasAttribute('download')) return;
   e.preventDefault();
   location.replace(lien.href);

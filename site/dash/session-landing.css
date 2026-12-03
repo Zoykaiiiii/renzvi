@@ -1,0 +1,2 @@
+html:not([data-session]) [data-espace],
+html[data-session] [data-invite] { display: none !important; }

@@ -1,3 +1,4 @@
+import { AccountLink } from "@/components/ui/hero-10-utils/cta";
 import Magnet from "@/components/Magnet";
 import Motion from "@/components/Motion";
 import Nav from "@/components/Nav";
@@ -77,7 +78,7 @@ export default function Page() {
             <div className="flex flex-col gap-6 self-start lg:self-center">
               <h2 data-split>Même app, jamais<br /><em>le même écran</em></h2>
               <p data-rise className="max-w-[44ch]">Deux personnes, deux dashboards. Tu choisis le fond ou ta propre photo, la couleur d'accent, la taille et la place de chaque widget. Tu retrouves ton espace tel que tu l'as laissé.</p>
-              <div data-rise><a href={LOGIN} className="btn btn-paper">Composer le mien</a></div>
+              <div data-rise><AccountLink href={LOGIN} className="btn btn-paper">Composer le mien</AccountLink></div>
             </div>
             <div data-rise className="relative h-[340px] sm:h-[460px] lg:h-[560px]">
               <BoardSwap />
@@ -112,7 +113,7 @@ export default function Page() {
             <div className="flex flex-col gap-5 lg:col-span-4">
               <h2 data-split>Gratuit pour<br /><em>commencer</em></h2>
               <p data-rise className="max-w-[36ch]">Offres envisagées&nbsp;: ces prix sont des hypothèses. Aucun abonnement n'est vendu aujourd'hui et rien ne t'est facturé.</p>
-              <div data-rise><a href={LOGIN} className="btn btn-ink">Créer mon espace</a></div>
+              <div data-rise><AccountLink href={LOGIN} className="btn btn-ink">Créer mon espace</AccountLink></div>
             </div>
             <div className="grid gap-3 lg:col-span-8 lg:grid-cols-3">
               {PLANS.map((p, i) => (
@@ -144,7 +145,7 @@ export default function Page() {
           <section aria-labelledby="fin" className="px-[var(--m)] pb-[18svh] pt-[26svh]">
             <h2 id="fin" data-split className="max-w-[18ch]">Réunis tes outils <em>aujourd'hui</em></h2>
             <p data-rise className="max-w-[40ch] pt-6">Il te suffit de Google ou d'un code reçu par email. Ton espace t'attend tel que tu l'as laissé, à chaque retour.</p>
-            <div data-rise className="pt-6"><Magnet padding={90} magnetStrength={3}><a href={LOGIN} className="btn btn-ink">Créer mon espace</a></Magnet></div>
+            <div data-rise className="pt-6"><Magnet padding={90} magnetStrength={3}><AccountLink href={LOGIN} className="btn btn-ink">Créer mon espace</AccountLink></Magnet></div>
           </section>
         </main>
 
@@ -158,7 +159,7 @@ export default function Page() {
             </nav>
             <div className="flex flex-col gap-6 text-small">
               <p className="flex flex-wrap gap-x-5 gap-y-2 text-[1rem]">
-                <a className="link" href={LOGIN}>Connexion</a>
+                <AccountLink className="link" href={LOGIN}>Connexion</AccountLink>
                 <a className="link" href="/legal.html#mentions">Mentions légales</a>
                 <a className="link" href="/legal.html#cgv">CGV</a>
                 <a className="link" href="/legal.html#confidentialite">Confidentialité</a>

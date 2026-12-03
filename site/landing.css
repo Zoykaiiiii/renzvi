@@ -431,7 +431,9 @@ footer{padding-block:48px 32px}
 }
 /* ---------- Téléphone ---------- */
 @media (max-width:640px){
-  .nav .btn-primary{display:none}
+  .nav .btn-primary:not([data-espace]){display:none}
+  html[data-session] .nav-in{gap:8px}
+  .nav [data-espace]{padding-inline:8px;white-space:normal;text-align:center}
   .hero{padding-top:28px}
   .hero .intro{margin-top:16px}
   .hero-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:24px}

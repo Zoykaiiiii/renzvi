@@ -58,6 +58,26 @@ const into = (page, sel) => page.evaluate(s => document.querySelector(s).scrollI
     await context.close();
   }
 
+  // La session persistée donne accès au dashboard, même depuis un autre onglet.
+  for (const width of [320, 1440]) {
+    const { context, page } = await open({ viewport: { width, height: 800 } });
+    const other = await context.newPage();
+    await other.goto(base);
+    const sessionKey = 'sb-xjkmztfsyyccveaeyzov-auth-token';
+    await other.evaluate(key => localStorage.setItem(key, JSON.stringify({ access_token: 'test', refresh_token: 'test' })), sessionKey);
+    const link = page.locator('#nav .nav-end').getByRole('link', { name: 'Accéder à mon espace' });
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), 'dashboard.html');
+    assert.equal(await page.locator('a[href="login.html"]:visible').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.reload();
+    await link.waitFor();
+    await other.evaluate(key => localStorage.removeItem(key), sessionKey);
+    await link.waitFor({ state: 'hidden' });
+    assert.ok(await page.locator('.hero').getByRole('link', { name: 'Créer mon espace' }).isVisible());
+    await context.close();
+  }
+
   // Le premier écran répond aux quatre questions, à toutes les largeurs, sans débordement.
   for (const [width, height] of WIDTHS) {
     const { context, page, errors } = await open({ viewport: { width, height } });
@@ -84,7 +104,7 @@ const into = (page, sel) => page.evaluate(s => document.querySelector(s).scrollI
   {
     const { context, page } = await open({ viewport: { width: 1440, height: 900 } });
     const text = clean(await page.textContent('body'));
-    const labels = await page.$$eval('.btn-primary', b => [...new Set(b.map(n => n.textContent.trim()))]);
+    const labels = await page.$$eval('.btn-primary:visible', b => [...new Set(b.map(n => n.textContent.trim()))]);
     assert.deepEqual(labels, ['Créer mon espace']);
     for (const old of ['Essayer Flowzvi', 'Essayer le prototype', 'Voir comment ça marche']) assert.ok(!text.includes(old), old);
     assert.equal(await page.locator('.tag-soon').count(), 0, 'plus de badge Bientôt, Idée ou Plus tard');

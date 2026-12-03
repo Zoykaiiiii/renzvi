@@ -35,11 +35,12 @@ export default function Nav({ links, login }: { links: string[][]; login: string
             className={`flex h-9 items-center rounded-[10px] px-4 font-medium transition-colors ${active === href ? "bg-white/15" : "text-white/75 hover:bg-white/10 hover:text-white"}`}>{label}</a>
         ))}
       </nav>
-      <a href={login} className="ml-auto hidden h-10 items-center rounded-[10px] px-3 font-medium text-white/75 hover:text-white sm:flex">Connexion</a>
-      <a href={login} className="group ml-auto flex h-10 items-center gap-2 rounded-[10px] bg-white px-4 font-semibold text-ink transition-colors hover:bg-lin sm:ml-0">
+      <a data-invite="" href={login} className="ml-auto hidden h-10 items-center rounded-[10px] px-3 font-medium text-white/75 hover:text-white sm:flex">Connexion</a>
+      <a data-invite="" href={login} className="group ml-auto flex h-10 items-center gap-2 rounded-[10px] bg-white px-4 font-semibold text-ink transition-colors hover:bg-lin sm:ml-0">
         Créer mon espace
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </a>
+      <a data-espace="" href="/dashboard.html" className="ml-auto flex min-h-10 items-center rounded-[10px] bg-white px-4 text-center font-semibold leading-tight text-ink">Accéder à mon espace</a>
     </header>
   );
 }

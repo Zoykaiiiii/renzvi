@@ -29,6 +29,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={[sans, f1, f2, f3, f4, f5, f6, gelasio].map((f) => f.variable).join(" ")}>
       <body>
+        <link rel="stylesheet" href="/dash/session-landing.css" />
+        <Script src="/dash/session-landing.js" strategy="afterInteractive" />
         <link rel="stylesheet" href="/dash/language.css" />
         {children}
         <Script src="/dash/ouvrir-espace.js" strategy="beforeInteractive" />

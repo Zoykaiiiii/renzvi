@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Gelasio, Gloock, Instrument_Sans, Instrument_Serif, Pixelify_Sans, Playpen_Sans, Syne, Unbounded } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 // Polices choisies sur Fontesk, toutes sous licence SIL OFL (usage commercial permis). Hébergées avec le site, aucun appel à Google.
@@ -25,7 +26,11 @@ export const viewport: Viewport = { themeColor: "#f6f5f4" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className={[sans, f1, f2, f3, f4, f5, f6, gelasio].map((f) => f.variable).join(" ")}>
-      <body>{children}</body>
+      <body>
+        <link rel="stylesheet" href="/dash/session-landing.css" />
+        <Script src="/dash/session-landing.js" strategy="afterInteractive" />
+        {children}
+      </body>
     </html>
   );
 }

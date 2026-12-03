@@ -38,6 +38,8 @@ if (gmailClientId || gmailIcon || Object.values(drive).some(Boolean)) {
   writeFileSync(file, html);
 }
 if (testUrl) {
+  const landing = 'public/dash/session-landing.js';
+  writeFileSync(landing, readFileSync(landing, 'utf8').replace('sb-xjkmztfsyyccveaeyzov-auth-token', `sb-${new URL(testUrl).hostname.split('.')[0]}-auth-token`));
   for (const file of ['public/login.html', 'public/dashboard.html']) {
     const html = readFileSync(file, 'utf8')
       .replace(/const SUPABASE_URL = '[^']+';/, `const SUPABASE_URL = ${JSON.stringify(new URL(testUrl).origin)};`)
