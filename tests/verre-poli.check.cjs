@@ -9,7 +9,7 @@ const { custom, closeCustom } = require('./menu.cjs');
 (async () => {
   const server = await start();
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  const widgets = ['semaine', 'vol', 'playlist', 'minuteur', 'notes', 'cahier', 'bonjour'];
+  const widgets = ['semaine', 'vol', 'playlist', 'minuteur', 'notes', 'cahier'];
   const errors = [];
   const open = async (name, viewport, { theme, wall, motion = 'reduce' }) => {
     const db = server.bac('plein', name);
@@ -69,7 +69,7 @@ const { custom, closeCustom } = require('./menu.cjs');
     assert.equal(after.color, 'rgba(20, 22, 27, 0.72)');
     assert.equal(after.blur, 'blur(12px) saturate(1.12)');
     assert.notEqual(after.shadow, before.shadow);
-    assert.deepEqual(await style(page, '[data-widget=bonjour]'), after);
+    assert.deepEqual(await style(page, '#bonjour-banner'), after);
     assert.equal((await style(page, vol + ' .boarding')).blur, 'none');
     assert.equal((await style(page, vol + ' .broute')).opacity, '1');
     assert.equal(await page.locator(vol + ' .broute').textContent(), 'PAR → LIS');

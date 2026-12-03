@@ -22,7 +22,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     const first = ['agenda', 'cahier', 'taches', 'vol', 'semaine', 'depenses'];
     const ordered = [...first, ...ids.filter(id => !first.includes(id))];
     await page.evaluate(() => localStorage.setItem('renzvi:vue-defaut', 'grille'));
-    db.rows.ecran = { ...db.rows.ecran, widgets: ordered, where: Object.fromEntries(ids.map(id => [id, 'study'])),
+    db.rows.ecran = { ...db.rows.ecran, widgets: [...ordered, 'bonjour'], where: Object.fromEntries(ids.map(id => [id, 'study'])),
       pages: [{ id: 'study', name: 'Study', wall: 'perso' }, { id: 'chill', name: 'Chill', wall: 'lac' }], sizes: { vol: 's', taches: 'l' },
       look: { fini: 'poli', poliFlou: 7, poliOpacite: 88 } };
     db.rows.taches = { items: [{ id: 'long', text: 'Préparer la présentation du séminaire de recherche et relire les notes du cours.'.padEnd(80, '.'), done: false, due: '2020-01-01' }] };
@@ -88,7 +88,9 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
       if (id !== 'classique') {
         assert.equal(await page.locator('#bar').evaluate(el => getComputedStyle(el).backgroundColor), color);
         assert.equal(await page.locator('#bar').evaluate(el => getComputedStyle(el, '::before').content), 'none');
-        assert.match(await page.locator('#board [data-widget=bonjour] .bonjour-bilan').textContent(), /1 tâche à faire/);
+        const greeting = page.locator('#bonjour-banner');
+        assert.match(await greeting.locator('.bonjour-bilan').textContent(), /1 tâche à faire/);
+        assert.equal(await greeting.evaluate(el => getComputedStyle(el).backgroundColor), color);
         const cards = await page.locator('#board .widget[data-widget]').evaluateAll(els => els.map(el => [el.dataset.widget, getComputedStyle(el).backgroundColor]));
         assert.deepEqual(cards.map(([id]) => id).sort(), [...ids].sort());
         for (const [widget, background] of cards) assert.equal(background, color, widget);
@@ -145,12 +147,22 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
       await page.locator('#open-add').click();
       await page.locator('#catalog [data-widget=bonjour]').click();
     };
-    await chooseGreeting();
-    await page.getByRole('button', { name: 'Retirer : Bonjour' }).click();
+    const greeting = page.locator('#bonjour-banner');
+    const bounds = await greeting.boundingBox();
+    assert.ok(bounds.y + bounds.height <= (await page.locator('#board').boundingBox()).y);
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await page.mouse.down();
+    const remove = page.getByRole('dialog', { name: 'Retirer le bandeau Bonjour ?' });
+    await remove.waitFor();
+    await page.mouse.up();
+    assert.equal(await greeting.isVisible(), true);
+    await remove.getByRole('button', { name: 'Retirer', exact: true }).click();
+    await greeting.waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.querySelector('#saved').textContent === 'Enregistré');
+    assert.equal(db.rows.ecran.bonjour, false);
     await page.reload();
     await card.locator('.boarding').waitFor();
-    assert.equal(await page.locator('#board [data-widget=bonjour]').count(), 0);
+    assert.equal(await greeting.isVisible(), false);
     await chooseGreeting();
     await page.locator('#cat-view .stage .bonjour-bilan').waitFor();
     await page.getByRole('button', { name: 'Ajouter : Bonjour' }).click();
@@ -159,6 +171,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     await page.reload();
     await page.locator('#title-bonjour').waitFor();
     assert.match(await page.locator('#title-bonjour').textContent(), /Léa/);
+    assert.equal(await page.locator('#board [data-widget=bonjour]').count(), 0);
     console.log(ids.length + ' widgets, trois modèles, photo, mobile, minuteur, brouillon et rechargement vérifiés.');
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

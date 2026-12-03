@@ -300,8 +300,17 @@ body:not(.drawer-open) .mark span{display:none}
 
 .screen-tools{display:flex;min-height:24px;align-items:center;justify-content:flex-end;gap:8px;margin:8px 0}
 h1{font-family:var(--display);font-size:28px;line-height:1.15;font-weight:var(--display-weight);letter-spacing:-.022em}
-.bonjour-titre,.bonjour-bilan{overflow-wrap:anywhere}
-.bonjour-bilan{font-size:15px;color:var(--slate)}
+.hello{display:flex;flex-direction:column;gap:4px;margin:28px 0 20px;overflow-wrap:anywhere}
+.hello[data-pressable]{user-select:none;-webkit-touch-callout:none}
+.hello h2{font:var(--display-weight) 28px/1.15 var(--display);letter-spacing:-.022em}
+.hello .bonjour-bilan{font-size:15px;color:var(--slate)}
+body.has-wall .hello,.stage .hello{margin:16px 0;padding:16px 24px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine)}
+.stage .hello{width:100%}
+@media(max-width:760px){
+  .hello{margin:20px 0 16px}
+  .hello h2{font-size:24px}
+  body.has-wall .hello,.stage .hello{margin:12px 0;padding:14px 18px}
+}
 body.has-wall #saved:not(:empty){background:var(--glass-solid);padding:2px 8px;border-radius:var(--r-control)}
 /* Verre poli : le fond est filtré par la coque, les surfaces de lecture n'ajoutent qu'une teinte. */
 :root{
@@ -323,10 +332,15 @@ body.has-wall #saved:not(:empty){background:var(--glass-solid);padding:2px 8px;b
 @media (prefers-reduced-transparency:reduce){
   :root{--poli-min:.96;--poli-filter:none}
 }
-:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget.glass:not(.zoomed,.cahier-open,.etude-open),
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) :is(.hello,.widget.glass:not(.zoomed,.cahier-open,.etude-open)),
 .fini-apercu[data-fini=poli] .fini-carte{
   --glass:var(--poli-surface); --glass-blur:var(--poli-filter); --glass-edge:var(--poli-edge); --glass-shine:var(--poli-shine);
   --slate:var(--poli-slate); --edge:var(--poli-line); --field:var(--poli-read); --field-hover:rgb(var(--poli-rgb) / .94);
+}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) body:not(.has-wall) #bonjour-banner{position:relative;isolation:isolate}
+:root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) body:not(.has-wall) #bonjour-banner::before{
+  content:"";position:absolute;z-index:-1;inset:-8px -12px;border:1px solid var(--glass-edge);border-radius:var(--r-panel);
+  background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-shine);pointer-events:none
 }
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .boarding{background:var(--poli-inset);box-shadow:inset 0 0 0 1px var(--edge)}
 :root[data-fini=poli]:where([data-modele=classique],:not([data-modele])) .widget .bstub svg{fill:currentColor}
@@ -1275,6 +1289,10 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
   <section class="setup glass" id="setup" hidden></section>
   <div id="screen" hidden>
     <h1 class="sr">Mon tableau de bord</h1>
+    <section class="hello" id="bonjour-banner" aria-labelledby="title-bonjour" aria-haspopup="dialog" tabindex="0" data-pressable hidden>
+      <h2 id="title-bonjour">Bonjour.</h2>
+      <p class="bonjour-bilan" id="bonjour-bilan"></p>
+    </section>
     <div class="screen-tools">
       <p id="saved" role="status"></p>
     </div>
@@ -2251,6 +2269,44 @@ function inlineSlider({ label, min, max, step, value, format, onInput, onCommit 
   return { el: track, disable(off) { track.classList.toggle('off', off); key.disabled = off; } };
 }
 
+const BONJOUR = {
+  id: 'bonjour', title: 'Bonjour', cat: 'Quotidien', desc: 'Ton prénom, la date et ton bilan de tâches et de focus.',
+  render({ title, summary, user, peer, focusLogs, apercu }) {
+    let timer;
+    function draw() {
+      const now = new Date(), hour = now.getHours();
+      const salut = hour < 5 || hour >= 18 ? 'Bonsoir' : hour >= 12 ? 'Bon après-midi' : 'Bonjour';
+      title.textContent = [salut, firstName(user)].filter(Boolean).join(' ') + '.';
+      const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+      const facts = [date[0].toUpperCase() + date.slice(1)];
+      if (apercu || listOf(peer('ecran')?.widgets).includes('taches')) {
+        const left = listOf(peer('taches')?.items).filter(t => !t?.done).length;
+        if (left) facts.push(`${plural(left, 'tâche')} à faire`);
+      }
+      const day = dayKey(now);
+      const focus = focusLogs().reduce((sum, log) => sum + (log[day] ?? 0), 0);
+      if (focus) facts.push(`${durationLabel(focus)} de focus aujourd'hui`);
+      summary.textContent = facts.join(' · ');
+      if (!apercu) {
+        clearTimeout(timer);
+        timer = setTimeout(draw, now.setHours(hour + 1, 0, 0, 0) - Date.now());
+      }
+    }
+    draw();
+    if (apercu) return;
+    const changed = ({ detail }) => {
+      if (['ecran', 'taches', 'minuteur', 'vol'].includes(detail.widget)) draw();
+    };
+    document.addEventListener('renzvi:donnees', changed);
+    document.addEventListener('visibilitychange', draw);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('renzvi:donnees', changed);
+      document.removeEventListener('visibilitychange', draw);
+    };
+  },
+};
+
 const WIDGETS = [
   {
     id: 'cahier', title: 'Cahier', size: 'l', desc: 'Ton cours importé une fois, rangé par chapitres, pour lire et chercher.',
@@ -2455,47 +2511,6 @@ const WIDGETS = [
       body.append(form, note, empty, list, clear);
       // Cochée depuis Aujourd'hui : la même tâche, redessinée ici (aucune copie).
       if (!apercu && peer) return qEcouter('taches', 'taches', () => { items = listOf(peer('taches')?.items); draw(); });
-    },
-  },
-  {
-    id: 'bonjour', title: 'Bonjour', cat: 'Quotidien', desc: 'Ton prénom, la date et ton bilan de tâches et de focus.',
-    render({ body, user, peer, focusLogs, apercu }) {
-      const title = body.parentElement.querySelector('.head h2');
-      title.classList.add('bonjour-titre');
-      const summary = el('p', 'bonjour-bilan');
-      body.append(summary);
-      let timer;
-      function draw() {
-        const now = new Date(), hour = now.getHours();
-        const salut = hour < 5 || hour >= 18 ? 'Bonsoir' : hour >= 12 ? 'Bon après-midi' : 'Bonjour';
-        title.textContent = [salut, firstName(user)].filter(Boolean).join(' ') + '.';
-        const date = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-        const facts = [date[0].toUpperCase() + date.slice(1)];
-        if (apercu || listOf(peer('ecran')?.widgets).includes('taches')) {
-          const left = listOf(peer('taches')?.items).filter(t => !t?.done).length;
-          if (left) facts.push(`${plural(left, 'tâche')} à faire`);
-        }
-        const day = dayKey(now);
-        const focus = focusLogs().reduce((sum, log) => sum + (log[day] ?? 0), 0);
-        if (focus) facts.push(`${durationLabel(focus)} de focus aujourd'hui`);
-        summary.textContent = facts.join(' · ');
-        if (!apercu) {
-          clearTimeout(timer);
-          timer = setTimeout(draw, now.setHours(hour + 1, 0, 0, 0) - Date.now());
-        }
-      }
-      draw();
-      if (apercu) return;
-      const changed = ({ detail }) => {
-        if (['ecran', 'taches', 'minuteur', 'vol'].includes(detail.widget)) draw();
-      };
-      document.addEventListener('renzvi:donnees', changed);
-      document.addEventListener('visibilitychange', draw);
-      return () => {
-        clearTimeout(timer);
-        document.removeEventListener('renzvi:donnees', changed);
-        document.removeEventListener('visibilitychange', draw);
-      };
     },
   },
   {
@@ -3273,7 +3288,7 @@ if (!sb) {
   const fontFaces = new Map(), fontFailed = new Set();
   // done reste faux tant que le premier lancement n'est pas terminé : on le reprend au retour.
   // widgets garde l'ordre de tous les widgets ; where dit sur quelle page chacun se trouve (sans entrée : la première).
-  const screen = { wallpaper: 'blanc', widgets: [], done: false, accent: DEFAULT_ACCENT, look: { ...LOOK_DEFAULT }, sizes: {}, spans: {}, heights: {}, collapsed: [], favoris: [], pages: [FIRST_PAGE], where: {}, vues: { v: VUES_VERSION, page: {}, places: {} }, polices: [] };
+  const screen = { wallpaper: 'blanc', widgets: [], bonjour: true, done: false, accent: DEFAULT_ACCENT, look: { ...LOOK_DEFAULT }, sizes: {}, spans: {}, heights: {}, collapsed: [], favoris: [], pages: [FIRST_PAGE], where: {}, vues: { v: VUES_VERSION, page: {}, places: {} }, polices: [] };
   let currentPage = FIRST_PAGE.id;
   const pageOf = id => screen.where[id] ?? screen.pages[0].id;
   const onPage = () => screen.widgets.filter(id => pageOf(id) === currentPage && mounted.has(id)); // un widget payant non affiché (compte Gratuit) ne compte pas
@@ -5262,10 +5277,53 @@ if (!sb) {
     document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'dash/chat-ia.css' }));
     document.body.append(Object.assign(document.createElement('script'), { id: 'chat-ia-js', src: 'dash/chat-ia.js', defer: true }));
   }
+  let stopBonjour;
+  function showBonjour(on) {
+    $('bonjour-banner').hidden = !on;
+    stopBonjour?.();
+    stopBonjour = on ? BONJOUR.render({
+      title: $('title-bonjour'), summary: $('bonjour-bilan'), user: screenUser,
+      peer: id => id === 'ecran' ? screen : stored[id],
+      focusLogs: () => [focusLog(stored.vol), focusLog(stored.minuteur)],
+    }) : null;
+  }
+  function changeBonjour(on) {
+    screen.bonjour = on;
+    showBonjour(on);
+    saveScreen();
+    // La présentation Pages calcule sa hauteur à partir du haut du tableau.
+    dispatchEvent(new Event('resize'));
+  }
+  function askHideBonjour() {
+    const dialog = $('page-dialog');
+    if (document.querySelector('dialog[open]') || !visible($('bonjour-banner'))) return;
+    $('bonjour-banner').focus({ preventScroll: true });
+    $('page-title').textContent = 'Retirer le bandeau Bonjour ?';
+    const actions = el('div', 'actions');
+    actions.append(button('ghost', 'Annuler', () => dialog.close()), button('primary', 'Retirer', () => {
+      dialog.close();
+      changeBonjour(false);
+      focusMenu($('open-add'));
+    }));
+    $('page-slot').replaceChildren(actions);
+    dialog.showModal();
+  }
+  $('bonjour-banner').onkeydown = event => {
+    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ContextMenu' || event.shiftKey && event.key === 'F10') {
+      event.preventDefault();
+      askHideBonjour();
+    }
+  };
+  $('bonjour-banner').oncontextmenu = event => {
+    event.preventDefault();
+    askHideBonjour();
+  };
+
   function showScreen(user) {
     screenUser = user;
     $('setup').hidden = true;
     $('screen').hidden = false;
+    showBonjour(screen.bonjour);
     for (const id of ['open-add', 'open-modes', 'bar-mode', 'favs', 'open-custom']) $(id).hidden = false;
     actualiserCourrier();
     // Page vide : l'invitation reprend les carrés du logo, rangés comme un écran qui se remplit.
@@ -5296,6 +5354,7 @@ if (!sb) {
     };
     if (!modes) {
       modes = window.renzviModes({
+        holdAction: target => target.closest?.('#bonjour-banner') ? askHideBonjour : null,
         pages: () => screen.pages,
         current: () => currentPage,
         show: id => showPage(id),
@@ -5454,7 +5513,7 @@ if (!sb) {
   }
   function drawCatalog(user) {
     const query = plain($('cat-search').value.trim());
-    const found = WIDGETS.filter(w => !query || plain(`${w.title} ${w.desc}`).includes(query));
+    const found = [BONJOUR, ...WIDGETS].filter(w => !query || plain(`${w.title} ${w.desc}`).includes(query));
     const nodes = [];
     const modes = query ? [] : modesRow(user);
     if (modes.length) {
@@ -5475,7 +5534,8 @@ if (!sb) {
         if (verrouille(w.id)) name.append(lockChip());
         const ic = window.renzviIcone?.(w.id);
         if (ic) item.prepend(ic);
-        if (screen.widgets.includes(w.id)) item.append(el('span', 'cat-where', pageOf(w.id) === currentPage ? (screen.pages.length > 1 ? 'Sur cette page' : 'Sur ton écran') : `Sur la page « ${pageName(pageOf(w.id))} »`));
+        if (w === BONJOUR && screen.bonjour) item.append(el('span', 'cat-where', 'En haut du tableau'));
+        else if (screen.widgets.includes(w.id)) item.append(el('span', 'cat-where', pageOf(w.id) === currentPage ? (screen.pages.length > 1 ? 'Sur cette page' : 'Sur ton écran') : `Sur la page « ${pageName(pageOf(w.id))} »`));
         const li = el('li');
         li.append(item);
         list.append(li);
@@ -5526,6 +5586,24 @@ if (!sb) {
     const actions = el('div', 'actions');
     head.append(text, actions, back);
     const stage = el('div', 'stage');
+    if (w === BONJOUR) {
+      const sample = el('div', 'hello');
+      const title = el('h2'), summary = el('p', 'bonjour-bilan');
+      sample.append(title, summary);
+      BONJOUR.render({ title, summary, user, apercu: true, peer: id => EXAMPLES[id]?.(), focusLogs: () => [{}, exampleLog()] });
+      stage.append(sample);
+      const drawAction = () => {
+        const done = button('primary', screen.bonjour ? 'Terminer' : 'Ajouter', () => {
+          if (screen.bonjour) $('add-dialog').close();
+          else { changeBonjour(true); drawCatalog(user); drawAction(); actions.firstChild.focus(); }
+        });
+        if (!screen.bonjour) done.ariaLabel = 'Ajouter : Bonjour';
+        actions.replaceChildren(done);
+      };
+      drawAction();
+      view.replaceChildren(head, stage);
+      return;
+    }
     const redraw = () => { drawPages(); saveScreen(); drawCatalog(user); };
     if (on) {
       stage.append(el('p', 'stage-none', `${w.title} est déjà ${here ? (screen.pages.length > 1 ? 'sur cette page' : 'sur ton écran') : `sur la page « ${pageName(pageOf(w.id))} »`}. Son contenu est gardé si tu le retires.`));
@@ -5872,6 +5950,7 @@ if (!sb) {
     const saved = stored.ecran ?? {};
     const known = id => WIDGETS.some(w => w.id === id);
     screen.widgets = [...new Set(listOf(saved.widgets))].filter(known);
+    screen.bonjour = saved.bonjour !== false;
     screen.done = saved.done === true;
     if (ACCENTS.some(a => a.id === saved.accent) || HEX.test(saved.accent)) screen.accent = saved.accent;
     screen.polices = cleanFonts(saved.polices);

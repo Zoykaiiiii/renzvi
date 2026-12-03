@@ -62,7 +62,9 @@
     const onMove = e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > MOVE_PX) cancelPress(); };
     const onSelect = () => { if (press && String(getSelection()).length) cancelPress(); };
     function onDown(e) {
-      if (press || wheel || e.button !== 0 || !e.isPrimary || ctx.blocked() || !safeTarget(e.target)) return;
+      if (press || wheel || e.button !== 0 || !e.isPrimary || ctx.blocked()) return;
+      const action = ctx.holdAction?.(e.target);
+      if (!action && !safeTarget(e.target)) return;
       if (String(getSelection()).length) return;
       press = { id: e.pointerId, x: e.clientX, y: e.clientY };
       press.show = setTimeout(() => {
@@ -76,6 +78,7 @@
         if (ctx.blocked()) return;
         // Le relâchement qui suit ne doit rien cliquer : ni dessous, ni dans la roue.
         openingTouch = true;
+        if (action) { action(); return; }
         panel.inert = true;
         open(x, y, document.activeElement);
       }, PRESS_MS);

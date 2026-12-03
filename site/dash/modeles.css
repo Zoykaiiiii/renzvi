@@ -1,5 +1,5 @@
 /* Toutes les cartes du registre et leurs miniatures utilisent les mêmes matières. */
-:root[data-modele=verre-poli-v1] :is(.topbar,.widget,.date-calendar-dialog,.focus-history,.q-fiche), [data-apercu-modele=verre-poli-v1] {
+:root[data-modele=verre-poli-v1] :is(.topbar,.hello,.widget,.date-calendar-dialog,.focus-history,.q-fiche), [data-apercu-modele=verre-poli-v1] {
   --surface-modele:rgb(0 0 0 / .64);
   --bord-modele:rgb(255 255 255 / .24);
   --relief-modele:inset 0 1px 0 rgb(255 255 255 / .12), 0 8px 24px rgb(0 0 0 / .16);
@@ -9,15 +9,15 @@
   --edge:rgb(255 255 255 / .32); --field:rgb(0 0 0 / .22); --paper:#30313a;
   --valeur-modele:36px; --poids-modele:700; --icone-modele:18px;
 }
-:root[data-theme=dark][data-modele=verre-poli-v1] body:not(.has-wall) :is(.widget,.topbar) {--surface-modele:rgb(0 0 0 / .20)}
-:root[data-modele=noir-mat-m4] :is(.topbar,.widget,.date-calendar-dialog,.focus-history,.q-fiche,.chill-big,.cahier-import-dialog,.etude-picker), [data-apercu-modele=noir-mat-m4] {
+:root[data-theme=dark][data-modele=verre-poli-v1] body:not(.has-wall) :is(.widget,.topbar,.hello) {--surface-modele:rgb(0 0 0 / .20)}
+:root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget,.date-calendar-dialog,.focus-history,.q-fiche,.chill-big,.cahier-import-dialog,.etude-picker), [data-apercu-modele=noir-mat-m4] {
   --surface-modele:#0a0a0a; --bord-modele:#222323; --relief-modele:none; --flou-modele:none;
   --rayon-modele:16px; --rayon-action:10px;
   --ink:#fafafa; --slate:#a1a1a1; --rule:rgb(250 250 250 / .1);
   --edge:#363636; --field:#101010; --paper:#0a0a0a;
   --valeur-modele:13px; --poids-modele:600; --icone-modele:16px;
 }
-:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) :is(.topbar,.widget,.date-calendar-dialog,.focus-history,.q-fiche),
+:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) :is(.topbar,.hello,.widget,.date-calendar-dialog,.focus-history,.q-fiche),
 :root[data-modele=noir-mat-m4] :is(.chill-big,.cahier-import-dialog,.etude-picker),
 .fini-carte:is([data-apercu-modele=verre-poli-v1],[data-apercu-modele=noir-mat-m4]) {
   color-scheme:dark; --accent:#f2f2f0; --on-accent:#141414; --error:#ffcdc6;
@@ -55,10 +55,10 @@
 #look-modele .fini-carte {border-radius:calc(var(--rayon-modele,var(--r-panel)) / 2);overflow-wrap:anywhere}
 #look-modele strong {color:inherit}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  :root[data-modele=verre-poli-v1] body :is(.widget.glass,.topbar),[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832}
+  :root[data-modele=verre-poli-v1] body :is(.widget.glass,.topbar,.hello),[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832}
 }
 @media (prefers-reduced-transparency:reduce) {
-  :root[data-modele=verre-poli-v1] body :is(.widget.glass,.topbar),[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832;--flou-modele:none}
+  :root[data-modele=verre-poli-v1] body :is(.widget.glass,.topbar,.hello),[data-apercu-modele=verre-poli-v1] {--surface-modele:#262832;--flou-modele:none}
 }
 
 :root[data-modele=verre-poli-v1] .date-calendar-dialog {--surface-modele:#30313a;--accent:#9c3e79;--on-accent:#fff}
@@ -76,7 +76,7 @@
 
 .focus-week-graph, .agenda-reperes, .guide-progress {display:none}
 
-:root[data-modele=noir-mat-m4] :is(.topbar,.widget,.date-calendar-dialog,.focus-history,.q-fiche,.chill-big,.cahier-import-dialog,.etude-picker),
+:root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget,.date-calendar-dialog,.focus-history,.q-fiche,.chill-big,.cahier-import-dialog,.etude-picker),
 .fini-carte[data-apercu-modele=noir-mat-m4] {
   --accent:#e5e5e5; --on-accent:#0a0a0a; --ground:#0a0a0a;
   --field-hover:rgb(250 250 250 / .04); --tint:rgb(250 250 250 / .06);
@@ -207,4 +207,6 @@
 }
 
 :root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .topbar::before {content:none}
-:root[data-modele=noir-mat-m4] .widget .bonjour-bilan {margin:0;color:var(--slate);font-size:13px}
+:root:is([data-modele=verre-poli-v1],[data-modele=noir-mat-m4]) .hello {
+  padding:clamp(14px,2vw,16px) clamp(18px,3vw,24px);border-radius:var(--rayon-modele);
+}
