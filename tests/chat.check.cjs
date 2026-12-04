@@ -191,29 +191,42 @@ const { dispose } = require('./menu.cjs');
     assert.ok(waiting.height < idle.height && waiting.width < idle.width, JSON.stringify({ idle, waiting }));
     const reply = panel(page).locator('[role=log] .chat-ia-reply').first();
     await reply.locator('[data-expression=waiting]').waitFor();
-    const dots = reply.locator('.chat-ia-thought svg');
-    assert.equal(await dots.locator('circle').count(), 3);
-    assert.equal(await dots.evaluate(svg => {
-      svg.setCurrentTime(.25);
-      return [...svg.querySelectorAll('circle')].some(circle => circle.getBBox().y < 9);
-    }), true, 'les points montent pendant la réflexion');
+    const loader = reply.locator('.loading-state');
+    assert.equal(await loader.getByRole('status').textContent(), 'Zvi réfléchit…');
+    const pixels = loader.locator('.loading-state-pixel');
+    assert.equal(await pixels.count(), 9);
+    assert.equal(await pixels.first().evaluate(pixel => getComputedStyle(pixel).animationName), 'pixel-on');
+    await loader.getByText(/^[1-9]\d*\.\d+s$/).waitFor();
     await shot(page, 'zvi-attente');
     await page.mouse.move(20, 20, { steps: 5 });
     assert.ok(Math.abs((await eyes(avatar)).x - .5) < .05);
-    await page.evaluate(() => {
+    const reponse = 'Une réponse complète qui reste lisible quand la phrase dépasse la largeur du panneau.\nLigne suivante.';
+    await page.evaluate(reponse => {
       document.addEventListener('animationstart', event => {
         if (event.animationName !== 'chat-ia-reveal') return;
-        const animation = event.target.getAnimations().find(a => a.animationName === event.animationName);
-        window.zviReveal = animation?.effect.getKeyframes().map(frame => frame.clipPath);
+        const frame = event.target;
+        const animation = frame.getAnimations().find(a => a.animationName === event.animationName);
+        const lines = Number(frame.style.getPropertyValue('--chat-reveal-lines'));
+        const lineHeight = parseFloat(getComputedStyle(frame).lineHeight);
+        const duration = animation.effect.getTiming().duration;
+        animation.pause();
+        const heights = [0, 1.5, lines].map(step => {
+          animation.currentTime = duration * step / lines;
+          return Math.round(frame.getBoundingClientRect().height / lineHeight);
+        });
+        window.zviReveal = { lines, heights };
+        animation.finish();
       }, { passive: true });
-      window.zviRequests[0].resolve('Une réponse complète');
-    });
-    const answer = reply.getByText('Une réponse complète', { exact: true });
-    await reply.locator('[data-expression=speaking]').waitFor();
-    assert.equal(await dots.count(), 0, 'les points disparaissent à la réponse');
+      window.zviRequests[0].resolve(reponse);
+    }, reponse);
+    const answer = reply.locator('.chat-ia-answer');
+    await answer.waitFor();
+    assert.equal(await answer.textContent(), reponse);
+    assert.equal(await loader.count(), 0, 'le loader disparaît à la réponse');
     await page.waitForFunction(() => window.zviReveal);
-    const reveal = await page.evaluate(() => window.zviReveal);
-    assert.deepEqual(reveal, ['inset(0px 100% 0px 0px)', 'inset(0px)']);
+    const { lines, heights } = await page.evaluate(() => window.zviReveal);
+    assert.ok(lines > reponse.split('\n').length, 'les retours à la ligne automatiques comptent');
+    assert.deepEqual(heights, [1, 2, lines], 'la réponse apparaît par lignes entières');
     const characterBox = await box(reply.locator('[data-slot=live-orb]'));
     const answerX = (await box(answer)).x;
     assert.ok(characterBox.x + characterBox.width < answerX, 'Zvi est à gauche de la réponse');

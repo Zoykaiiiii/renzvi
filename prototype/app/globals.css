@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../components/ui/loading-state.css";
 
 @theme inline {
   --color-background: hsl(var(--background));

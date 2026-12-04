@@ -4,9 +4,10 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "tw-animate-css";
+@import "../components/ui/loading-state.css";
 @source "../components/ui/ai-prompt-box.tsx";
 @source "../components/ui/live-orb.tsx";
-@source "../components/ui/message-loading.tsx";
+@source "../components/ui/loading-state.tsx";
 @source "./ChatIA.tsx";
 
 /* Remise à zéro limitée à l'îlot et aux bulles d'aide du composant (portées dans <body>), au plus bas niveau de priorité. */
@@ -73,17 +74,23 @@
   line-height: 24px;
 }
 .chat-ia-reply { max-width: 100%; }
-.chat-ia-thought { display: flex; align-items: center; height: 30px; color: var(--chat-muted); }
+.chat-ia-thought {
+  display: flex; align-items: center; min-height: 30px;
+  --loading-foreground: var(--chat-ink); --loading-muted: var(--chat-muted);
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .chat-ia-reply[data-reveal] { --chat-reveal-time: 720ms; }
-  .chat-ia-reply[data-reveal] .chat-ia-answer { animation: chat-ia-reveal var(--chat-reveal-time) cubic-bezier(.25,.7,.25,1) both; }
+  .chat-ia-reply[data-reveal] .chat-ia-answer-reveal {
+    overflow: clip;
+    animation: chat-ia-reveal clamp(160ms, calc(110ms * var(--chat-reveal-lines, 1)), 1.6s)
+      steps(var(--chat-reveal-lines, 1), jump-start) both;
+  }
   [data-slot=live-orb][data-expression=speaking] { animation: chat-ia-speak 720ms ease-in-out; }
   [data-slot=live-orb][data-expression=limit] { animation: chat-ia-startled 280ms ease-out; }
 }
 @keyframes chat-ia-reveal {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
+  from { max-height: 0; }
+  to { max-height: var(--chat-reveal-height, 0px); }
 }
 @keyframes chat-ia-speak {
   0%, 32%, 64%, 100% { transform: translateY(0) scale(1); }

@@ -1,0 +1,32 @@
+.loading-state {
+  color: var(--loading-muted, var(--color-muted-foreground, currentColor));
+}
+.loading-state-pixel {
+  background: var(--loading-foreground, var(--color-foreground, currentColor));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-state-pixel[data-pulse] {
+    animation-name: pixel-on;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .loading-state-label {
+    background-image: linear-gradient(90deg, currentColor 35%, var(--loading-foreground, var(--color-foreground, currentColor)) 50%, currentColor 65%);
+    background-clip: text;
+    background-size: 200% 100%;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer-text 1.4s linear infinite;
+  }
+}
+
+@keyframes pixel-on {
+  0%, 100% { opacity: 0.12; }
+  50% { opacity: 1; }
+}
+@keyframes shimmer-text {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}

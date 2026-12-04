@@ -3,7 +3,7 @@ import React from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import { PromptInputBox } from "@/components/ui/ai-prompt-box";
 import { LiveOrb, WEBGL_COLORS, type LiveOrbExpression } from "@/components/ui/live-orb";
-import { MessageLoading } from "@/components/ui/message-loading";
+import LoadingState from "@/components/ui/loading-state";
 
 type Historique = { role: "user" | "assistant"; content: string }[];
 type Suite = (signal: AbortSignal) => Promise<Retour>;
@@ -88,6 +88,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
   const launch = React.useRef<HTMLButtonElement>(null);
   const panel = React.useRef<HTMLDivElement>(null);
   const log = React.useRef<HTMLDivElement>(null);
+  const revealText = React.useRef<HTMLSpanElement>(null);
   const follow = React.useRef(true);
   const reading = React.useRef(0); // où on lisait dans le fil à la fermeture
   const id = React.useRef(0);
@@ -174,6 +175,32 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
   React.useLayoutEffect(() => {
     if (follow.current && log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [msgs, attenteId]);
+
+  // On compte les lignes rendues, y compris les retours automatiques, sans découper le texte.
+  React.useLayoutEffect(() => {
+    const text = revealText.current;
+    const frame = text?.parentElement;
+    if (revealId === null || !text || !frame) return;
+    const measure = () => {
+      const height = text.getBoundingClientRect().height;
+      const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
+      const lines = lineHeight > 0 ? Math.max(1, Math.round(height / lineHeight)) : 1;
+      frame.style.setProperty("--chat-reveal-lines", String(lines));
+      frame.style.setProperty("--chat-reveal-height", `${height}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(entries => {
+      if (entries.some(entry => entry.target === text)) measure();
+      if (follow.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+    });
+    observer.observe(text);
+    observer.observe(frame);
+    return () => {
+      observer.disconnect();
+      frame.style.removeProperty("--chat-reveal-lines");
+      frame.style.removeProperty("--chat-reveal-height");
+    };
+  }, [revealId]);
 
   const demander = async (envoi: Envoi, retryId?: number) => {
     if (!repondre || request.current) return;
@@ -288,9 +315,7 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
           <Personnage size={32} {...personnage} />
           <div className="min-w-0 flex-1">
             <h2 id="renzvi-chat-titre" className="text-[15px] font-semibold leading-5">Zvi</h2>
-            <p id="renzvi-chat-statut" role="status" className="text-[13px] leading-[18px] text-[var(--chat-muted)]">
-              {pending ? "Zvi réfléchit…" : repondre ? "" : "Pas encore branché"}
-            </p>
+            {!repondre && <p id="renzvi-chat-statut" role="status" className="text-[13px] leading-[18px] text-[var(--chat-muted)]">Pas encore branché</p>}
           </div>
           <button
             type="button"
@@ -360,11 +385,17 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                     {m.id === avatarId && <Personnage size={30} {...apparence} expression={m.role === "attente" ? "waiting" : m.id === revealId ? "speaking" : "idle"} />}
                   </div>
                   {m.role === "attente" ? (
-                    <span className="chat-ia-thought"><MessageLoading /></span>
+                    <div className="chat-ia-thought">
+                      <LoadingState label={actionsEnCours ? "Zvi applique les changements…" : "Zvi réfléchit…"} variant={actionsEnCours ? "Drive" : "Dots"} />
+                    </div>
                   ) : (
                     <div className="min-w-0">
-                      <p className="chat-ia-answer whitespace-pre-wrap break-words py-1 text-[15px] leading-normal"
-                        onAnimationEnd={() => setRevealId(current => current === m.id ? null : current)}>{m.texte}</p>
+                      <p className="chat-ia-answer whitespace-pre-wrap break-words py-1 text-[15px] leading-normal">
+                        <span className="chat-ia-answer-reveal block"
+                          onAnimationEnd={() => setRevealId(current => current === m.id ? null : current)}>
+                          <span className="block" ref={m.id === revealId ? revealText : undefined}>{m.texte}</span>
+                        </span>
+                      </p>
                       {(m.confirmation || m.choix || m.reessayer || m.annuler) && (
                         <div className="system-message flex flex-wrap gap-3 text-[13px] text-[var(--chat-muted)]">
                           {m.choix?.map(c => <button key={c.portee} type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: c.libelle, suite: c.suite }, m.id)}>{c.libelle}</button>)}
