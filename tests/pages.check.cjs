@@ -219,6 +219,34 @@ const { start } = require('./demo.cjs');
     await context.close();
   }
 
+  // Deux déplacements de suite, alors que le premier widget recouvre le titre du second.
+  {
+    const bac = 'deplacements';
+    const notes = { p: 0, c: 6, r: 0, w: 6, h: 3 };
+    const taches = { ...notes, c: 0, r: 3 };
+    Object.assign(dbOf(bac).rows.ecran, {
+      widgets: ['taches', 'notes'], bonjour: false,
+      vues: { v: 1, places: { pages: { study: { n: 1, d: { notes, taches } } } } },
+    });
+    const { page, context } = await open({ width: 1440, height: 940 }, bac, { reduced: false });
+    await choosePages(page);
+    await page.locator('#layout-edit').evaluate(b => b.click());
+    await page.locator(W('notes')).evaluate(box => {
+      // Fige la retombée pour tester le clic au début de l'animation quel que soit le débit des images.
+      const animate = box.animate.bind(box);
+      box.animate = (frames, options) => {
+        const animation = animate(frames, options);
+        if (options.duration === 200) animation.pause();
+        return animation;
+      };
+    });
+    await dragTo(page, 'notes', 0, 0.48);
+    await dragTo(page, 'taches', 6, 3);
+    await saved(page);
+    assert.deepEqual(places(bac).d, { notes: { ...notes, c: 0 }, taches: { ...taches, c: 6 } });
+    await context.close();
+  }
+
   // G. Un minuteur lancé continue d'une page à l'autre et à travers la vue agrandie ; « Disposer les widgets » et Terminer.
   {
     const { page, context } = await open({ width: 1440, height: 900 }, 'p2');

@@ -472,11 +472,17 @@ window.vuePages = function vuePages(ctx) {
     if (!drop.isConnected) board.append(drop);
     drop.hidden = false;
   }
-  // Glissement fluide vers la nouvelle place : transform seulement.
+  // Glissement vers la nouvelle place sans recalculer la grille.
   function settle(box, before) {
-    const after = box.getBoundingClientRect();
     if (reduced() || !before) return;
-    box.animate([{ transform: `translate(${before.left - after.left}px,${before.top - after.top}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' });
+    const after = box.getBoundingClientRect();
+    const dx = before.left - after.left, dy = before.top - after.top;
+    if (!dx && !dy) return;
+    // Le widget animé peut passer devant le titre d'un voisin qu'on veut saisir.
+    box.animate([
+      { transform: `translate(${dx}px,${dy}px)`, pointerEvents: 'none' },
+      { transform: 'none', pointerEvents: 'none' },
+    ], { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
   function commit(id, q, verb) {
     state.d[id] = q;
