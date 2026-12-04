@@ -73,8 +73,15 @@
 
     const go = button('primary', 'Démarrer', toggle);
     const reset = button('ghost', 'Remettre', resetTimer);
+    const adjust = button('ghost timer-adjust', 'Régler', () => {
+      const editing = body.toggleAttribute('data-timer-settings');
+      adjust.setAttribute('aria-expanded', String(editing));
+      adjust.textContent = editing ? 'Terminer' : 'Régler';
+      if (editing) presets[0][1].focus();
+    });
+    adjust.setAttribute('aria-expanded', 'false');
     const ctrl = el('div', 'ctrl');
-    ctrl.append(go, reset);
+    ctrl.append(go, adjust, reset);
 
     function setDur(sec, from) {
       if (state !== 'idle' || !okDur(sec)) return;
@@ -117,6 +124,12 @@
       fill.style.transform = `scaleX(${1 - rem / (dur * 1000)})`;
       if (state === 'run') document.title = `${text} — Flowzvi`;
       const locked = state !== 'idle';
+      body.toggleAttribute('data-timer-active', locked);
+      if (locked && body.hasAttribute('data-timer-settings')) {
+        body.removeAttribute('data-timer-settings');
+        adjust.setAttribute('aria-expanded', 'false');
+        adjust.textContent = 'Régler';
+      }
       for (const [n, b] of presets) { b.disabled = locked; b.setAttribute('aria-pressed', n * 60 === dur); }
       mm.input.disabled = ss.input.disabled = locked;
       dial.disable(locked);

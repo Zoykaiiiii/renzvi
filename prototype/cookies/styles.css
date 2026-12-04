@@ -1,0 +1,43 @@
+@reference "tailwindcss" source(none);
+@source "../components/ui/cookie-consent.tsx";
+@source "../components/ui/button.tsx";
+@source "../components/ui/field.tsx";
+@source "../components/ui/label.tsx";
+@source "../components/ui/switch.tsx";
+
+@theme inline {
+  --color-card:var(--cc-bg);
+  --color-background:var(--cc-bg);
+  --color-card-foreground:var(--cc-ink);
+  --color-foreground:var(--cc-ink);
+  --color-muted-foreground:var(--cc-muted);
+  --color-primary:var(--cc-ink);
+  --color-primary-foreground:var(--cc-bg);
+  --color-border:var(--cc-border);
+  --color-input:var(--cc-input);
+  --color-accent:var(--cc-hover);
+  --color-accent-foreground:var(--cc-ink);
+}
+.flowzvi-cookie-ui {
+  --cc-bg:#fff;--cc-ink:#202124;--cc-muted:#565a60;--cc-border:#dedfe1;--cc-input:#8a8c90;--cc-hover:#f1f2f3;
+  color-scheme:light;
+  & *, & *::after, & *::before {box-sizing:border-box;border:0 solid;margin:0}
+  & button {padding:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+  & a {color:inherit}
+  & h2 {font:inherit;letter-spacing:normal}
+  @tailwind utilities source(none);
+  & [hidden] {display:none}
+  & [data-slot=cookie-consent] {
+    font-family:Inter,system-ui,sans-serif;line-height:1.45;letter-spacing:normal;
+    max-height:calc(100dvh - 2rem - env(safe-area-inset-bottom));overflow:auto;
+    bottom:max(1rem,env(safe-area-inset-bottom));box-shadow:0 4px 24px rgb(0 0 0 / .12);
+  }
+  & [data-position=fixed] {inset-inline-start:calc(var(--side,0px) + 1rem)}
+  & [data-slot=cookie-consent-actions] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  & [data-slot=cookie-consent-actions] > button {min-height:40px}
+  & [data-slot=cookie-consent]:not([data-expanded]) [data-slot=cookie-consent-manage] {grid-column:1/-1}
+  & [data-expanded] :is([data-slot=cookie-consent-accept-all],[data-slot=cookie-consent-reject-all]) {display:none}
+}
+:root:is([data-theme=dark],[data-modele=noir-mat-m4]) .flowzvi-cookie-ui {
+  color-scheme:dark;--cc-bg:#19191b;--cc-ink:#fafafa;--cc-muted:#b9bbbe;--cc-border:#36373b;--cc-input:#74767b;--cc-hover:#2c2d30;
+}

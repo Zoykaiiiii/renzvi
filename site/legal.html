@@ -47,6 +47,8 @@
 <link rel="stylesheet" href="system-messages.css">
 <link rel="stylesheet" href="dash/language.css">
 <script src="dash/language.js" defer></script>
+<link rel="stylesheet" href="/cookies.css">
+<script src="/cookies.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -203,7 +205,7 @@
         <li><b>Google</b>, seulement si tu choisis « Continuer avec Google ».</li>
         <li><b>jsDelivr</b> fournit un fichier technique de la page de connexion et du dashboard. Il reçoit ton adresse IP.</li>
         <li><b>Whop</b> traitera les paiements, quand une offre payante sera ouverte.</li>
-        <li><b>YouTube et Spotify</b>, seulement quand tu lances une playlist dans le widget prévu. Ces services reçoivent alors ton adresse IP et appliquent leurs propres règles. Pour YouTube, nous utilisons la version sans cookie de pistage (youtube-nocookie.com).</li>
+        <li><b>YouTube et Spotify</b>, quand tu ajoutes un lien ou charges leur lecteur, ainsi que lors de l’affichage des pochettes si tu les autorises. Ces services reçoivent alors ton adresse IP et appliquent leurs propres règles. Pour YouTube, nous utilisons la version sans cookie de pistage (youtube-nocookie.com).</li>
       </ul>
       <p>Nous n'ouvrons pas ton contenu, sauf si tu nous le demandes (par exemple pour t'aider) ou si la loi nous y oblige. Nous ne vendons et ne louons aucune donnée.</p>
       <p>Vercel, Supabase, Google et Whop sont des sociétés américaines. Les transferts éventuels hors de l'Union européenne sont encadrés par les garanties prévues par le RGPD&nbsp;: clauses contractuelles types de la Commission européenne ou cadre de protection des données UE–États-Unis.</p>
@@ -219,8 +221,10 @@
       </ul>
 
       <h3 id="navigateur">Ce qui reste dans ton navigateur</h3>
-      <p>Flowzvi n'utilise pas de cookie publicitaire ni de mesure d'audience. C'est pour ça qu'il n'y a pas de bandeau de cookies.</p>
-      <p>Le site garde dans ton navigateur (stockage local) seulement ce qu'il faut pour fonctionner&nbsp;: ta session de connexion, la dernière page ouverte, le code de parrainage reçu avant ton inscription et tes réglages d'affichage. Ces éléments restent sur ton appareil. Seuls ta session et le code de parrainage sont envoyés à Supabase, pour te reconnaître et enregistrer l'invitation.</p>
+      <p>Flowzvi n'utilise pas de cookie publicitaire ni de mesure d'audience. Le bandeau te permet de choisir si les pochettes de tes playlists peuvent se charger depuis Spotify ou YouTube.</p>
+      <p>Le site garde dans ton navigateur (stockage local) seulement ce qu'il faut pour fonctionner&nbsp;: ta session de connexion, tes préférences de cookies, la dernière page ouverte, le code de parrainage reçu avant ton inscription et tes réglages d'affichage. Ces éléments restent sur ton appareil. Seuls ta session et le code de parrainage sont envoyés à Supabase, pour te reconnaître et enregistrer l'invitation.</p>
+
+      <button type="button" class="btn btn-soft" data-cookie-settings>Modifier mes choix de cookies</button>
 
       <h3 id="droits">Tes droits</h3>
       <p>Tu peux à tout moment demander à voir tes données, les corriger, les effacer, en recevoir une copie dans un format lisible, t'opposer à un usage ou le faire limiter. Tu peux aussi indiquer ce que tu veux qu'il advienne de tes données après ton décès.</p>
@@ -233,7 +237,7 @@
       <h3>Changements</h3>
       <p>Si cette page change sur un point important, nous te prévenons sur le site ou par email avant que le changement s'applique.</p>
 
-      <p class="updated">Mis à jour le 21 novembre 2026.</p>
+      <p class="updated">Mis à jour le 4 décembre 2026.</p>
     </section>
   </div>
 </main>

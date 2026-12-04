@@ -59,6 +59,7 @@ html::-webkit-scrollbar{display:none}
 [data-widget=minuteur] .body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px}
 [data-widget=minuteur] .choices{justify-self:center}
 .timer-dial{max-width:240px}
+.timer-adjust{display:none}
 [data-widget=minuteur] .focus-time,[data-widget=minuteur] .bar{display:none}
 .timer-manual{display:grid;justify-items:center;gap:6px;width:100%}
 .timer-fields{display:flex;align-items:center;gap:6px}

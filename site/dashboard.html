@@ -1059,6 +1059,8 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <link rel="stylesheet" href="dash/focus-history.css">
 <link rel="stylesheet" href="dash/modeles.css">
 <link rel="stylesheet" href="dash/motion.css">
+<link rel="stylesheet" href="/cookies.css">
+<script src="/cookies.js" defer></script>
 </head>
 <body class="renzvi-dashboard">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><rect id="renzvi-square" width="9" height="9" rx="3" fill="currentColor"/></defs></svg>
@@ -1178,6 +1180,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
   </div>
   <div class="acct-foot">
     <div data-language-picker></div>
+    <a class="link" href="/legal.html#navigateur">Confidentialité et cookies</a>
     <button class="out" id="logout" type="button">Se déconnecter</button>
     <p class="msg" id="logout-msg" role="alert"></p>
   </div>
@@ -2884,7 +2887,10 @@ const WIDGETS = [
       note.hidden = true;
       const slot = el('div');
 
+      let refreshCover;
+      const onCookies = () => refreshCover?.();
       function drawForm() {
+        refreshCover = null;
         const input = Object.assign(el('input'), { type: 'text', placeholder: 'Lien Spotify ou YouTube', ariaLabel: 'Lien de ta playlist Spotify ou YouTube', autocomplete: 'off', maxLength: 300 });
         const form = el('form', 'add');
         form.noValidate = true;
@@ -2912,21 +2918,28 @@ const WIDGETS = [
       function drawCard() {
         const name = NAME[current.provider];
         const kind = `${name} · ${KIND[current.kind]}`;
-        const blank = () => el('div', 'pl-cover');
-        let cover = blank();
-        if (current.thumb) {
-          // Pas de « referrer » envoyé avec l'image, et si elle ne charge plus on garde un carré neutre.
-          cover = Object.assign(el('img', 'pl-cover'), { src: current.thumb, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
-          cover.onerror = () => cover.replaceWith(blank());
-        }
+        const cover = el('div', 'pl-cover');
         const label = el('div');
         label.append(el('p', 'pl-title', current.title || kind), ...(current.title ? [el('p', 'pl-info small', kind)] : []));
         const consent = el('div', 'pl-head');
         consent.append(cover, label);
-        const why = el('p', 'pl-info small', (current.thumb
-          ? `La pochette et le titre viennent de ${name} : à chaque ouverture de ton écran, ${name} reçoit ton adresse IP. Le lecteur, lui, n'est chargé qu'après ton clic, et ${name} peut alors utiliser ses cookies.`
-          : `Le lecteur est fourni par ${name} et rien n'est chargé avant ton clic. En le chargeant, ${name} reçoit ton adresse IP et peut utiliser ses cookies.`)
-          + (current.provider === 'spotify' ? ' En général, sans compte Spotify connecté dans ce navigateur, tu n\'entends que des extraits de 30 secondes.' : ' YouTube peut afficher des publicités.'));
+        const why = el('p', 'pl-info small');
+        function updateCover() {
+          const allowed = current.thumb && window.flowzviPlaylistCovers?.();
+          const old = consent.firstElementChild;
+          if (allowed && old.tagName !== 'IMG') {
+            const image = Object.assign(el('img', 'pl-cover'), { alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
+            image.onerror = () => image.replaceWith(cover);
+            image.src = current.thumb;
+            old.replaceWith(image);
+          } else if (!allowed && old !== cover) old.replaceWith(cover);
+          why.textContent = (allowed
+            ? `La pochette vient de ${name}, qui reçoit ton adresse IP à son affichage. Le lecteur se charge à ta demande et peut utiliser des cookies.`
+            : `Le lecteur est fourni par ${name} et rien n'est chargé avant ton clic. En le chargeant, ${name} reçoit ton adresse IP et peut utiliser ses cookies.`)
+            + (current.provider === 'spotify' ? " En général, sans compte Spotify connecté dans ce navigateur, tu n'entends que des extraits de 30 secondes." : ' YouTube peut afficher des publicités.');
+        }
+        updateCover();
+        refreshCover = updateCover;
         const actions = el('div', 'pl-actions');
         let frame = null;
         const load = button('primary', 'Charger le lecteur', () => {
@@ -2963,6 +2976,8 @@ const WIDGETS = [
       }
       draw();
       body.append(note, slot);
+      window.addEventListener('flowzvi:cookies', onCookies);
+      return () => window.removeEventListener('flowzvi:cookies', onCookies);
     },
   },
   {

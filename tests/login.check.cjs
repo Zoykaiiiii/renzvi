@@ -92,6 +92,9 @@ async function open(browser, base, options = {}, query = '') {
 // Ouvre le dashboard déjà connecté, avec des données de départ.
 async function openDashboard(browser, base, options, rows, prepare) {
   const context = await browser.newContext(options);
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('flowzvi:cookies')) localStorage.setItem('flowzvi:cookies', JSON.stringify({ necessary: true, playlistCovers: true }));
+  });
   await context.addInitScript(session => (localStorage.setItem('sb-xjkmztfsyyccveaeyzov-auth-token', session), localStorage.setItem('renzvi:vue-defaut', 'grille')), JSON.stringify({ access_token: JWT, refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: { ...USER, user_metadata: { full_name: 'Léa Martin' } } }));
   const seed = { ecran: ALL_WIDGETS, ...rows };
   if (seed.ecran === null) delete seed.ecran; // premier lancement
@@ -1013,7 +1016,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.equal(await w.locator('iframe').count(), 0, 'le lecteur n\'est pas chargé avant le clic');
     assert.ok(seen.some(u => u.startsWith('https://open.spotify.com/oembed?') && u.includes(encodeURIComponent(`https://open.spotify.com/playlist/${SP}`))), 'titre demandé à l\'ajout');
     assert.ok(!seen.some(u => /\/embed\//.test(u)), 'aucun lecteur chargé avant le clic');
-    assert.match(await w.innerText(), /à chaque ouverture de ton écran, Spotify reçoit ton adresse IP/);
+    assert.match(await w.innerText(), /Spotify, qui reçoit ton adresse IP à son affichage/);
     assert.match(await w.innerText(), /30 secondes/);
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
     assert.deepEqual(db.rows.playlist, { provider: 'spotify', kind: 'playlist', id: SP, title: 'Peaceful Piano', thumb: 'https://i.scdn.co/image/abc' });

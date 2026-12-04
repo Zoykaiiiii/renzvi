@@ -32,6 +32,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="stylesheet" href="/dash/session-landing.css" />
         <Script src="/dash/session-landing.js" strategy="afterInteractive" />
         <link rel="stylesheet" href="/dash/language.css" />
+        <link rel="stylesheet" href="/cookies.css" />
+        <Script src="/cookies.js" strategy="afterInteractive" />
         {children}
         <Script src="/dash/ouvrir-espace.js" strategy="beforeInteractive" />
         <Script src="/dash/language.js" strategy="lazyOnload" />

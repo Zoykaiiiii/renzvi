@@ -61,6 +61,8 @@ const b=o=>btoa(JSON.stringify(o)).replace(/=+$/,'').replace(/\\+/g,'-').replace
 const user={id:sub,aud:'authenticated',role:'authenticated',email:'lea@exemple.fr',app_metadata:q.has('videoXL')?{fonds_video_xl:true}:{},user_metadata:{full_name:'Léa Martin'},created_at:'2026-11-03T00:00:00Z'};
 const session=JSON.stringify({access_token:b({alg:'HS256'})+'.'+b({sub,exp:4102444800,role:'authenticated'})+'.sig',refresh_token:'r',token_type:'bearer',expires_in:3600,expires_at:4102444800,user});
 for(const k of ['sb-127-auth-token','sb-localhost-auth-token'])localStorage.setItem(k,session);
+// Les tests de comptes existants simulent un refus antérieur. La démo interactive et ?cookies=1 gardent la première visite.
+if(${require.main !== module}&&!q.has('cookies')&&!localStorage.getItem('flowzvi:cookies'))localStorage.setItem('flowzvi:cookies',JSON.stringify({necessary:true,playlistCovers:false}));
 // Les anciens tests sont écrits pour la grille : elle reste la disposition de la démo, sauf avec ?pages=1 (la disposition de tout le monde).
 if(q.has('pages'))localStorage.removeItem('renzvi:vue-defaut');else localStorage.setItem('renzvi:vue-defaut','grille');})()</script>`;
 
