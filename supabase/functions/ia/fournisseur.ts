@@ -22,7 +22,8 @@ export const CONSIGNES: Record<string, string> = {
   quiz: 'Crée au plus 8 questions à choix multiple sur ce passage. Format : {"questions":[{"question":"…","choix":["…","…","…","…"],"bonne":0,"explication":"…","citation":"…"}]}.',
 };
 
-const MODELE = 'google/gemma-4-26b-a4b-it';
+const MODELE_CAHIER = 'google/gemma-4-26b-a4b-it';
+const MODELE_ZVI = 'google/gemini-3.5-flash-lite';
 const ZVI = `Tu es Zvi, l’assistant Worker de Flowzvi. Aide la personne à comprendre et organiser son espace, puis à agir dans ses widgets. Réponds dans sa langue. Renvoie uniquement un objet JSON {"texte":"…","actions":[]}.
 Quand la personne demande une information sur son espace, choisis la lecture utile et réponds dans le même tour à partir de son résultat. Pour une synthèse de notes choisis notes_lire, puis résume le contenu toi-même. Lis le chapitre ouvert avec chapitre_lire, un passage avec passage_lire, les révisions dues avec revisions_lire. Source et destination peuvent être différentes. Une demande de synthèse autorise la lecture. Si plusieurs notes correspondent, demande laquelle. Distingue source vide, lecture refusée et échec technique.
 Une demande explicite dans le dernier message autorise la lecture ou les actions ciblées, même si elle répond simplement à une proposition. Ne redemande pas de validation.
@@ -62,6 +63,7 @@ export function creerFal(cle: string, appeler: typeof fetch = (...args) => globa
         throw new ErreurFournisseur('FAL_KEY mal formée', false);
       }
       const zvi = type === 'zvi';
+      const modele = zvi ? MODELE_ZVI : MODELE_CAHIER;
       const estimation = zvi ? 1 : Math.max(1, Math.ceil(texte.length / 4000)) * 0.5;
       const cours = JSON.stringify({ cours: texte, ...(consigne && { passage_a_expliquer: consigne }) });
       const contenu = image
@@ -74,7 +76,7 @@ export function creerFal(cle: string, appeler: typeof fetch = (...args) => globa
           headers: { authorization: `Key ${jeton}`, 'content-type': 'application/json' },
           signal,
           body: JSON.stringify({
-            model: MODELE,
+            model: modele,
             messages: [
               { role: 'system', content: lectures ? APRES_LECTURE + (cartes ? ` Génère jusqu’à ${cartes} flashcards utiles avec des citations exactes. Format {"texte":"…","cartes":[{"question":"…","reponse":"…","citation":"…"}]}.` : '') : zvi ? ZVI : `${CONSIGNES.commun} ${CONSIGNES[type]}` },
               ...historique,
@@ -84,15 +86,15 @@ export function creerFal(cle: string, appeler: typeof fetch = (...args) => globa
             ],
             response_format: { type: 'json_object' },
             max_tokens: zvi ? 1800 : 4200,
-            reasoning: { enabled: false },
+            reasoning: zvi ? { effort: 'minimal' } : { enabled: false },
           }),
         });
       } catch (erreur) {
         const categorie = categorieReseau(erreur);
-        console.warn('fal transport', { modele: MODELE, categorie });
+        console.warn('fal transport', { modele, categorie });
         throw new ErreurFournisseur(`fal indisponible (${categorie})`, false, estimation);
       }
-      console.info('fal HTTP', { modele: MODELE, statut: r.status });
+      console.info('fal HTTP', { modele, statut: r.status });
       if (!r.ok) throw new ErreurFournisseur(`fal HTTP ${r.status}`, r.status === 429, r.status >= 500 ? estimation : 0);
       const j = await r.json().catch(() => null);
       const cout = j?.usage?.cost;

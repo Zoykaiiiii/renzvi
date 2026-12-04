@@ -170,7 +170,7 @@ test('fal commun au Cahier et à Zvi, Worker vérifié avant tout appel et image
   const fournisseur = creerFal('  Key cle-id:\u200b\ncle-test ', (_url, options) => {
     assertEquals(new Headers(options?.headers).get('authorization'), 'Key cle-id:cle-test');
     const demande = JSON.parse(String(options?.body));
-    assertEquals(demande.model, 'google/gemma-4-26b-a4b-it');
+    assertEquals(demande.response_format, { type: 'json_object' });
     appels.push(demande);
     const sortie = demande.messages[0].content.startsWith('Tu es Zvi')
       ? { texte: 'Je peux ajouter cette tâche.', action: { type: 'tache', valeur: 'Réviser' } }
@@ -197,7 +197,11 @@ test('fal commun au Cahier et à Zvi, Worker vérifié avant tout appel et image
   assertEquals(photo.resultat.action, null);
   const sortie = await appel('jeton-lea', { type: 'resume', texte: TEXTE, travail: id() }, o);
   assertEquals(sortie.resultat.points[0].source.debut, 0);
-  assertEquals(appels.length, 3);
+  assertEquals(appels.map(({ model, reasoning }) => [model, reasoning]), [
+    ['google/gemini-3.5-flash-lite', { effort: 'minimal' }],
+    ['google/gemini-3.5-flash-lite', { effort: 'minimal' }],
+    ['google/gemma-4-26b-a4b-it', { enabled: false }],
+  ]);
   const delai = id();
   const lenteur = creerFal('cle-id:cle-test', () => new Promise(() => {}));
   assertEquals((await appel('jeton-sans', { ...chat, travail: delai }, outils(lenteur, { delaiMs: 10 }))).statut, 502);
