@@ -10,8 +10,10 @@
   --valeur-modele:36px; --poids-modele:700; --icone-modele:18px;
 }
 :root[data-theme=dark][data-modele=verre-poli-v1] body:not(.has-wall) :is(.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.topbar,.hello) {--surface-modele:rgb(0 0 0 / .20)}
-:root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.date-calendar-dialog,.focus-history,.q-fiche,.chill-big), [data-apercu-modele=noir-mat-m4] {
+:root[data-modele=noir-mat-m4], [data-apercu-modele=noir-mat-m4] {
   --surface-modele:#0a0a0a; --bord-modele:#222323; --relief-modele:none; --flou-modele:none;
+}
+:root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.date-calendar-dialog,.focus-history,.q-fiche,.chill-big), [data-apercu-modele=noir-mat-m4] {
   --rayon-modele:16px; --rayon-action:10px;
   --ink:#fafafa; --slate:#a1a1a1; --rule:rgb(250 250 250 / .1);
   --edge:#363636; --field:#101010; --paper:#0a0a0a;
@@ -45,6 +47,19 @@
   & :is([role=alert],[role=status],.system-message,.timer-note) {font:500 14px/20px var(--font-interface)}
 }
 :root[data-modele=noir-mat-m4] .widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])) .ghost {background:transparent}
+/* Les vitrines de Study prennent le Noir mat tout en gardant la mise en page de leurs aperçus. */
+:root[data-modele=noir-mat-m4] .widget:is([data-widget=cahier],[data-widget=etude]):not(.cahier-open,.etude-open,.etude-sheet) {
+  background:var(--surface-modele); border-color:var(--bord-modele); box-shadow:var(--relief-modele);
+  -webkit-backdrop-filter:var(--flou-modele); backdrop-filter:var(--flou-modele);
+  & > :is(.head,.body,.edit) {
+    color-scheme:dark;
+    --ink:#fafafa; --slate:#a1a1a1; --edge:#363636; --field:#101010;
+    --ground:var(--surface-modele); --paper:var(--ground);
+    --accent:#e5e5e5; --on-accent:var(--ground);
+    --tint:rgb(250 250 250 / .06); --field-hover:rgb(250 250 250 / .04); --press:var(--tint);
+    color:var(--ink);
+  }
+}
 #look-modele {grid-template-columns:repeat(3,minmax(0,1fr))}
 #look-modele .theme-btn {min-width:0}
 #look-modele .theme-name {overflow-wrap:anywhere;min-height:2.5em;line-height:1.2}

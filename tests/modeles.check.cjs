@@ -37,9 +37,10 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     const classic = await surface();
     const studyCards = () => page.locator('#board :is([data-widget=cahier],[data-widget=etude])').evaluateAll(cards => cards.map(el => {
       const style = getComputedStyle(el), title = getComputedStyle(el.querySelector('.head h2'));
-      return [style.backgroundColor, style.backdropFilter, style.padding, title.font];
+      return [style.backgroundColor, style.backdropFilter, style.padding, title.font, title.color];
     }));
     const studyLook = await studyCards();
+    assert.equal(studyLook.length, 2);
     const luminance = rgb => rgb.map(byte => {
       const c = byte / 255;
       return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
@@ -67,7 +68,10 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
         await cdp.detach();
       }
       await closeCustom(page);
-      assert.deepEqual(await studyCards(), studyLook, 'Cahier et Mon espace Study gardent leur présentation');
+      const expectedStudyLook = id === 'noir-mat-m4'
+        ? studyLook.map(([, , padding, font]) => [color, 'none', padding, font, 'rgb(250, 250, 250)'])
+        : studyLook;
+      assert.deepEqual(await studyCards(), expectedStudyLook, 'Le Noir mat change seulement la palette des vitrines Study');
       assert.ok(await node.evaluate(el => el.isConnected && el.value === 'Brouillon de tâche'));
       await timer.getByRole('button', { name: 'Pause' }).waitFor();
       assert.equal(await surface(), color);
@@ -102,7 +106,9 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
         assert.equal(await greeting.evaluate(el => getComputedStyle(el).backgroundColor), color);
         const cards = await page.locator('#board .widget[data-widget]').evaluateAll(els => els.map(el => [el.dataset.widget, getComputedStyle(el).backgroundColor]));
         assert.deepEqual(cards.map(([id]) => id).sort(), [...ids].sort());
-        for (const [widget, background] of cards) if (!['cahier', 'etude'].includes(widget)) assert.equal(background, color, widget);
+        for (const [widget, background] of cards) {
+          if (id === 'noir-mat-m4' || !['cahier', 'etude'].includes(widget)) assert.equal(background, color, widget);
+        }
         const palette = await card.evaluate(el => [
           getComputedStyle(el).color, getComputedStyle(el.querySelector('.bfields dt')).color,
         ]);
