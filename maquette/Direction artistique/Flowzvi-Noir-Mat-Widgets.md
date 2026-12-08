@@ -1,65 +1,63 @@
-# Flowzvi — Refonte des widgets Noir mat
+# Flowzvi — Modèles par widget
 
 ## Prompt détaillé pour Codex
 
-### Références à ouvrir
+### Références
 
-1. Ouvre **`maquette/Direction artistique/Flowzvi-Noir-Mat-Canevas-Widgets.html`** dans un navigateur. Parcours les six canevas via le sélecteur. Ils montrent la déclinaison visuelle sur 38 cartes, y compris les familles Focus, Study, Organisation, Quotidien, Détente et Atelier.
-2. Ouvre **`maquette/Direction artistique/Flowzvi-Noir-Mat-Reference-Wensity.png`**. Compare son calendrier à taille réelle au premier canevas. Ce PNG fait foi pour la silhouette, la typographie, la densité et les états. Le HTML fait foi pour la manière de transposer ces détails aux widgets. Consulte en complément le [calendrier Wensity sur 21st.dev](https://21st.dev/@wensity/components/calendar).
+1. Ouvre **`maquette/Direction artistique/Flowzvi-Noir-Mat-Canevas-Widgets.html`** dans un navigateur. Choisis un widget dans la liste et compare ses variantes côte à côte. Le canevas propose trois variantes pour Tâches, Temps de focus et Minuteur focus, et deux pour les autres widgets présentés.
+2. Ouvre **`maquette/Direction artistique/Flowzvi-Noir-Mat-Reference-Wensity.png`** à taille réelle. Le calendrier Wensity fixe la densité, la typographie, la géométrie et les états de Noir mat. La capture sert uniquement de référence visuelle.
 
-Cette version enrichie fixe la DA du modèle **Noir mat**. Les exemples dessinés et les données de démonstration illustrent la composition des widgets. L’apparence reste proche du calendrier Wensity même après ajout de visuels.
+### Deux réglages indépendants
 
-### Périmètre du travail
+| Réglage | Portée | Effet |
+|---|---|---|
+| **Finition** | Dashboard | Classique, Verre poli ou Noir mat. Pilote la matière, les couleurs, la bordure et les états. |
+| **Modèle** | Instance de widget | Composition du contenu de cette carte. Chaque widget expose ses variantes compatibles dans sa propre personnalisation. |
 
-Applique cette refonte à l’intérieur des widgets réels du dashboard Flowzvi lorsque **Noir mat** est actif. Commence par **Tâches**, **Temps de focus** et **Minuteur focus**. Étends les mêmes primitives à l’ensemble du registre, y compris les variantes grandes, compactes et les modules chargés à la demande. Garde des dispositions adaptées aux différents types de données. Le canevas montre six regroupements pour comparer les rendus.
+Dans les réglages globaux, présente les trois finitions existantes avec leurs libellés actuels. Réutilise les clés enregistrées et la normalisation actuelle pour préserver l’apparence des écrans existants. Si l’interface globale appelle actuellement ce choix « Modèle », renomme son libellé en « Finition » sans imposer de migration de données.
 
-Travaille dans l’architecture actuelle de `site/`. Pars du registre et de la personnalisation dans `site/dashboard.html`, puis de `site/dash/modeles.css` et des feuilles propres aux widgets. Pour le minuteur, lis `site/dash/minuteur.js` et `site/dash/comet-dial.js`. Pour Temps de focus, réutilise `site/dash/focus-history.js` et son calcul existant. Réutilise les icônes de Flowzvi et les composants déjà présents.
+Dans le menu ou les réglages d’un widget, ajoute **Modèle** avec les variantes propres à son type. Affiche le nom et un aperçu du même contenu dans chaque variante. L’utilisateur peut choisir **Cadran** pour son minuteur, **Liste** pour une instance de Tâches et **Échéances** pour une autre. Le changement de finition laisse chaque modèle sélectionné. Chaque variante hérite des tokens de la finition active.
 
-Dans **Personnaliser → Modèle**, branche le rendu sur le choix existant `noir-mat-m4`. Conserve son identifiant et la persistance actuelle. Présente **Classique**, **Verre poli** et **Noir mat** comme les trois choix de modèle. Garde les anciennes préférences lisibles, notamment les comptes qui ont déjà enregistré une finition. La refonte concerne la coque et la composition des cartes sous Noir mat. La grille personnalisée, les positions, les données, les brouillons et les actions viennent du dashboard réel.
+### Catalogue et première tranche
 
-### Tokens et densité
+Prends les widgets disponibles dans le catalogue réel. Vérifie le registre dans `site/dashboard.html` et ses filtres d’accès. Les widgets réservés au labo restent hors du catalogue public. Respecte les accès Pro. Exclue **Calendrier**, **Dépenses**, **Mes dépenses** et **Mes abonnements** de cette refonte. Les dates présentes dans les vrais widgets continuent d’utiliser leurs contrôles existants.
 
-Dérive les couleurs d’interaction des tokens de premier plan et de fond. Les hexadécimaux ci-dessous sont les repères mesurés dans le PNG de référence. Les dimensions viennent du code du calendrier et de son échelle standard.
+Développe en premier les trois widgets validés ci-dessous. Le canevas montre des pistes pour les autres widgets du catalogue. Étends leur prise en charge à partir du même mécanisme, en retenant les variantes qui correspondent aux données et aux actions réellement disponibles. Toute carte garde sa source de données et son moteur actuel.
 
-| Rôle | Valeur |
+| Widget | Variantes à livrer |
 |---|---|
-| Surface de widget | `#0A0A0A`, opaque, sans flou et sans ombre |
-| Bordure de coque et séparations | `1px solid #222323` pour la coque, filet fin dérivé du premier plan pour les lignes |
-| Texte principal et secondaire | `#FAFAFA` et `#A1A1A1` |
-| Contenu hors contexte | Texte secondaire à 40 % d’opacité |
+| **Tâches** | **Liste** affiche case, intitulé et échéance alignés. **Échéances** organise la lecture en groupes selon les dates réelles, avec une place pour les tâches sans échéance. **Vue rapide** montre les compteurs et les premières tâches, avec accès à la liste complète. Garde l’ajout, la modification de date, la suppression, la provenance Gmail et les autres actions existantes. |
+| **Temps de focus** | **Essentiel** met le total hebdomadaire et la période au premier plan. **Semaine** ajoute les sept barres, à données réelles et base commune, avec le jour inspecté en clair. **Détail** montre le total et le jour le plus actif, lorsque l’historique le permet. Toutes les variantes donnent accès à l’historique existant. |
+| **Minuteur focus** | **Cadran** centre le compte à rebours dans l’anneau et place les préréglages au-dessus. **Horizontal** place le cadran à gauche et les réglages et actions à droite, avec repli vertical si nécessaire. **Compact** montre le temps et les préréglages sur un bloc court. Les trois variantes gardent le même moteur de minuteur, ses préréglages de 15, 25 et 50 min, sa saisie minutes/secondes et ses contrôles de session. |
+
+### Primitives de finition Noir mat
+
+Les couleurs sont mesurées dans la capture Wensity. Les dimensions viennent du composant et de son échelle standard. Utilise des variables sémantiques pour fournir l’équivalent dans les autres finitions.
+
+| Rôle | Noir mat |
+|---|---|
+| Surface et bordure | Fond opaque `#0A0A0A`, bordure `1px solid #222323`, sans flou ni ombre |
+| Texte | Principal `#FAFAFA`, secondaire `#A1A1A1`, hors contexte à 40 % du secondaire |
 | Sélection pleine | `#E5E5E5` sur texte `#0A0A0A` |
-| Survol | 4 % de la couleur du premier plan sur fond transparent |
-| Sélection douce | 6 % de la couleur du premier plan sur fond transparent |
-| Survol d’une sélection pleine | 90 % de la couleur de sélection, mélangée au fond |
+| Survol et sélection douce | 4 % et 6 % de la couleur du premier plan sur fond transparent |
 | Focus clavier | Anneau de 2 px, premier plan à 45 % |
-| Accent d’information | `#0EA5E9` pour un point d’événement de 4 px lorsque cet état existe |
-| Rayon de coque | `1rem` (16 px à la taille de référence) |
-| Rayon des contrôles | `.625rem` (10 px), avec forme circulaire pour les dates et autres éléments ronds |
-| Espacement | 12 px de marge intérieure, échelle interne de 2, 4 et 8 px |
-| En-tête | Hauteur de référence 28 px, écart de 4 px, marge de 8 px sous l’en-tête |
-| Icônes de navigation | Zone de 28 × 28 px, pictogramme de 16 px au trait proche de 1,9 px |
-| Date active | Disque de 32 × 32 px |
-| Transition de couleur | 150 ms |
+| Accent d’information | Point de 4 px en `#0EA5E9` lorsqu’un vrai indicateur est nécessaire |
+| Géométrie | Coque 16 px, contrôles 10 px, 12 px de marge intérieure, échelle interne de 2, 4 et 8 px |
+| En-tête | Hauteur de référence 28 px, écart de 4 px, marge de 8 px en dessous |
+| Typographie | 13 px pour les titres, libellés et valeurs, 11 px pour les détails. Titres graisse 500, approche de `-.01em`. Valeurs importantes graisse 600 et chiffres tabulaires. |
+| Mouvement | Couleur 150 ms. Bascule directionnelle de 12 px et 180 ms avec `cubic-bezier(.23,1,.32,1)`. Fondu seul de 120 ms avec mouvement réduit. |
 
-Utilise la sans-serif d’interface Flowzvi. La source Wensity hérite de son thème. La maquette HTML utilise une sans-serif système. Titres, libellés, commandes, données chiffrées et valeurs restent à **13 px**. Le titre prend la graisse 500 et une approche de `-.01em`. Une valeur importante prend la graisse 600 et des chiffres tabulaires. Les métadonnées sont à **11 px** avec un contraste suffisant. Garde une graisse normale pour le texte courant. La hiérarchie vient du poids, du contraste, du placement et du visuel utile.
+Garde la sans-serif d’interface Flowzvi. La maquette utilise une sans-serif système. Les messages d’erreur et de statut utilisent la police d’interface fixe. Les graphiques compacts, cadrans, miniatures et couvertures servent à reconnaître une donnée ou un contenu. Branchement sur les vrais contenus et médias. Les chiffres, horaires et intitulés du canevas sont des exemples.
 
-La largeur de 300 px appartient au calendrier de référence. Les autres widgets gardent les formats de grille Flowzvi. Le padding et le rayon restent cohérents. Pour les contrôles à date, conserve le disque de sélection et une cible utilisable au toucher. Garde les libellés entiers ou fais-les revenir à la ligne.
+### Intégration dans le code
 
-### Refonte visuelle des widgets
+- Déclare les modèles autorisés par type de widget. Utilise des identifiants stables, par exemple `liste`, `echeances` et `rapide` pour Tâches. Pour une instance existante ou un identifiant inconnu, utilise la composition actuelle comme choix de repli.
+- Enregistre le modèle dans les préférences d’apparence existantes, à la granularité de l’instance. Les widgets qui acceptent plusieurs exemplaires gardent des choix indépendants. Sauvegarde le modèle via le flux actuel de persistance du dashboard. L’état métier d’une carte reste dans sa source normale.
+- Réutilise la même coque de widget, les mêmes données et les mêmes gestionnaires. Change la disposition et la densité par des compositions partagées quand c’est possible. La sélection d’un modèle préserve les positions, tailles, données, brouillons, échéances et sessions en cours.
+- Utilise la grille et les attributs existants dans `site/dashboard.html` et `site/dash/modeles.css`. Le moteur du minuteur vit dans `site/dash/minuteur.js`. Les données et périodes de l’historique vivent dans `site/dash/focus-history.js`. Étends la couche de présentation sans dupliquer ces moteurs.
 
-Les visuels complètent la donnée réelle. Utilise des formes au trait, des graphiques lisibles et des miniatures en niveaux de gris issues du contenu. Réserve illustrations et médias aux widgets qui en bénéficient. Garde des filets fins, une surface mate, une seule action visuellement dominante et des repères doux pour les commandes secondaires. Les croquis, photos et chiffres du HTML servent d’exemples de rendu. Branche les cartes sur les données du produit.
+### Validation
 
-- **Tâches**. Lignes régulières avec case, intitulé et colonne d’échéance. Mets les titres au premier plan. Une tâche terminée se lit par la coche et le texte barré. Une échéance dépassée reste claire par son libellé. Sur les cartes étroites, fais revenir l’échéance sous l’intitulé. Garde l’ajout, la modification de date, la suppression, la provenance Gmail et les autres actions existantes.
-- **Temps de focus**. Présente le total réel avec la période et un petit graphique de sept jours quand la largeur le permet. Les barres ont une base commune, les jours se lisent à 11 px et le jour inspecté ressort en aplat. « Historique » ouvre le panneau existant avec les périodes et le détail. Les valeurs sont calculées depuis les journaux Flowzvi, y compris les sessions de Vol de focus et de Minuteur.
-- **Minuteur focus**. Garde le cadran du moteur actuel, avec un anneau mince, un repère de position et le temps centré. Aligne les préréglages 15, 25 et 50 min dans une piste discrète. Le préréglage actif reprend le contraste de la date sélectionnée. L’action Démarrer, Pause ou Reprendre ressort. Garde la remise à zéro, la saisie minutes/secondes et l’état d’une session en cours.
-- **Calendrier et Agenda**. Calque l’en-tête du calendrier, les sept colonnes et le disque de sélection. Dans Agenda, la petite bande de jours situe la période et les horaires s’alignent dans une colonne stable. Respecte les événements, les périodes et la date réelle du widget.
-- **Vol de focus**. Garde le vrai billet, son trajet, sa durée, son talon et le geste « Déchirer et décoller ». Un aperçu monochrome du hublot peut accompagner un format assez large. Les données du billet et le départ restent au premier plan.
-- **Cahier, Étude, Révisions, Notes et Lecture**. Utilise une miniature de couverture ou de document pour identifier le contenu actif, un schéma réduit pour les légendes, un arbre léger pour les cours et une barre de progression quand elle correspond à des données existantes. Montre le cours, le chapitre et « Reprendre ». Les notes gardent une surface de lecture sobre. La vue ouverte donne accès au document et à la navigation réelle.
-- **Quotidien**. Les courses reprennent les cases et les intitulés du registre. Les dépenses utilisent une synthèse chiffrée et un graphique monochrome si les données l’alimentent. Les abonnements alignent le montant et la prochaine date. Garde les widgets de repas et de journée reliés à leurs fonctions existantes.
-- **Détente et Atelier**. Utilise un anneau fin pour la respiration, une forme d’onde ou un niveau utile pour l’audio et des aperçus monochromes lorsque le média appartient au widget. Un puzzle présente une partie de sa grille, un tangram ses pièces et les autres cartes une miniature ou un pictogramme discret qui explique le contenu. Sépare la teinte du thème des données et des médias d’origine.
-
-### Mise en œuvre partagée et contrôle final
-
-Expose les styles de coque, titre, valeur, libellé, filet, sélection, focus et action par des variables ou primitives partagées. Les futurs widgets doivent pouvoir les réutiliser. Utilise les contrôles natifs et les interactions existantes du projet. Les messages système héritent de la sans-serif d’interface fixe. Garde les états vides et d’erreur lisibles. En cas de changement de vue directionnel, utilise un glissement de 12 px et un fondu de 180 ms avec `cubic-bezier(.23,1,.32,1)`. En mouvement réduit, utilise un simple fondu de 120 ms.
-
-Valide d’abord les trois widgets prioritaires côte à côte avec le calendrier, à **zoom 100 %**. Compare le poids du titre, la bordure, la taille des commandes et le rythme des lignes. Teste ensuite tous les widgets du registre dans leurs formats disponibles, dont une grille mobile de 320 px et un titre long. Vérifie la sélection, la lisibilité et le focus clavier avec un contraste d’au moins 4,5:1 pour les textes utiles. Confirme que le changement de modèle et le rechargement préservent les données, les brouillons et les séances en cours. Exécute les vérifications existantes de personnalisation, de dashboard mobile et de focus.
+1. Affiche deux instances de Tâches avec deux modèles différents. Change la finition globale et vérifie que les deux compositions restent sélectionnées. Recharge l’écran et vérifie la persistance.
+2. Bascule entre les trois modèles de Minuteur pendant une session et vérifie le temps restant, la pause et la remise à zéro. Compare les trois rendus de Temps de focus aux mêmes données d’historique.
+3. Vérifie la liste de modèles disponible par widget, le repli pour une préférence ancienne et le respect du catalogue public. Contrôle les formats étroits, un titre de 80 caractères, les états vides, le focus clavier et les contrastes. Lance les vérifications existantes de personnalisation, de dashboard mobile et de focus.
