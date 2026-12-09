@@ -28,7 +28,7 @@ type Part = {
   body?: { data?: string; attachmentId?: string }
   parts?: Part[]
 }
-export type Message = { id: string; snippet?: string; internalDate?: string; labelIds?: string[]; payload?: Part }
+export type Message = { id: string; threadId?: string; snippet?: string; internalDate?: string; labelIds?: string[]; payload?: Part }
 export type Thread = { id: string; snippet?: string; messages?: Message[] }
 export const header = (message: Message | undefined, name: string) =>
   message?.payload?.headers?.find(field => field.name.toLowerCase() === name)?.value ?? ''

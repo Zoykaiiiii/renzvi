@@ -27,12 +27,13 @@ export async function extraitsGmail(userId: string, recherche: string, session: 
       try {
         const message = await read<Message>(`messages/${encodeURIComponent(id)}?format=full`, signal)
         const content = await messageContent(message, read, signal)
+        const { threadId } = message
         return {
           de: header(message, 'from').slice(0, 300), objet: header(message, 'subject').slice(0, 300),
           date: header(message, 'date').slice(0, 300),
           extrait: (content.filter(part => typeof part === 'string').join('\n') || message.snippet || '').slice(0, 2500),
-          lien: /^[a-z0-9_-]+$/i.test(message.threadId) && access.email
-            ? `https://mail.google.com/mail/u/${encodeURIComponent(access.email)}/#inbox/${message.threadId}` : undefined,
+          lien: typeof threadId === 'string' && /^[a-z0-9_-]+$/i.test(threadId) && access.email
+            ? `https://mail.google.com/mail/u/${encodeURIComponent(access.email)}/#inbox/${threadId}` : undefined,
         }
       } catch (error) {
         if (error instanceof GmailError && error.status === 404) return null

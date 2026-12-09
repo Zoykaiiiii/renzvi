@@ -18,6 +18,7 @@ test('Zvi consulte Gmail sur demande confirmée, avec la lecture autorisée', as
     const key = 'flowzvi:mail-permissions:demo-simple-zvimail';
     const permissions = read => page.evaluate(([key, read]) => localStorage.setItem(key, JSON.stringify({read, send:'allow'})), [key,read]);
     let session = { status: 'missing' }, empty = false, sessions = 0, reads = 0, summaryRequest;
+    let threadId = 'thread-1';
     const summariesSaved = [], queries = [], sent = [];
     const outils = {
       utilisateur: async () => 'demo-simple-zvimail',
@@ -61,7 +62,7 @@ test('Zvi consulte Gmail sur demande confirmée, avec la lecture autorisée', as
         return route.fulfill({json:{messages:empty ? [] : [{id:'1'}]}});
       }
       assert.equal(url.pathname, '/gmail/v1/users/me/messages/1');
-      await route.fulfill({json:{id:'1', threadId:'thread-1', payload:{mimeType:'text/plain', headers:[{name:'Subject',value:'Rendez-vous'},{name:'From',value:'Léa'}],
+      await route.fulfill({json:{id:'1', threadId, payload:{mimeType:'text/plain', headers:[{name:'Subject',value:'Rendez-vous'},{name:'From',value:'Léa'}],
         body:{data:Buffer.from('Rendez-vous à 14 h.').toString('base64url')}}}});
     });
     await page.goto(srv.url + '/dashboard.html?profil=simple&bac=zvimail');
@@ -110,9 +111,11 @@ test('Zvi consulte Gmail sur demande confirmée, avec la lecture autorisée', as
     assert.equal(await panel.getByRole('link',{name:'Rendez-vous',exact:true}).getAttribute('href'),
       'https://mail.google.com/mail/u/worker%40example.test/#inbox/thread-1');
 
+    threadId = undefined;
     await ask('j’ai quoi aujourd’hui ?');
     await panel.getByText(/Le rendez-vous passe à 14 h/).waitFor();
     assert.equal(queries.at(-1),'newer_than:7d');
+    assert.equal(await panel.locator('li.chat-ia-reply').last().locator('a[href*="#inbox/"]').count(), 0);
     assert.equal(await panel.getByText(/Source inventée/).count(),0);
     assert.equal(sent.length,0,'la synthèse Gmail ne déclenche aucun envoi');
     await ask('Est-ce que tu peux envoyer à lea@example.test ?');
