@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowDown, ChevronDown, Maximize2, Minimize2, X } from 'lucide-react'
 import { header, listThreads, messageContent, type MailContent, type Message, type Thread } from '../components/ui/gmail-client'
 import EmailApplication01, { MAIL_FOLDERS, type Email } from '@/components/ui/shadcn-studio-email-application-01'
-import { PermissionChoices, savedChoices, type Choice, type Choices } from './permissions'
+import { PermissionChoices, saveChoices, savedChoices, type Choice, type Choices } from './permissions'
 import { prepareMessage, type PendingDraft } from './send'
 import { useGmailSession, type GmailReturn, type GmailSessionRequest } from './session'
 function messageDate(raw?: string) {
@@ -46,9 +46,10 @@ type Props = {
   gmailIcon: string
   addTask: (subject: string, source: string) => Promise<void>
   onClose: () => void
+  onReadRevoked?: () => void
 }
 
-export default function Courrier({ userId, configured, requestSession, returned, gmailIcon, addTask, onClose }: Props) {
+export default function Courrier({ userId, configured, requestSession, returned, gmailIcon, addTask, onClose, onReadRevoked }: Props) {
   const [expanded, setExpanded] = useState(false)
   const gmail = useGmailSession(configured, requestSession, returned)
   const { email, error } = gmail
@@ -232,7 +233,8 @@ export default function Courrier({ userId, configured, requestSession, returned,
     const next = { ...choices, [permission]: value }
     setSaved(next)
     if (permission === 'send' && value === 'deny' && confirmSend) closeSendConsent()
-    try { localStorage.setItem(key, JSON.stringify(next)) } catch {}
+    saveChoices(key, next)
+    if (permission === 'read' && value !== 'allow') onReadRevoked?.()
     return next
   }
 
@@ -390,7 +392,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
               <label><input type="checkbox" checked={autoImages} onChange={event => setAutoImages(event.target.checked)} /> Toujours afficher les images distantes</label>
               {((choices.read === 'allow' && !gmail.read) || (choices.send === 'allow' && !gmail.send)) &&
                 <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorize()}>Continuer avec Google</button>}
-              <button type="button" className="courrier-control" disabled={gmail.busy} onClick={gmail.disconnect}>
+              <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => { onReadRevoked?.(); void gmail.disconnect() }}>
                 {gmail.busy ? 'Déconnexion…' : 'Déconnecter de Mail'}
               </button>
               {error && <p role="alert">{error}</p>}

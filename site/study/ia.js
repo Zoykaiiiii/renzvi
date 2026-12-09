@@ -39,10 +39,10 @@ async function iaPrecedent(sb, type, cle) {
   const { data } = await sb.from('ia_travaux').select('id,resultat,created_at').eq('type', type).eq('cle', cle).eq('etat', 'reussi').order('created_at', { ascending: false }).limit(1);
   return data?.[0] ?? null;
 }
-async function iaDemander(sb, corps, signal) {
+async function iaDemander(sb, corps, signal, utilisateurAttendu) {
   const { data } = await sb.auth.getSession();
   const jeton = data?.session?.access_token;
-  if (!jeton) return { ok: false, raison: 'session', message: IA_MESSAGES.session };
+  if (!jeton || (utilisateurAttendu && data.session.user.id !== utilisateurAttendu)) return { ok: false, raison: 'session', message: IA_MESSAGES.session };
   try {
     const r = await fetch(`${SUPABASE_URL}/functions/v1/ia`, { method: 'POST', signal, headers: { authorization: `Bearer ${jeton}`, apikey: SUPABASE_KEY, 'content-type': 'application/json' }, body: JSON.stringify(corps) });
     const j = await r.json().catch(() => ({ ok: false, raison: r.status === 401 ? 'session' : 'fournisseur' }));

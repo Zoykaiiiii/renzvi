@@ -56,14 +56,14 @@ export function objetValide(brute: unknown): Record<string, unknown> {
   return s;
 }
 
-export function planValide(brute: unknown, avecImage = false) {
+export function planValide(brute: unknown, texteSeul = false) {
   const s = objetValide(brute);
   const texte = typeof s.texte === 'string' ? s.texte.trim().slice(0, 4000) : '';
   if (!texte) throw new SortieInvalide('message absent');
-  const actions = avecImage ? [] : actionsZvi(s);
+  const actions = texteSeul ? [] : actionsZvi(s);
   const question = typeof s.question === 'string' ? s.question.trim() : '';
   const action = actions.length === 1 && actions[0].valeur ? actions[0] : null;
-  return { texte, actions, action, ...(!avecImage && s.reprise === true && { reprise: true }),
+  return { texte, actions, action, ...(!texteSeul && s.reprise === true && { reprise: true }),
     ...(/^[^.!?\r\n]{1,499}\?$/.test(question) && { question }) };
 }
 

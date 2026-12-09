@@ -4,6 +4,8 @@ Le projet Next.js utilise déjà shadcn, Tailwind CSS et TypeScript. Dans `proto
 
 Depuis `prototype/`, exécuter `npm ci` puis `npm run build:courrier` après une modification du composant ou de `courrier/styles.css`. Les fichiers générés `site/dash/courrier.js` et `site/dash/courrier.css` sont chargés à la première ouverture de Mail.
 
+Dans le chat Worker, « Résume mes mails non lus » propose le bouton « Lire avec Zvi ». Après confirmation, le navigateur utilise la permission de lecture de Mail et transmet à l’IA l’expéditeur, l’objet, la date et jusqu’à 2 500 caractères de texte pour chacun des cinq derniers messages correspondant à la demande dans la boîte de réception. Le briefing du jour utilise la permission de lecture pour relever les changements utiles dans les cinq derniers messages reçus dans la semaine. Les réponses peuvent contenir des liens vers les messages Gmail. Un envoi exige une demande explicite, une adresse de destinataire et la permission d’envoi de Mail. Pour publier cette intégration, déployer la fonction `ia` et les fichiers du dashboard ensemble.
+
 ## Activer Gmail
 
 Dans Google Cloud, activer l’API Gmail et ajouter `https://renzvi.vercel.app/gmail-retour.html` aux URI de redirection autorisés du client OAuth **Application Web**. Ajouter les comptes de test si l’écran de consentement est en mode Test. La balise `flowzvi-gmail-client-id` de `site/dashboard.html` autorise le module pour le domaine indiqué. Le build de `prototype/` accepte une autre configuration publique via `FLOWZVI_GMAIL_CLIENT_ID`. [Configuration OAuth Google](https://developers.google.com/identity/protocols/oauth2/web-server)

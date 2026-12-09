@@ -20,6 +20,7 @@
   grid-template:"top top" auto "sub sub" auto "main margin" minmax(0,1fr) "note note" auto "foot foot" auto / minmax(0,1fr) auto}
 .carnet-top[hidden],.carnet-subbar[hidden],.carnet-side[hidden],.carnet-margin[hidden],.carnet-pane[hidden],.carnet-foot[hidden],.carnet-bar[hidden],.carnet-layer[hidden],.cahier-view[hidden]{display:none}
 .widget.cahier-open :is(button,input,textarea,select,a,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.widget.cahier-open :is(.carnet-top,.carnet-subbar,.carnet-foot,.carnet-side) :is(button,a){touch-action:manipulation}
 .widget.cahier-open svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 
 /* En-tête : retour, fil, Personnaliser, signet, fermer */
@@ -177,7 +178,8 @@
 .carnet-foot-tools .carnet-tool{gap:4px;padding-inline:6px}
 .carnet-count{font-size:15px;font-weight:500;white-space:nowrap}
 .carnet-progress{height:4px;border-radius:4px;background:var(--rule);overflow:hidden}
-.carnet-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .3s}
+.carnet-progress i{display:block;height:100%;border-radius:inherit;background:var(--accent);transform:scaleX(0);transform-origin:left}
+@media (prefers-reduced-motion:no-preference){.carnet-progress i{transition:transform .3s}}
 .carnet-next{grid-column:3;justify-self:end;display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:500;white-space:nowrap;cursor:pointer}
 .carnet-next:hover{background:var(--tint)}
 .carnet-next[hidden]{display:none}

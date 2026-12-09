@@ -50,7 +50,7 @@ export function intentionZvi(texte: string, contexte: Contexte) {
   const passage = /\b(?:ce|le|un) passage\b/.test(t);
   const lectures: ActionZvi[] = [];
   if (notes) lectures.push({type:'notes_lire', ...(clarification && {perimetre:clarification}), ...(cible && {cible}), ...(uneNote && {une:true})});
-  else if (synthese && !passage && (contexte.cours || /\b(?:chapitre|cours)\b/.test(t))) lectures.push({type:'chapitre_lire'});
+  else if (synthese && !passage && !/\b(?:gmail|(?:e-?)?mails?|courriels?)\b/.test(t) && (contexte.cours || /\b(?:chapitre|cours)\b/.test(t))) lectures.push({type:'chapitre_lire'});
   if (cartes || synthese && passage) lectures.push({type:'passage_lire', ...(cible && {cible}), ...(passage && {selectionRequise:true})});
   if (revisions) lectures.push({type:'revisions_lire'});
   if (aujourd) lectures.push({type:'taches_aujourdhui'});

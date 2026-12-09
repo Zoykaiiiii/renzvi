@@ -187,6 +187,8 @@ body.cahier-lock>[inert]{opacity:0}
 .cahier-page-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:12px 0 4px}
 .cahier-page-row .cahier-page{margin:0}
 .cahier-page-originale{font-size:inherit;min-height:32px}
+.cahier-page-originale[aria-busy=true],.cahier-figure-thumb[aria-busy=true]{opacity:.6;cursor:progress}
+.cahier-page-originale,.cahier-figure-thumb,.cahier-image-tools button,.cahier-image-zoom button{touch-action:manipulation}
 .cahier-illustre{margin-block:4px 12px}
 .cahier-figures{min-width:0}
 .cahier-figure{margin:8px 0 12px;max-width:420px}

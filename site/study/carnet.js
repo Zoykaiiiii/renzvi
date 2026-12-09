@@ -12,7 +12,8 @@ const CARNET = { quote: 2000, note: 4000, signet: 80, colors: [['jaune', 'jaune'
 
 // Le passage du lecteur en (page, position, longueur) → un Range dans son bloc de texte ; null s'il n'est pas affiché.
 function carnetRange(reader, page, pos, length) {
-  const blocks = [...reader.querySelectorAll('.cahier-block')].filter(b => +b.dataset.page === page && b.firstChild);
+  if (!Number.isInteger(page)) return null;
+  const blocks = [...reader.querySelectorAll(`.cahier-block[data-page="${page}"]`)].filter(b => b.firstChild);
   const contains = (b, offset) => +b.dataset.start <= offset && offset < +b.dataset.start + b.firstChild.length;
   const start = blocks.find(b => contains(b, pos)) ?? blocks.find(b => +b.dataset.start + b.firstChild.length === pos);
   if (!start) return null;
@@ -798,20 +799,23 @@ window.cahierCarnet = function cahierCarnet(api) {
   function signetHere() {
     const r = reader();
     if (!r || tab !== 'cours') return null;
-    const box2 = r.getBoundingClientRect();
+    let visible;
     return marks.find(m => {
       if (m.kind !== 'signet' || m.lost || !here(m)) return false;
       const range = carnetRange(r, m.page, posOf(m), 1);
       if (!range) return false;
       const b = range.getBoundingClientRect();
-      return b.bottom > box2.top && b.top < box2.bottom;
+      visible ??= r.getBoundingClientRect();
+      return b.bottom > visible.top && b.top < visible.bottom;
     }) ?? null;
   }
   function drawSignet() {
     const on = signetHere(), c = api.course();
     signetBtn.disabled = !c?.text_chars || tab !== 'cours' || !reader();
-    signetBtn.setAttribute('aria-pressed', !!on);
-    signetBtn.ariaLabel = on ? 'Retirer le signet de cet endroit' : 'Ajouter un signet ici';
+    if (signetBtn.getAttribute('aria-pressed') !== String(!!on)) {
+      signetBtn.setAttribute('aria-pressed', !!on);
+      signetBtn.ariaLabel = on ? 'Retirer le signet de cet endroit' : 'Ajouter un signet ici';
+    }
   }
   async function toggleSignet() {
     const on = signetHere(), r = reader();
@@ -988,7 +992,8 @@ window.cahierCarnet = function cahierCarnet(api) {
     const c = api.course(), r = reader(), n = c?.chapters.length || 1;
     const lu = r && r.scrollHeight > r.clientHeight ? r.scrollTop / (r.scrollHeight - r.clientHeight) : 0;
     const pct = Math.round(Math.min(1, (api.chapter() + lu) / n) * 100);
-    fill.style.width = `${pct}%`;
+    if (progress.getAttribute('aria-valuenow') === String(pct)) return;
+    fill.style.transform = `scaleX(${pct / 100})`;
     progress.setAttribute('aria-valuenow', pct);
   }
   let ticking = false;

@@ -7,7 +7,42 @@ const dansTachesZvi = /\b(?:(?:dans|vers|sur|a) (?:la liste de |mes |les |tes |l
 const dansNotesZvi = /\b(?:dans|vers|sur|a) (?:le widget |mes |les |tes |ma |mets )?notes?\b|\b(?:mes|mets) notes?\b/;
 const copieNotesZvi = /\b(?:ces idees|(?:ces|les|tes) (?:quatre|\d+) idees|ta (?:derniere )?reponse|note (?:moi )?(?:tout|tt)(?: (?:cela|ca))?)\b/;
 const moisZvi = 'janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre'.split(' ');
+const moisEnZvi = 'january february march april may june july august september october november december'.split(' ');
 const aliasOutilZvi = { note: 'notes_ajouter', tache: 'tache_creer', mode: 'mode_ouvrir', cours: 'cours_ouvrir' };
+const outilCompteZvi = type => ['compte_ajouter', 'compte_modifier', 'tache_vers_compte'].includes(type);
+const jourCorrigeZvi = / (?:plutot|instead|rather)(?: (?:stp|svp|please))?$/;
+const anglaisZvi = texte => /\b(?:open|move|create|add|my|today|instead|first class|send|retry|countdown|save|please|reschedule|what|schedule)\b/.test(texteZvi(texte));
+
+function briefingZvi({jour, minutes, agenda, taches, compte, anglais, trajet, agendaSeul}) {
+  const dire = (fr,en) => anglais ? en : fr;
+  const evenements = Q.occurrences(listOf(agenda?.events).map(Q.nettoyerEvenement).filter(Boolean), jour, jour);
+  const libelle = ({e,debut,fin}) => [e.t, e.all ? dire('toute la journée','all day')
+    : debut === jour ? e.h1 : fin === jour ? dire('jusqu’à ','until ') + e.h2 : '', e.lieu].filter(Boolean).join(' · ');
+  if (trajet) {
+    const cours = evenements.find(({e,debut}) => debut === jour && !e.all && /\b(?:cours|classe|td|tp|class|lecture|seminaire|seminar)\b/.test(texteZvi(e.t)));
+    const source = cours ? dire('Premier cours dans ton Agenda : ','First class in your calendar: ') + libelle(cours) + '.'
+      : agenda ? dire('Aucun cours avec une heure n’est identifié dans ton Agenda aujourd’hui.', 'Your calendar has no identifiable class with a time today.')
+        : dire('Je n’ai pas pu consulter ton Agenda.', 'I couldn’t read your calendar.');
+    return source + '\n\n' + dire('Flowzvi n’a pas de point de départ enregistré ni de source de transport connectée pour calculer le trajet.',
+      'Flowzvi has no saved departure point or connected transit source to calculate your route.');
+  }
+  const ouvertes = listOf(taches?.items).filter(t => t && !t.done && t.text && Q.valide(t.due) && t.due <= jour);
+  const retards = ouvertes.filter(t => t.due < jour);
+  const dues = ouvertes.filter(t => t.due === jour);
+  const decompte = listOf(compte?.items).filter(e => e?.date === jour && e.title);
+  const maintenant = evenements.filter(o => o.fin > jour || o.e.all || Q.minutes(o.e.h2) >= minutes);
+  const prochain = maintenant.find(o => !o.e.all && o.debut === jour) ?? maintenant[0];
+  const rubrique = (titre, lignes) => lignes.length ? [titre, ...lignes.slice(0,5).map(l => '• ' + l)].join('\n') : '';
+  const manque = [!agenda && dire('Agenda', 'Calendar'), !agendaSeul && !taches && dire('Tâches','Tasks'), !agendaSeul && !compte && dire('Compte à rebours','Countdowns')].filter(Boolean);
+  const lignes = [prochain && dire('Prochain rendez-vous : ','Next appointment: ') + libelle(prochain) + '.',
+    rubrique(dire('À faire aujourd’hui','Due today'),dues.map(t => t.text)),
+    rubrique(dire('En retard','Overdue'),retards.map(t => t.text)),
+    rubrique(dire('Agenda aujourd’hui','Calendar today'),evenements.filter(o => o !== prochain).map(libelle)),
+    rubrique(dire('Échéances aujourd’hui','Countdowns due today'),decompte.map(e => e.title))].filter(Boolean);
+  if (!lignes.length && (!manque.length || agenda || taches || compte)) lignes.push(dire('Rien de prévu aujourd’hui dans les sources consultées.', 'Nothing is due today in the sources I could check.'));
+  if (manque.length) lignes.push(dire('Lecture indisponible : ', 'Couldn’t read: ') + manque.join(', ') + '.');
+  return lignes.join('\n\n');
+}
 
 function signatureOutilsZvi(actions) {
   return JSON.stringify(actions.map(action => Object.entries(action).filter(([,v]) => v !== undefined).sort(([a],[b]) => a.localeCompare(b))));
@@ -46,7 +81,7 @@ const dateCompteValide = iso => typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/
   && new Date(iso + 'T12:00:00Z').toJSON()?.slice(0, 10) === iso;
 
 function dateZvi(texte, jour, repere, jourPartiel) {
-  const t = texteZvi(texte);
+  const t = texteZvi(texte).replace(jourCorrigeZvi, '');
   const iso = t.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
   if (iso) return { date: dateCompteValide(iso) ? iso : null, extrait: iso };
   const ecrire = (an, mois, n, extrait) => {
@@ -54,13 +89,15 @@ function dateZvi(texte, jour, repere, jourPartiel) {
     return { date: dateCompteValide(date) ? date : null, extrait };
   };
   const lettre = new RegExp('\\b(\\d{1,2})(?:er)? (' + moisZvi.join('|') + ')(?: (\\d{4}))?\\b').exec(t);
+  const anglais = new RegExp('\\b(' + moisEnZvi.join('|') + ') (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?\\b').exec(t);
   const nombre = /\b(\d{1,2})[/.](\d{1,2})(?:[/.](\d{4}))?\b/.exec(t);
-  const m = lettre || nombre;
+  const m = lettre || nombre || anglais;
   if (m) {
-    const mois = lettre ? moisZvi.indexOf(m[2]) + 1 : Number(m[2]);
+    const mois = lettre ? moisZvi.indexOf(m[2]) + 1 : anglais ? moisEnZvi.indexOf(m[1]) + 1 : Number(m[2]);
     const an = Number(m[3] || jour.slice(0, 4));
-    const date = ecrire(an, mois, m[1], m[0]);
-    return !m[3] && date.date && date.date < jour ? ecrire(an + 1, mois, m[1], m[0]) : date;
+    const n = anglais ? m[2] : m[1];
+    const date = ecrire(an, mois, n, m[0]);
+    return !m[3] && date.date && date.date < jour ? ecrire(an + 1, mois, n, m[0]) : date;
   }
   const jours = 'lundi mardi mercredi jeudi vendredi samedi dimanche'.split(' ');
   const semaine = /\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)( de la semaine prochaine| prochain)?\b/.exec(t);
@@ -69,9 +106,9 @@ function dateZvi(texte, jour, repere, jourPartiel) {
     const delta = semaine[2] === ' de la semaine prochaine' ? brut + 7 : (brut + 7) % 7;
     return { date: Q.plus(jour, delta || (semaine[2] ? 7 : 0)), extrait: semaine[0] };
   }
-  const relatif = /\b(apres-demain|demain|aujourd'hui)\b/.exec(t);
-  if (relatif) return { date: Q.plus(jour, { 'apres-demain': 2, demain: 1, "aujourd'hui": 0 }[relatif[1]]), extrait: relatif[0] };
-  const jourSeul = /^(?:(?:non|nan|plutot|finalement)[ ,]+)?(?:la date (?:c'est |est )?|(?:c'est|pour|avant) )?(?:le )?(\d{1,2})(?:er)?(?: (?:stp|svp|s'il te plait))?[.!?]*$/.exec(t);
+  const relatif = /\b(apres-demain|demain|aujourd'hui|day after tomorrow|tomorrow|today)\b/.exec(t);
+  if (relatif) return { date: Q.plus(jour, { 'apres-demain': 2, demain: 1, "aujourd'hui": 0, 'day after tomorrow':2,tomorrow:1,today:0 }[relatif[1]]), extrait: relatif[0] };
+  const jourSeul = /^(?:(?:non|nan|plutot|finalement|no)[ ,]+)?(?:la date (?:c'est |est )?|(?:c'est|pour|avant) )?(?:(?:le|the) )?(\d{1,2})(?:er|st|nd|rd|th)?(?: (?:stp|svp|s'il te plait|please))?[.!?]*$/.exec(t);
   if (jourSeul) return repere
     ? ecrire(repere.slice(0, 4), repere.slice(5, 7), jourSeul[1], jourSeul[0])
     : { date: null, extrait: jourSeul[0], jour: Number(jourSeul[1]) };
@@ -99,7 +136,7 @@ function actionCompteZvi(action, segment, jour, repere) {
   const date = dateZvi(segment, jour, repere);
   // Le modèle signale aussi les formulations de date que le calculateur civil ne connaît pas.
   // Une mention de date est nécessaire pour accepter ce résultat.
-  const dateModele = /\b(?:le \d+|avant |echeance |pour le |la meme date|ce jour|d'ici|fin d[eu]|dans \d+ jours)\b/.test(segment) && dateCompteValide(action.date);
+  const dateModele = /\b(?:le \d+|avant |echeance |pour le |la meme date|ce jour|d'ici|fin d[eu]|dans \d+ jours|\b(?:by|before|on) |monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.test(segment) && dateCompteValide(action.date);
   return { ...action, date: date ? date.date : dateModele ? action.date : undefined };
 }
 
@@ -120,7 +157,7 @@ const autreActionCompteZvi = t => /^(?:je veux (?:voir|supprimer|modifier) |ouvr
   .test(t.replace(dansCompteZvi, '').trim());
 
 function filtrerOutilsZvi(actions, segments, jour, repere) {
-  const route = type => type === 'compte_ajouter' ? 'compte' : /^notes?(?:_|$)/.test(type) ? 'notes' : /^taches?(?:_|$)/.test(type) ? 'taches' : null;
+  const route = type => outilCompteZvi(type) || type.startsWith('compte_') ? 'compte' : /^notes?(?:_|$)/.test(type) ? 'notes' : /^taches?(?:_|$)/.test(type) ? 'taches' : null;
   const positions = new Set(), signatures = new Set(), uniques = new Set(), valides = [];
   const aCompte = segments.some(s => s.destination === 'compte');
   const aNotes = segments.some(s => s.destination === 'notes');
@@ -136,9 +173,11 @@ function filtrerOutilsZvi(actions, segments, jour, repere) {
       : candidats.find(s => s.i === segment);
     if (!clause || (a.apres != null && !positions.has(a.apres))) continue;
     if (a.type === 'compte_ajouter' && autreActionCompteZvi(clause.texte)) continue;
+    if (aCompte && ['compte_ajouter','tache_supprimer'].includes(a.type)
+      && segments.some(s => /\b(?:deplac\w*|transfer\w*|bascul\w*|move)\b/.test(s.texte))) continue;
     if (aCompte && ['notes_modifier','note_reecrire','note_supprimer','notes_supprimer'].includes(a.type)
       && !/\b(?:reecris|reformule|retravaille|remplace|corrige|modifie|supprime|efface|retire)\b/.test(clause.texte)) continue;
-    const action = a.type === 'compte_ajouter' ? actionCompteZvi(a, clause.texte, jour, repere) : a;
+    const action = outilCompteZvi(a.type) ? actionCompteZvi(a, clause.texte, jour, repere) : a;
     if (action.type === 'tache_creer' && aCompte) {
       const date = dateZvi(clause.texte, jour, repere);
       if (date?.date) action.echeance = date.date; else delete action.echeance;
@@ -160,11 +199,13 @@ function filtrerOutilsZvi(actions, segments, jour, repere) {
 
 // Un identifiant par intention, conservé pour chaque tentative. Les reçus et les
 // instantanés des confirmations sont détenus par le serveur, jamais par le modèle.
-function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, synchroniser, resoudre, appliquer, ajouterCompte }) {
+function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, synchroniser, resoudre, appliquer, compte, element, ouvrirMail, lienNotes }) {
   const precedente = historique.findLast(m => m.role === 'assistant')?.content;
   const copier = copieNotesZvi.test(texteZvi(demande));
   const ajoutNote = a => ['notes_ajouter', 'notes_creer'].includes(a.type);
   const uneNote = actions.filter(ajoutNote).length === 1;
+  const anglais = anglaisZvi(demande);
+  const direct = a => ['agenda_ajouter','agenda_modifier','agenda_supprimer','compte_supprimer','mail_ouvrir'].includes(a.type);
   const plan = actions.map(a => {
     const { source, apres, ...action } = a;
     const { type } = action;
@@ -175,7 +216,7 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
     return { action, apres, id: crypto.randomUUID(), etat: 'pret', message: '' };
   });
   const ciblee = e => ['note_supprimer', 'note_reecrire'].includes(e.action.type);
-  const libelle = a => a.type === 'compte_ajouter' ? 'Compte à rebours' : a.type === 'tache_creer' ? 'Tâche « ' + a.texte + ' »'
+  const libelle = a => outilCompteZvi(a.type) ? 'Compte à rebours' : a.type === 'tache_creer' ? 'Tâche « ' + a.texte + ' »'
     : /^notes?_/.test(a.type) ? 'Notes' : a.type.replaceAll('_', ' ');
   const refus = {
     reseau: 'connexion interrompue, réessaie pour vérifier le résultat.',
@@ -186,13 +227,21 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
   };
   function echec(etape, r) {
     etape.etat = 'echec';
-    etape.message = libelle(etape.action) + ' — ' + (r.message || refus[r.raison] || 'action non exécutée.');
+    const erreursAnglaises = {reseau:'Connection interrupted. Retry to check the result.',conflit:'The item changed. Check it before trying again.',introuvable:'No matching item was found.',offre:'This needs the Worker plan.'};
+    etape.message = anglais ? (erreursAnglaises[r.raison] ?? r.message ?? 'The action did not go through.')
+      : libelle(etape.action) + ' — ' + (r.message || refus[r.raison] || 'action non exécutée.');
     etape.raison = r.raison;
     if (['conflit','expire','expiration','perime'].includes(r.raison)) {
       delete etape.ticket;
       delete etape.cible;
       etape.id = crypto.randomUUID();
     }
+  }
+  function cibleInvalide(etape, r) {
+    if (!r.choix?.length) { echec(etape,r); return; }
+    etape.etat = 'note';
+    etape.choix = r.choix;
+    etape.message = r.message;
   }
   async function appeler(operation, etape, signal, args, scope) {
     return rpc({ p_operation: operation, p_id: etape.id, ...(args && {p_outil: etape.action.type, p_args: args}),
@@ -201,8 +250,10 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
   async function executer(etape, signal) {
     let r;
     try {
-      r = etape.action.type === 'compte_ajouter'
-        ? await ajouterCompte(etape.id, etape.action, signal)
+      r = outilCompteZvi(etape.action.type)
+        ? await compte(etape.id, etape.action, signal)
+        : etape.action.type === 'mail_ouvrir' ? await ouvrirMail(signal)
+        : direct(etape.action) ? await element(etape.cible, signal)
         : await appliquer(etape.action, () => appeler('executer', etape, signal), signal);
     }
     catch { r = { ok: false, raison: 'reseau' }; }
@@ -210,6 +261,22 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
     etape.etat = 'fait';
     etape.message = r.message || (libelle(etape.action) + ' — effectué.');
     etape.restaurable = r.restaurable === true;
+    const cible = etape.cible?.action?.cible;
+    const item = r.data?.items?.find?.(i => i.id === cible);
+    etape.element = r.element ?? (item ? {id:item.id,titre:item.text,date:item.due} : etape.action.type === 'tache_creer'
+      ? {id:etape.id,titre:etape.action.texte,date:etape.action.echeance} : undefined);
+    if (anglais) {
+      const {type,cible} = etape.action, item = etape.element;
+      const messages = {tache_creer:`Task “${item?.titre}” added.`, tache_modifier:'Task updated.',tache_cocher:'Task status updated.',
+        tache_supprimer:'Task deleted.', notes_creer:'Note saved.',notes_ajouter:'Text saved in Notes.',notes_modifier:'Note updated.',
+        note_reecrire:'Note updated.',note_supprimer:'Note deleted.',widget_ouvrir:cible === 'vol' ? 'Focus Flight opened.' : 'Widget opened.',
+        mail_ouvrir:'Mail opened.',compte_ajouter:`Countdown “${item?.titre}” added for ${item?.date}.`,
+        compte_modifier:`Countdown “${item?.titre}” moved to ${item?.date}.`,tache_vers_compte:`“${item?.titre}” moved to Countdowns for ${item?.date}.`,
+        agenda_ajouter:`“${item?.titre}” added to your calendar.`, agenda_modifier:`“${item?.titre}” updated in your calendar.`,
+        agenda_supprimer:`“${item?.titre}” deleted from your calendar.`,compte_supprimer:`Countdown “${item?.titre}” deleted.`};
+      etape.message = messages[type] ?? etape.message;
+    }
+    if (etape.element?.date) etape.action.date = etape.element.date;
     delete etape.action.datePrecedente;
     delete etape.action.creerSiAbsent;
   }
@@ -243,19 +310,33 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
         continue;
       }
       signal.throwIfAborted();
-      if (e.action.type === 'compte_ajouter') {
+      if (outilCompteZvi(e.action.type)) {
+        if (e.action.type !== 'compte_ajouter' && !e.action.titre) {
+          const cible = resoudre(e.action);
+          if (!cible.ok) { cibleInvalide(e,cible); continue; }
+          e.action = cible.action;
+        }
         const {titre, date} = e.action;
         if (!titre || !dateCompteValide(date)) {
           e.etat = 'preciser';
-          e.message = titre ? 'Quelle date complète pour « ' + titre + ' » ?' : 'Quel titre pour le compte à rebours ?';
+          e.message = anglais ? (titre ? `What date should I use for “${titre}”?` : 'What should I call the countdown?')
+            : titre ? 'Quelle date complète pour « ' + titre + ' » ?' : 'Quel titre pour le compte à rebours ?';
         } else {
           await executer(e, signal);
         }
         continue;
       }
+      if (direct(e.action)) {
+        if (e.action.type !== 'mail_ouvrir' && !e.cible) {
+          e.cible = resoudre(e.action, e.id);
+          if (!e.cible.ok) { const erreur = e.cible; delete e.cible; cibleInvalide(e,erreur); continue; }
+        }
+        await executer(e,signal);
+        continue;
+      }
       if (!e.ticket) {
         const cible = e.cible ?? resoudre(e.action);
-        if (!cible.ok) { echec(e,cible); continue; }
+        if (!cible.ok) { cibleInvalide(e,cible); continue; }
         const { type, ...args } = cible.action;
         if (['notes_creer','notes_ajouter'].includes(type) && !args.texte) {
           echec(e,{message:'précise le texte à enregistrer, la réponse précédente est introuvable.'});
@@ -326,7 +407,10 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
     const annule = candidats.some(e => e.etat === 'fait' && e.restaurable);
     const vues = seule ? [seule] : plan;
     const texte = seule || plan.some(e => e.etat === 'preciser') ? messages(vues).join('\n\n') : resume();
-    return { texte, reessayer: vues.some(e => e.etat === 'echec') ? s => avancer(s,true,seule) : undefined,
+    const notesSauvees = vues.some(e => e.etat === 'fait' && ['notes_ajouter','notes_creer','notes_modifier','note_reecrire'].includes(e.action.type)
+      && (e.action.perimetre === 'widget' || (e.action.type !== 'note_reecrire' && !e.action.perimetre) || e.action.cible === 'widget'));
+    return { texte, liens: notesSauvees && lienNotes ? [lienNotes] : undefined,
+      reessayer: vues.some(e => e.etat === 'echec') ? s => avancer(s,true,seule) : undefined,
       annuler: annule && !seule ? restaurer : undefined,
       libelleAnnuler: candidats.some(ciblee) ? 'Annuler' : plan.some(e => e.action.type.includes('supprimer') || e.action.type.includes('modifier')) ? 'Restaurer'
         : plan.some(e => e.action.type === 'compte_ajouter') ? 'Annuler les autres ajouts' : 'Annuler les ajouts' };
@@ -336,16 +420,16 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
     const enAttente = plan.filter(e => ['echec','preciser'].includes(e.etat));
     const type = destination === 'compte' ? 'compte_ajouter' : destination === 'taches' ? 'tache_creer'
       : destination === 'notes' ? 'notes_ajouter' : proposition?.type ?? (date ? 'compte_ajouter' : undefined);
-    const options = enAttente.filter(e => !type || e.action.type === type);
+    const options = enAttente.filter(e => !type || e.action.type === type || type === 'compte_ajouter' && outilCompteZvi(e.action.type));
     const comptesEnregistres = !enAttente.length && type === 'compte_ajouter' && date?.date
-      ? plan.filter(e => e.etat === 'fait' && e.action.type === type) : [];
+      ? plan.filter(e => e.etat === 'fait' && outilCompteZvi(e.action.type)) : [];
     const e = options.length === 1 ? options[0]
       : !options.length && destination && enAttente.length === 1 && ['tache_creer','compte_ajouter','notes_ajouter'].includes(enAttente[0].action.type) ? enAttente[0]
       : comptesEnregistres.length === 1 ? comptesEnregistres[0] : null;
     if (!e) return null;
     const avant = e.action;
     let action = { ...avant };
-    if (type && type !== avant.type) {
+    if (type && type !== avant.type && !(type === 'compte_ajouter' && outilCompteZvi(avant.type))) {
       const titre = avant.titre ?? avant.texte;
       const quand = avant.date ?? avant.echeance;
       action = type === 'compte_ajouter' ? {type, titre, date: quand}
@@ -361,11 +445,13 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
       for (const [cle, valeur] of Object.entries(champs)) if (action[cle] == null) action[cle] = valeur;
       if (action.type === 'compte_ajouter' && proposition.date) action.date = proposition.date;
     }
-    if (date && action.type === 'compte_ajouter' && (date.date || e.raison !== 'reseau')) {
+    if (date && outilCompteZvi(action.type) && (date.date || e.raison !== 'reseau')) {
       action.date = date.date;
       e.jourPartiel = date.jour;
     }
-    if (action.type === 'compte_ajouter' && avant.type === action.type && dateCompteValide(avant.date) && action.date !== avant.date) {
+    if (e.etat === 'fait' && outilCompteZvi(action.type) && e.element) {
+      action = {type:'compte_modifier', cible:e.element.id, titre:e.element.titre, date:action.date, datePrecedente:e.element.date};
+    } else if (action.type === 'compte_ajouter' && avant.type === action.type && dateCompteValide(avant.date) && action.date !== avant.date) {
       action.datePrecedente ??= avant.date;
       action.creerSiAbsent ??= e.etat !== 'fait';
     }
@@ -376,7 +462,7 @@ function planOutilsZvi({ actions, question, synthese, demande, historique, rpc, 
   }
   return {
     executer: avancer, reprendre,
-    contexte: () => plan.map(e => ({ action: e.action, etat: e.etat, ...(e.jourPartiel && {jour: e.jourPartiel}),
+    contexte: () => plan.map(e => ({ action: e.action, etat: e.etat, ...(e.element && {element:e.element}), ...(e.jourPartiel && {jour: e.jourPartiel}),
       ...(e.message && !/(?:_lire|_aujourdhui)$/.test(e.action.type) && { resultat: e.message.slice(0, 180) }) })),
   };
 }

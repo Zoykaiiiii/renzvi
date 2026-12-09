@@ -13,7 +13,16 @@ const permissions = [
   { key: 'send', label: 'Envoyer des mails' },
 ] as const
 
+const sessionChoices = new Map<string, Choices>()
+export function saveChoices(key: string, choices: Choices) {
+  try {
+    localStorage.setItem(key, JSON.stringify(choices))
+    sessionChoices.delete(key)
+  } catch { sessionChoices.set(key, choices) }
+}
+
 export function savedChoices(key: string): Choices | undefined {
+  if (sessionChoices.has(key)) return sessionChoices.get(key)
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
     if (saved && options.some(option => option.value === saved.read) && options.some(option => option.value === saved.send)) return saved

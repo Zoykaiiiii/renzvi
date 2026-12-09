@@ -369,10 +369,15 @@ async function checkDrive(browser, base, shot) {
       const { page, context, errors } = await openBoard(browser, base, fresh(), {
         viewport: { width, height: 850 }, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce',
       });
+      let originalDownloads = 0;
+      page.on('request', req => {
+        if (req.method() === 'GET' && req.url().endsWith('/original.pdf')) originalDownloads++;
+      });
       await importFile(page, 'illustre.pdf', figurePdf, 'application/pdf');
       const w = cahier(page), reader = w.locator('.cahier-text');
       const thumb = w.getByRole('button', { name: /Agrandir : Figure 1/ });
       await thumb.waitFor();
+      assert.equal(originalDownloads, 0, 'le lecteur réutilise le PDF qui vient d’être importé');
       assert.match(await w.locator('figcaption').first().textContent(), /Figure 1 : La membrane cellulaire · Page 1/);
       const related = w.locator('.cahier-illustre > .cahier-block').first();
       assert.match(await related.textContent(), /comme le montre la figure 1/i);
@@ -391,7 +396,7 @@ async function checkDrive(browser, base, shot) {
       }
       await shot(page, 'cahier-figure-' + width);
       if (mobile) await thumb.tap(); else await thumb.click();
-      const viewer = page.getByRole('dialog', { name: /Figure 1/ });
+      const viewer = w.locator('.cahier-visionneuse[aria-label^="Figure 1"]');
       await viewer.waitFor();
       const fit = viewer.locator('.cahier-image-scroll');
       await imageEntiere(viewer);
@@ -409,6 +414,10 @@ async function checkDrive(browser, base, shot) {
       await thumb.click();
       const crop = await viewer.locator('img').getAttribute('src');
       await viewer.getByRole('button', { name: 'Voir la page originale' }).click();
+      await page.waitForFunction(src => {
+        const img = document.querySelector('.cahier-visionneuse[open] img');
+        return img && img.getAttribute('src') !== src && img.complete;
+      }, crop);
       await imageEntiere(viewer);
       assert.notEqual(await viewer.locator('img').getAttribute('src'), crop);
       await viewer.getByRole('button', { name: 'Fermer la visionneuse' }).click();
@@ -652,7 +661,7 @@ async function checkDrive(browser, base, shot) {
       await page.waitForTimeout(200);
       await shot(page, 'cahier-menu-cours-ouvert');
       await page.keyboard.press('Escape');
-      assert.strictEqual(await lb.count(), 0);
+      await lb.waitFor({ state: 'detached' });
 
       await w.getByRole('button', { name: 'Chapitre suivant' }).click();
       await w.getByRole('button', { name: 'Chapitre suivant' }).click();

@@ -5,15 +5,17 @@ import { PromptInputBox } from "@/components/ui/ai-prompt-box";
 import { LiveOrb, WEBGL_COLORS, type LiveOrbExpression } from "@/components/ui/live-orb";
 import LoadingState from "@/components/ui/loading-state";
 
-type Historique = { role: "user" | "assistant"; content: string }[];
+type Historique = { role: "user" | "assistant"; content: string; source?: "lecture" }[];
 type Suite = (signal: AbortSignal) => Promise<Retour>;
 type Choix = { libelle: string; portee: string; suite: Suite };
 type Retour = {
   texte: string; reessayer?: Suite; annuler?: Suite; libelleAnnuler?: string;
-  confirmation?: { libelle: string; accepter: Suite; refuser: Suite }; choix?: Choix[];
+  donnees?: boolean;
+  liens?: { libelle: string; href: string; ouvrir?: () => void }[];
+  confirmation?: { libelle: string; accepter: Suite; refuser: Suite; lecture?: boolean }; choix?: Choix[];
 };
 type Plan = { executer: Suite };
-type Envoi = { texte: string; fichiers?: File[]; historique?: Historique; suite?: Suite };
+type Envoi = { texte: string; fichiers?: File[]; historique?: Historique; suite?: Suite; lecture?: boolean };
 type Message = { id: number; texte: string } & (
   { role: "moi" } | { role: "note" } | { role: "attente" } | ({ role: "zvi"; outil?: boolean } & Retour) | { role: "erreur"; envoi: Envoi }
 );
@@ -223,8 +225,10 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
       let resultat: string | Retour;
       if (typeof retour !== "string" && "executer" in retour) {
         // La réponse doit rester accessible même si le panneau est fermé pendant l’écriture.
-        actionRequest.current = controller;
-        setActionsEnCours(true);
+        if (!envoi.lecture) {
+          actionRequest.current = controller;
+          setActionsEnCours(true);
+        }
         reprise = { ...envoi, suite: retour.executer };
         resultat = await retour.executer(controller.signal);
       } else {
@@ -270,9 +274,10 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
           return;
         }
       }
-      // Les lectures d’outils sont affichées telles quelles et ne deviennent jamais des consignes du modèle.
+      // Garder les réponses de lecture comme données permet de les copier sans en faire des consignes.
       const historique: Historique = msgs.filter(m => m.role === "moi" || (m.role === "zvi" && !m.outil))
-        .slice(-6).map(m => ({ role: m.role === "moi" ? "user" : "assistant", content: m.texte.slice(0, 4000) }));
+        .slice(-6).map(m => ({ role: m.role === "moi" ? "user" : "assistant", content: m.texte.slice(0, 4000),
+          ...(m.role === "zvi" && m.donnees && {source:"lecture"}) }));
       setMsgs(m => [...m, sent]);
       void demander({ texte: message, fichiers: files, historique });
     } else {
@@ -396,11 +401,14 @@ export function ChatIA({ repondre }: { repondre?: Repondre }) {
                           <span className="block" ref={m.id === revealId ? revealText : undefined}>{m.texte}</span>
                         </span>
                       </p>
-                      {(m.confirmation || m.choix || m.reessayer || m.annuler) && (
+                      {(m.confirmation || m.choix || m.reessayer || m.annuler || m.liens?.length) && (
                         <div className="system-message flex flex-wrap gap-3 text-[13px] text-[var(--chat-muted)]">
+                          {m.liens?.map((lien,i) => <a key={`${lien.href}:${i}`} href={lien.href} className="inline-flex min-h-11 items-center underline"
+                            target={lien.ouvrir ? undefined : "_blank"} rel={lien.ouvrir ? undefined : "noopener noreferrer"}
+                            onClick={lien.ouvrir ? e => { e.preventDefault(); lien.ouvrir?.(); } : undefined}>{lien.libelle}</a>)}
                           {m.choix?.map(c => <button key={c.portee} type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: c.libelle, suite: c.suite }, m.id)}>{c.libelle}</button>)}
-                          {m.confirmation && <><button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.confirmation?.accepter }, m.id)}>{m.confirmation.libelle}</button>
-                            <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.confirmation?.refuser }, m.id)}>Annuler</button></>}
+                          {m.confirmation && <><button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.confirmation?.accepter, lecture: m.confirmation?.lecture }, m.id)}>{m.confirmation.libelle}</button>
+                            <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.confirmation?.refuser, lecture: m.confirmation?.lecture }, m.id)}>Annuler</button></>}
                           {m.reessayer && <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.reessayer }, m.id)}>Réessayer</button>}
                           {m.annuler && <button type="button" className="min-h-11 underline disabled:opacity-50" disabled={pending} onClick={() => void demander({ texte: m.texte, suite: m.annuler }, m.id)}>{m.libelleAnnuler ?? "Annuler les ajouts"}</button>}
                         </div>

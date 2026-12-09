@@ -3427,7 +3427,7 @@ if (!sb) {
     document.dispatchEvent(new CustomEvent('renzvi:zvi-cours', { detail }));
     return detail;
   }
-  function resoudreOutilZvi(demande) {
+  function resoudreOutilZvi(demande, idEtape) {
     const action = { ...demande };
     if (action.type === 'annotation_creer') {
       const detail = { message: 'Sélectionne le passage à annoter dans ton Cahier.' };
@@ -3441,12 +3441,48 @@ if (!sb) {
       const exacts = liste.filter(x => x.id === recherche || nom(x[titre]) === mots);
       return exacts.length ? exacts : liste.filter(x => nom(x[titre]).includes(mots));
     };
+    if (/^agenda_(?:ajouter|modifier|supprimer)$/.test(action.type) || action.type === 'compte_supprimer') {
+      const widget = action.type === 'compte_supprimer' ? 'compte' : 'agenda';
+      const ajout = action.type === 'agenda_ajouter';
+      const candidats = ajout ? [] : identifier(listOf(widget === 'agenda' ? stored.agenda?.events : stored.compte?.items),
+        action.cible, widget === 'agenda' ? 't' : 'title');
+      if (!ajout && candidats.length !== 1) return {ok:false, message:candidats.length ? 'Quel événement veux-tu modifier ?' : 'Cet événement est introuvable.',
+        choix:candidats.slice(0,5).map(e => ({id:e.id,libelle:`${e.t ?? e.title} (${e.d ?? e.date}${e.h1 ? ' ' + e.h1 : ''})`}))};
+      const avant = candidats[0] ?? null;
+      const supprime = action.type.endsWith('_supprimer');
+      if (avant?.r) return {ok:false,message:'Ouvre l’Agenda pour choisir une occurrence ou modifier toute la série.'};
+      const id = avant?.id ?? idEtape;
+      const changementDate = !!action.date && (action.date !== avant?.d);
+      const fin = avant && changementDate && Q.valide(action.date) ? Q.plus(action.date,Q.ecart(avant.d,avant.f ?? avant.d)) : avant?.f ?? action.date;
+      const heures = action.heure || action.fin;
+      const heureFin = action.fin ?? (action.heure && (ajout || avant?.all || avant?.h1 === avant?.h2) ? action.heure : avant?.h2);
+      const apres = supprime ? null : Q.nettoyerEvenement({...avant,id,t:action.titre ?? avant?.t,d:action.date ?? avant?.d,f:fin,
+        all:heures ? false : avant?.all ?? true,h1:action.heure ?? avant?.h1,h2:heureFin,
+        lieu:action.lieu ?? avant?.lieu});
+      if (!supprime && !apres) return {ok:false,message:'Précise le titre et une date valide pour ce rendez-vous.'};
+      return {ok:true,action,widget,id,avant,apres};
+    }
     if (action.type === 'mode_ouvrir' || action.mode || action.type === 'page_ouvrir') {
       const cible = action.type === 'mode_ouvrir' ? action.cible ?? action.mode : action.mode ?? currentPage;
       const modes = identifier(screen.pages, cible, 'name');
       if (modes.length !== 1) return { ok: false, message: modes.length ? 'Plusieurs modes correspondent. Précise le nom.' : 'Ce mode est introuvable sur ton tableau.' };
       if (action.type === 'mode_ouvrir') { action.cible = modes[0].id; delete action.mode; }
       else action.mode = modes[0].id;
+    }
+    if (['tache_vers_compte','compte_modifier','tache_modifier','tache_cocher','tache_supprimer'].includes(action.type)) {
+      const widget = action.type === 'compte_modifier' ? 'compte' : 'taches';
+      const champ = widget === 'compte' ? 'title' : 'text';
+      const items = listOf(stored[widget]?.items);
+      const candidats = identifier(items, action.cible, champ);
+      if (candidats.length !== 1) return {ok:false, message:candidats.length ? 'Quel élément veux-tu modifier ?' : 'Cet élément est introuvable dans ton espace.',
+        choix:candidats.slice(0,5).map((e,i) => ({id:e.id,libelle:`${e[champ]} (${e.date ?? e.due ?? (e.done ? 'terminée' : 'sans date')}, ${i+1})`}))};
+      const item = candidats[0];
+      action.cible = item.id;
+      if (outilCompteZvi(action.type)) {
+        action.titre = item[champ];
+        if (widget === 'compte') action.datePrecedente = item.date;
+        else action.date ??= item.due;
+      }
     }
     const dataType = action.type.startsWith('tache') ? 'taches' : /^notes?_/.test(action.type) ? 'notes' : null;
     if (dataType && peerIn(dataType, action.mode ?? currentPage) !== dataType) {
@@ -3485,10 +3521,10 @@ if (!sb) {
 
   // Pendant l'aller-retour, une tâche peut encore être cochée depuis Aujourd'hui. Rejouer uniquement
   // les champs réellement édités sur le résultat serveur conserve aussi ses créations et suppressions.
-  function fusionnerItemsZvi(avant, iciWidget, depuisServeur) {
-    const depart = new Map(listOf(avant?.items).map(t => [t.id, t]));
-    const ici = new Map(listOf(iciWidget?.items).map(t => [t.id, t]));
-    const items = listOf(depuisServeur.items).filter(t => !depart.has(t.id) || ici.has(t.id)).map(t => {
+  function fusionnerItemsZvi(avant, iciWidget, depuisServeur, cle) {
+    const depart = new Map(listOf(avant?.[cle]).map(t => [t.id, t]));
+    const ici = new Map(listOf(iciWidget?.[cle]).map(t => [t.id, t]));
+    const items = listOf(depuisServeur[cle]).filter(t => !depart.has(t.id) || ici.has(t.id)).map(t => {
       const ancien = depart.get(t.id), edite = ici.get(t.id);
       if (!ancien || !edite) return t;
       const fusion = { ...t };
@@ -3499,7 +3535,7 @@ if (!sb) {
       return fusion;
     });
     for (const [id, t] of ici) if (!depart.has(id) && !items.some(x => x.id === id)) items.push(t);
-    return { ...depuisServeur, items };
+    return { ...depuisServeur, ...iciWidget, [cle]:items };
   }
 
   async function appliquerOutilDashboardZvi(type, args) {
@@ -3574,8 +3610,10 @@ if (!sb) {
     }
     signal?.throwIfAborted();
     const notes = /^notes?_/.test(action.type);
-    const liste = action.type.startsWith('tache') ? 'taches' : action.type === 'compte_ajouter' ? 'compte' : null;
-    const avant = liste && structuredClone(stored[liste]);
+    const listes = action.type === 'tache_vers_compte' ? ['compte','taches']
+      : outilCompteZvi(action.type) || action.type === 'compte_supprimer' ? ['compte']
+      : action.type.startsWith('tache') ? ['taches'] : action.type.startsWith('agenda_') ? ['agenda'] : [];
+    const avant = Object.fromEntries(listes.map(id => [id, structuredClone(stored[id])]));
     const verrouillerNotes = verrou => {
       if (!notes) return;
       notesZvi = verrou;
@@ -3589,10 +3627,13 @@ if (!sb) {
     try {
       reponse = await appelServeur();
       if (!reponse?.ok) return reponse;
-      if (['notes','taches','compte'].includes(reponse.widget)) {
-        if (!reponse.data || typeof reponse.data !== 'object') return { ok: false, message: 'Le contenu confirmé du widget est indisponible.' };
-        if (liste && reponse.widget === liste && pending.has(liste)) queueSave(liste, fusionnerItemsZvi(avant, stored[liste], reponse.data), 'zvi');
-        else publierWidget(reponse.widget, reponse.data, 'zvi');
+      const widgets = reponse.widgets ?? (reponse.widget ? {[reponse.widget]:reponse.data} : {});
+      for (const [id, data] of Object.entries(widgets)) {
+        if (!['notes','taches','compte','agenda'].includes(id) || !data || typeof data !== 'object') return {ok:false, message:'Le contenu confirmé du widget est indisponible.'};
+      }
+      for (const [id, data] of Object.entries(widgets)) {
+        if (Object.hasOwn(avant,id) && pending.has(id)) queueSave(id, fusionnerItemsZvi(avant[id], stored[id], data, id === 'agenda' ? 'events' : 'items'), 'zvi');
+        else publierWidget(id, data, 'zvi');
       }
       if (reponse.cahier) document.dispatchEvent(new Event('renzvi:zvi-notes-cahier'));
     } finally {
@@ -3629,12 +3670,47 @@ if (!sb) {
   async function ajouterCompte(id, {titre, date, datePrecedente, creerSiAbsent}, signal) {
     const delai = AbortSignal.timeout(20000);
     const {data, error} = await sb.rpc(datePrecedente ? 'zvi_compte_corriger' : 'compte_ajouter',
-      {p_id: id, p_titre: titre, p_date: date, ...(datePrecedente && {p_date_precedente:datePrecedente,p_creer_si_absent:creerSiAbsent})})
+      {p_id: id, p_titre: titre, p_date: date, ...(datePrecedente && {p_date_precedente:datePrecedente,p_creer_si_absent:!!creerSiAbsent})})
       .abortSignal(signal ? AbortSignal.any([signal, delai]) : delai);
     if (error?.code === 'PGRST202') return {ok: false, raison: 'outil_absent', message: 'L’outil Compte à rebours attend sa mise à jour serveur.'};
     if (error || typeof data?.ok !== 'boolean') return {ok: false, raison: 'reseau'};
     if (data.ok && (data.widget !== 'compte' || !listOf(data.data?.items).some(item => item?.id === id))) return {ok: false, raison: 'reseau'};
-    return data.ok ? {...data, message: `Compte à rebours ${datePrecedente ? 'corrigé' : 'ajouté'} : ${titre}, ${Q.dateLongue(date)}.`} : data;
+    return data.ok ? {...data, element:{id,titre,date}, message: `Compte à rebours ${datePrecedente ? 'corrigé' : 'ajouté'} : ${titre}, ${Q.dateLongue(date)}.`} : data;
+  }
+
+  async function agirCompteZvi(id, action, signal) {
+    if (planActuel !== 'worker') return {ok:false, raison:'offre'};
+    if (action.type === 'compte_ajouter') return enregistrerCompte(id, action, signal);
+    if (action.type === 'compte_modifier') return avecOutilZvi(action, () => ajouterCompte(action.cible, action, signal), signal);
+    const deplacement = await avecOutilZvi(action, async () => {
+      const {data,error} = await sb.rpc('zvi_tache_vers_compte', {p_id:id,p_tache:action.cible,p_titre:action.titre,p_date:action.date})
+        .abortSignal(AbortSignal.any([signal,AbortSignal.timeout(20000)]));
+      if (error?.code === 'PGRST202') return {ok:false, message:'Le déplacement attend sa mise à jour serveur. La tâche est conservée.'};
+      if (error || typeof data?.ok !== 'boolean') return {ok:false, raison:'reseau'};
+      if (!data.ok) return {...data, message:(data.message || 'Le déplacement a échoué.') + ' La tâche source est conservée.'};
+      const item = listOf(data.widgets?.compte?.items).find(x => x?.id === id);
+      if (!item || !data.widgets?.taches) return {ok:false, raison:'reseau'};
+      return {...data, element:{id,titre:item.title,date:item.date}, message:`« ${item.title} » déplacée dans Compte à rebours, ${Q.dateLongue(item.date)}.`};
+    }, signal);
+    if (!deplacement.ok || deplacement.element.date === action.date) return deplacement;
+    const correction = {type:'compte_modifier',cible:id,titre:deplacement.element.titre,date:action.date,datePrecedente:deplacement.element.date};
+    const corrige = await avecOutilZvi(correction, () => ajouterCompte(id,correction,signal),signal);
+    return corrige.ok ? corrige : {...corrige,message:deplacement.message + ' La nouvelle date n’a pas pu être confirmée.'};
+  }
+
+  function agirElementZvi({action,widget,id,avant,apres},signal) {
+    if (planActuel !== 'worker') return {ok:false,raison:'offre'};
+    return avecOutilZvi(action, async () => {
+      const {data,error} = await sb.rpc('zvi_element_ecrire',{p_widget:widget,p_id:id,p_avant:avant,p_apres:apres})
+        .abortSignal(AbortSignal.any([signal,AbortSignal.timeout(20000)]));
+      if (error?.code === 'PGRST202') return {ok:false,message:'Cet outil attend sa mise à jour serveur.'};
+      if (error || typeof data?.ok !== 'boolean') return {ok:false,raison:'reseau'};
+      if (!data.ok) return data;
+      const titre = apres?.t ?? avant?.t ?? avant?.title;
+      const verbe = !avant ? 'ajouté' : apres ? 'modifié' : 'supprimé';
+      const date = apres?.d;
+      return {...data,element:{id,titre,date},message:`« ${titre} » ${verbe}${date ? ' dans l’Agenda, ' + Q.dateLongue(date) : ''}.`};
+    },signal);
   }
 
   async function enregistrerCompte(id, action, signal, formulaire = false) {
@@ -4837,6 +4913,12 @@ if (!sb) {
   const courrierDialog = $('courrier-dialog');
   let courrierLoading = null, unmountCourrier = null, courrierAnimation = null;
   let courrierGeneration = 0;
+  let lectureGmailActive;
+  const moduleCourrier = () => import('./dash/courrier.js?v=10');
+  const gmailConfigure = () => {
+    const config = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
+    return !!config?.content && (!config.dataset.origin || config.dataset.origin === location.origin);
+  };
   courrierButton.prepend(window.renzviIcone('courrier'));
   function animerCourrier(fermeture) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -4886,7 +4968,7 @@ if (!sb) {
     courrierButton.setAttribute('aria-expanded', 'false');
     if (loaded && !lock?.isLocked() && visible(courrierButton)) focusMenu(courrierButton);
   });
-  async function sessionCourrier(body, generation, mailUserId) {
+  async function sessionCourrier(body, generation, mailUserId, signal) {
     const { data } = await sb.auth.getSession();
     if (generation !== courrierGeneration || !data.session || data.session.user.id !== mailUserId) throw new Error('Session Flowzvi indisponible');
     const response = await fetch(`${SUPABASE_URL}/functions/v1/gmail`, {
@@ -4899,7 +4981,7 @@ if (!sb) {
       },
       body: JSON.stringify(body),
       cache: 'no-store',
-      signal: AbortSignal.timeout(30_000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
     });
     if (!response.ok) throw new Error('Connexion Gmail indisponible');
     return response.json();
@@ -4931,10 +5013,9 @@ if (!sb) {
           css.onload = resolve;
           css.onerror = () => { css.remove(); reject(new Error('Mail indisponible')); };
         });
-        courrierLoading = Promise.all([import('./dash/courrier.js?v=8'), ready, retourCourrier]);
+        courrierLoading = Promise.all([moduleCourrier(), ready, retourCourrier]);
         const [{ mountCourrier }] = await courrierLoading;
         if (generation !== courrierGeneration || lock?.isLocked()) return;
-        const gmail = document.querySelector('meta[name="flowzvi-gmail-client-id"]');
         const mailUserId = userId;
         let returned;
         try {
@@ -4943,11 +5024,12 @@ if (!sb) {
         } catch {}
         unmountCourrier = mountCourrier($('courrier-root'), {
           userId: mailUserId,
-          configured: !!gmail.content && (!gmail.dataset.origin || gmail.dataset.origin === location.origin),
+          configured: gmailConfigure(),
           returned,
           requestSession: body => sessionCourrier(body, generation, mailUserId),
           gmailIcon: document.querySelector('meta[name="flowzvi-gmail-icon"]').content,
           onClose: fermerCourrier,
+          onReadRevoked: () => lectureGmailActive?.abort(),
           addTask: async (subject, source) => {
             if (!gmailSource(source)) throw new Error('Cette conversation est introuvable.');
             if (ecritureZvi) await ecritureZvi;
@@ -4977,6 +5059,7 @@ if (!sb) {
     }
   };
   function viderCourrier() {
+    lectureGmailActive?.abort();
     courrierGeneration++;
     unmountCourrier?.();
     unmountCourrier = null;
@@ -5236,7 +5319,9 @@ if (!sb) {
     })();
   });
   const plansZvi = [];
-  const ajoutZvi = e => ['tache_creer','compte_ajouter','notes_creer','notes_ajouter'].includes(e.action.type) && e.etat !== 'restaure';
+  let precisionZvi = null;
+  let dernierEnvoiZvi = null;
+  const ajoutZvi = e => ['tache_creer','tache_vers_compte','compte_ajouter','notes_creer','notes_ajouter'].includes(e.action.type) && e.etat !== 'restaure';
   function planZvi(actions, demande, historique, question, synthese) {
     const precedent = plansZvi.at(-1);
     const cle = texteZvi(demande), signature = signatureOutilsZvi(actions);
@@ -5247,7 +5332,14 @@ if (!sb) {
     }
     const plan = planOutilsZvi({ actions, demande, historique, question, synthese,
       synchroniser: synchroniserOutilZvi, resoudre: resoudreOutilZvi, appliquer: avecOutilZvi,
-      ajouterCompte: (id, action, signal) => planActuel === 'worker' ? enregistrerCompte(id, action, signal) : {ok: false, raison: 'offre'},
+      compte: agirCompteZvi,
+      element: agirElementZvi,
+      ouvrirMail: async signal => {
+        signal.throwIfAborted();
+        if (!courrierDialog.open) await courrierButton.onclick();
+        return courrierDialog.open ? {ok:true,message:'Mail est ouvert.'} : {ok:false,message:'Mail est indisponible.'};
+      },
+      lienNotes: mounted.has('notes') ? {libelle:'Ouvrir le widget Notes',href:'#notes',ouvrir:() => goFav('notes')} : undefined,
       rpc: async (args, signal) => {
         if (planActuel !== 'worker') return { ok: false, raison: 'offre' };
         signal.throwIfAborted();
@@ -5262,24 +5354,154 @@ if (!sb) {
     if (plansZvi.length > 4) plansZvi.shift();
     return plan;
   }
+  function proposerLectureGmail(demande, recherche, generation, compte) {
+    if (!gmailConfigure()) return 'La connexion Gmail est indisponible dans cet environnement.';
+    return {
+      texte: 'Zvi peut consulter jusqu’à cinq mails récents dans ta boîte de réception' +
+        (recherche === 'is:unread' ? ' parmi les non lus' : recherche ? ' avec le filtre « ' + recherche + ' »' : '') +
+        '. Partager leur expéditeur, leur objet, leur date et un extrait avec son service d’IA pour cette demande ?',
+      confirmation: { libelle: 'Lire avec Zvi', lecture: true,
+        refuser: async () => ({texte: 'Lecture annulée.'}),
+        accepter: async signalChat => {
+          const lecture = new AbortController();
+          lectureGmailActive?.abort();
+          lectureGmailActive = lecture;
+          const signal = AbortSignal.any([signalChat, lecture.signal]);
+          const verifier = () => {
+            signal.throwIfAborted();
+            if (generation !== courrierGeneration || compte !== userId || planActuel !== 'worker' || lock?.isLocked())
+              throw new Error('Rouvre le chat depuis ton compte Worker pour lire tes mails.');
+          };
+          try {
+            verifier();
+            const [{ extraitsGmail }] = await Promise.all([moduleCourrier(), retourCourrier]);
+            verifier();
+            const sources = await extraitsGmail(compte, recherche,
+              body => sessionCourrier(body, generation, compte, signal), AbortSignal.any([signal, AbortSignal.timeout(30_000)]));
+            verifier();
+            const lectureMail = sources.map(({lien,...extrait}) => extrait);
+            if (!lectureMail.length) return {texte: 'Aucun mail ne correspond dans ta boîte de réception.'};
+            const r = await iaDemander(sb, { travail: crypto.randomUUID(), type: 'zvi', texte: demande, lectureMail }, signal, compte);
+            verifier();
+            if (!r.ok || !r.resultat?.lectureMail || !r.resultat.texte) throw new Error(r.message || 'Zvi n’a pas pu résumer ces mails. Réessaie.');
+            return {texte:r.resultat.texte, donnees:true, liens:sources.flatMap(({lien,objet}) => lien ? [{href:lien,libelle:objet || 'Ouvrir dans Gmail'}] : [])};
+          } catch (error) {
+            signalChat.throwIfAborted();
+            throw Object.assign(new Error(error instanceof TypeError || error instanceof DOMException
+              ? 'Lecture interrompue. Réessaie dans un instant.' : error.message), {name: 'ZviErreur'});
+          } finally { if (lectureGmailActive === lecture) lectureGmailActive = null; }
+        },
+      },
+    };
+  }
+  async function lireWidgetZvi(widget, signal) {
+    const {data,error} = await sb.from('widget_state').select('data').eq('user_id',userId).eq('widget',widget).maybeSingle().abortSignal(signal);
+    return error ? null : data?.data ?? {};
+  }
+
+  async function lireProgrammeZvi(demande, jour, signal, {agendaSeul, trajet} = {}) {
+    const anglais = anglaisZvi(demande);
+    const lire = w => lireWidgetZvi(w,AbortSignal.any([signal,AbortSignal.timeout(6000)])).catch(() => null);
+    await flush();
+    const clesTaches = Object.keys(stored).filter(k => /^taches--(?:[2-9]|1[0-2])$/.test(k));
+    const [agenda, taches, compte, ...autres] = await Promise.all([lire('agenda'),
+      ...(!agendaSeul && !trajet ? [lire('taches'),lire('compte'),...clesTaches.map(lire)] : [])]);
+    signal.throwIfAborted();
+    const texte = briefingZvi({jour,minutes:jour === Q.aujourdhui() ? Q.maintenant() : 0,agenda,
+      taches:taches && {items:[...listOf(taches.items),...autres.flatMap(w => listOf(w?.items))]},compte,anglais,trajet,agendaSeul});
+    const reponse = {texte,donnees:true};
+    if (agendaSeul || trajet) return reponse;
+    const generation = courrierGeneration, compteMail = userId;
+    const lect = new AbortController();
+    lectureGmailActive?.abort();
+    lectureGmailActive = lect;
+    const attente = AbortSignal.any([signal,lect.signal,AbortSignal.timeout(15000)]);
+    const dire = (fr,en) => anglais ? en : fr;
+    try {
+      if (!gmailConfigure()) return {...reponse,texte:texte + '\n\n' + dire('Gmail est indisponible ici.', 'Gmail is unavailable here.')};
+      const [{extraitsGmail}] = await Promise.all([moduleCourrier(),retourCourrier]);
+      const sources = await extraitsGmail(compteMail, 'newer_than:7d', body => sessionCourrier(body,generation,compteMail,attente), attente);
+      if (!sources.length) return reponse;
+      attente.throwIfAborted();
+      const lectureMail = sources.map(({lien,...extrait}) => extrait);
+      const r = await iaDemander(sb,{travail:crypto.randomUUID(),type:'zvi',texte:demande,lectureMail,briefingMail:true},attente,compteMail);
+      attente.throwIfAborted();
+      if (!r.ok || !r.resultat?.lectureMail || !Array.isArray(r.resultat.changements)) throw new Error('Gmail : synthèse indisponible.');
+      const changements = r.resultat.changements;
+      if (!changements.length) return reponse;
+      return {...reponse,texte:texte + '\n\n' + dire('À signaler dans Gmail','Updates from Gmail') + '\n' + changements.map(c => '• ' + c.texte).join('\n'),
+        liens:changements.flatMap(c => {
+          const {lien,objet} = sources[c.index] ?? {};
+          return lien ? [{href:lien,libelle:objet || dire('Ouvrir dans Gmail','Open in Gmail')}] : [];
+        })};
+    } catch (e) {
+      signal.throwIfAborted();
+      return {...reponse,texte:texte + '\n\n' + (anglais ? 'Gmail could not be checked. Check your connection and read permission in Mail.' : `Gmail : ${e instanceof Error && e.message ? e.message : 'lecture indisponible.'}`)};
+    } finally { if (lectureGmailActive === lect) lectureGmailActive = null; }
+  }
+
+  function envoyerMailZvi(demande, action) {
+    const texte = texteZvi(demande);
+    const envoi = /^(?:(?:peux-tu|tu peux|can you|please) )?(?:envoi(?:e|es|er)|send)\b/.test(texte);
+    const adresses = [...texte.matchAll(/\b(?:a|to)\s+<?([\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+)>?/gi)];
+    const adresse = adresses.length === 1 ? adresses[0][1] : undefined;
+    const anglais = anglaisZvi(demande);
+    if (!envoi || !adresse || adresse !== action.destinataire.toLowerCase()) return anglais
+      ? 'To send an email, tell me to send it and give the recipient’s email address.'
+      : 'Pour envoyer un mail, demande-moi de l’envoyer et indique l’adresse du destinataire.';
+    const generation = courrierGeneration, compte = userId;
+    if (dernierEnvoiZvi?.compte === compte && dernierEnvoiZvi.demande === demande) return dernierEnvoiZvi.plan;
+    let resultat;
+    const plan = {executer:signal => resultat ??= (async () => {
+      try {
+        if (!gmailConfigure() || planActuel !== 'worker' || lock?.isLocked()) throw new Error('L’envoi Gmail est indisponible.');
+        const [{envoyerGmailZvi}] = await Promise.all([moduleCourrier(),retourCourrier]);
+        const attente = AbortSignal.any([signal,AbortSignal.timeout(20000)]);
+        const message = await envoyerGmailZvi(compte,{to:adresse,subject:action.objet,body:action.texte},
+          body => sessionCourrier(body,generation,compte,attente),attente);
+        dernierEnvoiZvi = {compte,demande,plan};
+        return {texte:anglais ? `Email sent to ${adresse}.` : `Mail envoyé à ${adresse}.`,
+          liens:message.href ? [{href:message.href,libelle:anglais ? 'Open sent email' : 'Ouvrir le mail envoyé'}] : []};
+      } catch (e) {
+        if (/^Envoi non confirmé/.test(e.message)) dernierEnvoiZvi = {compte,demande,plan};
+        return {texte:anglais ? 'Gmail did not confirm sending. Check Mail before trying again.' : e.message};
+      }
+    })()};
+    return plan;
+  }
   async function repondreZvi({ texte, fichiers }, signal, historique) {
     const erreur = message => Object.assign(new Error(message), { name: 'ZviErreur' });
     if (planActuel !== 'worker') throw erreur('Zvi est inclus dans Worker.');
-    const demande = texte.trim();
+    let demande = texte.trim();
     if (demande.length > 4000) throw erreur('Ton message dépasse 4 000 caractères.');
     const fichier = fichiers?.[0];
+    const correctionDestination = !fichier && destinationCorrectionZvi(texteZvi(demande).replace(/[.!? ]+$/, ''));
+    // Une clarification du modèle sans aucun outil n'a encore rien écrit.
+    if (correctionDestination && precisionZvi && historique.findLast(m => m.role === 'user')?.content === precisionZvi) {
+      const destination = {compte:'Compte à rebours',notes:'Notes',taches:'Tâches'}[correctionDestination];
+      const verbe = /\b(?:ajoute|cree|deplace|mets?|note|programme|enregistre)\b/.test(texteZvi(precisionZvi)) ? '' : 'Mets ';
+      demande = `${verbe}${precisionZvi.replace(/[.!? ]+$/, '')} dans ${destination}`.slice(0,4000);
+    }
+    precisionZvi = null;
     const direct = texteZvi(demande).replace(/[.!? ]+$/, '');
+    const generationMail = courrierGeneration, compteMail = userId;
+    const lireMail = /^(?:lis|liste|affiche|resume)(?:-moi| moi)? (?:mes|les) (?:derniers? )?(?:(?:e-?)?mails?|courriels?)( non lus?)?$/.exec(direct);
+    if (!fichier && lireMail) return proposerLectureGmail(demande, lireMail[1] ? 'is:unread' : '', generationMail, compteMail);
     const segments = segmentsZvi(demande);
     const jour = Q.aujourdhui();
+    const trajet = /\b(?:bus|tram|metro|train|transport)\b.*\b(?:premier cours|first class)\b/.test(direct);
+    if (!fichier && (trajet || /^(?:(?:dis-moi |tell me )?(?:j'ai quoi|y a quoi|qu'est-ce que j'ai) (?:(?:de prevu|a faire) )?aujourd'hui|what(?:'s| is) (?:on |due )?(?:my (?:schedule|agenda) )?today|(?:my |daily )briefing)(?: (?:stp|svp|please))?$/.test(direct))) {
+      return lireProgrammeZvi(demande,jour,signal,{trajet});
+    }
     const dernierPlanZvi = plansZvi.at(-1);
     const dernier = dernierPlanZvi?.plan;
     const estEnAttente = e => ['preciser','echec'].includes(e.etat);
-    const precedent = plansZvi.findLast(p => p.plan.contexte().some(estEnAttente))?.plan ?? dernier;
+    const precedent = dernier;
     const etapes = precedent?.contexte() ?? [];
     const enAttente = etapes.filter(estEnAttente);
-    const comptes = enAttente.filter(e => e.action.type === 'compte_ajouter');
+    const comptes = enAttente.filter(e => outilCompteZvi(e.action.type));
     const compteAttendu = comptes.length === 1 ? comptes[0] : null;
-    const comptesEnregistres = etapes.filter(e => e.etat === 'fait' && e.action.type === 'compte_ajouter');
+    const comptesEnregistres = (dernier?.contexte() ?? []).filter(e => e.etat === 'fait' && outilCompteZvi(e.action.type));
     const repere = compteAttendu?.action.date || (comptesEnregistres.length === 1 && comptesEnregistres[0].action.date) || repereDateZvi(historique);
     if (!fichier) {
       const source = historique.findLast(m => m.role === 'assistant')?.content;
@@ -5289,15 +5511,19 @@ if (!sb) {
       if (dernierPlanZvi?.demande === texteZvi(demande) && ajout && segments.some(s => s.destination) && (!copie || source === dernierPlanZvi.source)) {
         return { executer: s => dernier.executer(s, true) };
       }
+      if (enAttente.length && /^(?:reessaie|retente|recommence|retry|try again)(?: (?:stp|svp|please))?$/.test(direct)) {
+        return {executer:s => precedent.executer(s,true)};
+      }
       const dateAvecDestination = /^(\S.*?)\s+(le \d{1,2}(?:er)?(?: .*)?)$/.exec(direct);
       const destination = destinationCorrectionZvi(dateAvecDestination?.[1] ?? direct);
       const date = dateZvi(destination && dateAvecDestination ? dateAvecDestination[2] : direct, jour, repere, compteAttendu?.jour);
-      const courte = date && (destination && dateAvecDestination || direct.replace(date.extrait, '').replace(/\b(?:non|nan|plutot|finalement|la date|c'est|est|avant|pour|le|stp|svp|s'il te plait)\b/g, '').trim().replace(/^[ ,]+|[ ,]+$/g, '') === '');
+      const courte = date && (destination && dateAvecDestination || direct.replace(date.extrait, '').replace(/\b(?:non|nan|plutot|finalement|la date|c'est|est|avant|pour|le|stp|svp|s'il te plait|instead|please|rather)\b/g, '').trim().replace(/^[ ,]+|[ ,]+$/g, '') === '');
       if (precedent && (destination || courte)) {
-        const reprise = precedent.reprendre({ destination, date: courte ? date : undefined });
+        const plan = courte && comptesEnregistres.length ? dernier : precedent;
+        const reprise = plan.reprendre({ destination, date: courte ? date : undefined });
         if (reprise) return reprise;
         if (enAttente.length > 1) return 'Quelle action veux-tu corriger ?';
-        if (etapes.some(e => e.etat === 'fait' && e.action.type === 'compte_ajouter')) return 'Le compte à rebours est déjà enregistré.';
+        if (comptesEnregistres.length > 1 && courte) return `Quel compte à rebours veux-tu modifier : ${comptesEnregistres.map(e => `« ${e.element?.titre ?? e.action.titre} »`).join(' ou ')} ?`;
         if (courte) return 'À quelle action correspond cette date ?';
         if (destination === 'compte') return 'Quel événement veux-tu mettre dans Compte à rebours ?';
       }
@@ -5305,8 +5531,20 @@ if (!sb) {
       const volCourt = dernieres.some(e => e.etat === 'fait' && e.action.type === 'widget_ouvrir' && e.action.cible === 'vol')
         && /^(?:lance|demarre) (\d{1,3})\s*(?:min|minutes?)$/.exec(direct);
       const masse = /^(?:supprime|efface) toutes (?:mes notes|les notes du (widget(?: notes)?|cahier))$/.exec(direct);
+      const deplacement = /^(?:deplace|transfere|bascule|move|mets(?= la tache))(?: |-(?=la\b|le\b))(.+?) (?:dans|vers|au|to) (?:(?:le|mes|les|the) )?(?:compte (?:a )?r[ea]m?bours?|countdowns?)\b(.*)$/.exec(direct);
       let action;
-      if (/^(?:tu peux |peux-tu )?ouvr(?:ir|e) (?:le )?vol (?:de )?focus$/.test(direct)) {
+      if (deplacement) {
+        const [,nom,suite] = deplacement;
+        const cible = nom.replace(/^(?:la tache |(?:the )?task )/, '').replace(/^[«“"]|[»”"]$/g,'');
+        const recentes = (dernier?.contexte() ?? []).filter(e => e.etat === 'fait' && ['tache_creer','tache_modifier','tache_cocher'].includes(e.action.type));
+        const implicite = /^(?:la|le|ca|cela|cette tache|it|this task)$/.test(cible);
+        if (implicite && recentes.length > 1) return `Quelle tâche veux-tu déplacer : ${recentes.map(e => `« ${e.element?.titre ?? e.action.texte} »`).join(' ou ')} ?`;
+        const referent = implicite ? recentes[0]?.element?.id : cible;
+        if (!referent) return 'Quelle tâche veux-tu déplacer dans Compte à rebours ?';
+        action = {type:'tache_vers_compte', cible:referent, date:dateZvi(suite,jour,repere)?.date};
+      } else if (/^(?:ouvre (?:le )?(?:mail|courrier)|open (?:the )?mail)$/.test(direct)) {
+        action = {type:'mail_ouvrir'};
+      } else if (/^(?:(?:tu peux|peux-tu|can you|please) )?(?:ouvr(?:ir|e) (?:le )?vol (?:de )?focus|open (?:the )?focus flight)(?: (?:stp|svp|please))?$/.test(direct)) {
         action = { type: 'widget_ouvrir', cible: 'vol' };
       } else if (vol || volCourt) {
         const minutes = Number((vol || volCourt)[1]);
@@ -5317,7 +5555,7 @@ if (!sb) {
       } else if (masse) {
         const perimetre = masse[1]?.startsWith('widget') ? 'widget' : masse[1] ?? 'tous';
         action = { type: 'notes_supprimer', perimetre };
-      } else if (/^(?:note|enregistre|garde) (?:moi )?(?:tout|tt) (?:ca|cela)(?: (?:stp|svp))?$/.test(direct)) {
+      } else if (/^(?:(?:note|enregistre|garde) (?:moi )?(?:tout|tt) (?:ca|cela)|mets? (?:tout|tt)(?: (?:ca|cela))? dans (?:mes|les) notes|save (?:all (?:that|of it)|it) (?:to|in) my notes)(?: (?:stp|svp|please))?$/.test(direct)) {
         action = { type: 'notes_ajouter', source: 'derniere_reponse' };
       }
       if (action) return planZvi([action], demande, historique, '');
@@ -5346,7 +5584,7 @@ if (!sb) {
     const trouves = ['taches','compte'].flatMap(widget => listOf(stored[widget]?.items).flatMap(item => {
       const titre = item?.title ?? item?.text, date = item?.date ?? item?.due;
       return typeof titre === 'string' && titre.trim().length >= 3 && direct.includes(texteZvi(titre))
-        ? [{ widget, titre: titre.slice(0, 140), ...(dateCompteValide(date) && {date}) }] : [];
+        ? [{ widget, id:item.id, titre: titre.slice(0, 140), ...(dateCompteValide(date) && {date}) }] : [];
     })).slice(0, 6);
     const contexte = !image && JSON.stringify({
       jour, fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone, page: pageName(currentPage), lecture,
@@ -5365,6 +5603,22 @@ if (!sb) {
     if (typeof resultat?.texte !== 'string') throw erreur('La réponse de Zvi est illisible.');
     if (resultat.cartesEnregistrees > 0) cartesChanged();
     const proposees = image ? [] : resultat.actions ?? (resultat.action ? [resultat.action] : []);
+    const envoi = proposees.find(a => a.type === 'mails_envoyer');
+    if (envoi) return envoyerMailZvi(demande,envoi);
+    const mail = proposees.find(a => a.type === 'mails_lire');
+    if (mail) return proposerLectureGmail(demande, mail.recherche || '', generationMail, compteMail);
+    const programme = proposees.find(a => ['agenda_lire','briefing_lire','trajet_cours'].includes(a.type));
+    if (programme) return lireProgrammeZvi(demande,Q.valide(programme.date) ? programme.date : jour,signal,
+      {agendaSeul:programme.type === 'agenda_lire',trajet:programme.type === 'trajet_cours'});
+    if (proposees.some(a => a.type === 'compte_lire')) {
+      await flush();
+      const widget = await lireWidgetZvi('compte',signal);
+      const en = anglaisZvi(demande);
+      if (!widget) return en ? 'I couldn’t read your countdowns.' : 'Je n’ai pas pu lire tes comptes à rebours.';
+      const items = listOf(widget.items).filter(e => e?.title && dateCompteValide(e.date)).sort((a,b) => a.date.localeCompare(b.date));
+      return items.length ? items.map(e => '• ' + e.title + ' · ' + (en ? e.date : Q.dateLongue(e.date))).join('\n')
+        : en ? 'You have no countdowns.' : 'Tu n’as aucun compte à rebours.';
+    }
     const actions = filtrerOutilsZvi(proposees, segments, jour, repere);
     const question = typeof resultat.question === 'string' ? resultat.question.trim() : '';
     const precision = /^[^.!?\r\n]{1,499}\?$/.test(question) ? question : '';
@@ -5374,16 +5628,22 @@ if (!sb) {
       return reprise || precision || 'Quelle action veux-tu corriger ?';
     }
     const clauseCompte = segments.find(s => s.destination === 'compte');
-    if (!image && clauseCompte && ajoutCompteExpliciteZvi(clauseCompte.texte) && !actions.some(a => a.type === 'compte_ajouter')) {
+    if (!image && clauseCompte && ajoutCompteExpliciteZvi(clauseCompte.texte) && !actions.some(a => outilCompteZvi(a.type))) {
       if (precision && !proposees.length) return actions.length ? planZvi(actions, demande, historique, precision) : precision;
       const titre = titreCompteZvi(clauseCompte.texte, jour, repere);
       const date = dateZvi(clauseCompte.texte, jour, repere)?.date;
       actions.push({type: 'compte_ajouter', titre, date});
     }
-    if (resultat.synthese) return actions.length ? planZvi(actions, demande, historique, precision, resultat.texte) : resultat.texte;
-    if (!actions.length) return proposees.length
-      ? precision || 'Quel widget veux-tu utiliser pour cette action ?'
-      : [resultat.texte, precision].filter(Boolean).join('\n\n');
+    if (resultat.synthese) return actions.length ? planZvi(actions, demande, historique, precision, resultat.texte) : {texte:resultat.texte,donnees:true};
+    if (!actions.length) {
+      const en = anglaisZvi(demande);
+      if (proposees.length) return precision || (en ? 'Which item or widget should I use?' : 'Quel élément ou widget veux-tu utiliser pour cette action ?');
+      if (precision && !image && /\b(?:quel widget|ou (?:le|la)|taches?|notes?|compte a rebours)\b/.test(texteZvi(precision))) precisionZvi = demande;
+      if (/^(?:(?:c'est fait[.!]?[ ]*)?(?:j'ai|je viens d'|i (?:have |just )?|i've)\s*(?:ajoute|cree|modifie|enregistre|deplace|supprime|ouvert|reecrit|envoye|lance|saved|created|moved|deleted|opened|sent|updated)|(?:note|tache|mail) .{0,80}\b(?:enregistree?|envoyee?|supprimee?)\b)/i.test(texteZvi(resultat.texte))) {
+        return precision || (en ? 'No action was confirmed. Which item should I act on?' : 'Aucune action confirmée. Sur quel élément veux-tu que j’agisse ?');
+      }
+      return [resultat.texte, precision].filter(Boolean).join('\n\n');
+    }
     return planZvi(actions, demande, historique, precision);
   }
   function configurerZvi() {
