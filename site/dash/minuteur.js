@@ -10,7 +10,7 @@
   const label = sec => `${two(Math.floor(sec / 60))}:${two(sec % 60)}`;
   const okDur = n => Number.isInteger(n) && n >= MIN_DUR && n <= MAX_DUR;
 
-  window.renzviMinuteur = function ({ body, meta, data, save, apercu }) {
+  window.renzviMinuteur = function ({ body, meta, data, save, flush, apercu }) {
     const pageTitle = document.title;
     let dur = okDur(data?.dur) ? data.dur : PRESETS.includes(data?.length) ? data.length * 60 : 25 * 60;
     let day = dayKey(new Date());
@@ -137,7 +137,7 @@
       if (locked && !note.classList.contains('bad')) note.textContent = 'Remets à zéro pour changer la durée.';
       else if (!locked && note.textContent === 'Remets à zéro pour changer la durée.') note.textContent = '';
       go.textContent = state === 'run' ? 'Pause' : state === 'pause' ? 'Reprendre' : 'Démarrer';
-      meta.textContent = state === 'run' ? `En cours · ${text}` : state === 'pause' ? `En pause · ${text}` : `Aujourd'hui : ${minutes} min`;
+      meta.textContent = state === 'run' ? `En cours · ${text}` : state === 'pause' ? `En pause · ${text}` : `Aujourd'hui : ${focusDurationLabel(minutes)}`;
     }
     function stop() {
       clearInterval(ticker);
@@ -155,16 +155,19 @@
     }
     function finish() {
       if (state !== 'run') return; // compté une seule fois
+      endSession(dur);
+      document.title = 'Session terminée — Flowzvi';
+    }
+    function endSession(seconds) {
       stop();
       state = 'idle';
       left = dur * 1000;
       const today = dayKey(new Date());
-      if (today !== day) { day = today; minutes = 0; }
-      const credit = Math.round(dur / 60);
-      minutes += credit;
-      if (credit) log = { ...log, [today]: (log[today] ?? 0) + credit };
+      day = today;
+      if (seconds) log = addFocusSeconds(log, today, seconds);
+      minutes = log[today] ?? 0;
       persist();
-      document.title = 'Session terminée — Flowzvi';
+      flush?.();
       draw();
     }
     function toggle() {
@@ -174,11 +177,10 @@
       draw();
     }
     function resetTimer() {
-      stop();
-      state = 'idle';
-      left = dur * 1000;
-      persist();
-      draw();
+      if (state === 'idle') return;
+      const rem = remaining();
+      if (state === 'run' && rem === 0) return finish();
+      endSession(Math.max(0, Math.floor((dur * 1000 - rem) / 1000)));
     }
     // Pour le dock de l'espace Study : le même moteur, lu et piloté de l'extérieur, sans second minuteur.
     const liveApi = () => ({ state, ms: remaining(), toggle, reset: resetTimer, minutes: n => setDur(n * 60, 'outil') });

@@ -26,7 +26,7 @@ const RENZVI_STRINGS = {
   flightArrival: ['Arrivée à {0}', 'Arrival at {0}', 'Llegada a las {0}'],
   cancelFlight: ['Annuler le vol', 'Cancel flight', 'Cancelar el vuelo'],
   confirmCancelFlight: ['Vraiment annuler ?', 'Confirm cancellation?', '¿Confirmar cancelación?'],
-  flightToday: ["Aujourd'hui : {0} · {1} min", 'Today: {0} · {1} min', 'Hoy: {0} · {1} min'],
+  flightToday: ["Aujourd'hui : {0} · {1}", 'Today: {0} · {1}', 'Hoy: {0} · {1}'],
   oneFlight: ['1 vol', '1 flight', '1 vuelo'],
   flightCount: ['{0} vols', '{0} flights', '{0} vuelos'],
   boardingPass: ["Carte d'embarquement", 'Boarding pass', 'Tarjeta de embarque'],

@@ -110,12 +110,12 @@ async function fits(card, selectors) {
         await vol.scrollIntoViewIfNeeded();
         assert.ok(await page.evaluate(() => scrollY > 0 && document.querySelector('#board').scrollTop === 0));
       }
-      assert.equal(await focus.locator('.week-total').textContent(), '1 h 10');
+      assert.equal(await focus.locator('.week-total').textContent(), '1 h 10 min');
       await focus.locator('.focus-history-open').click();
       const history = page.locator('dialog.focus-history');
       assert.equal(await history.locator('.focus-history-day').count(), 7);
       await history.locator('.focus-history-periods button').nth(1).click();
-      assert.equal(await history.locator('.focus-history-total').textContent(), '1 h 45');
+      assert.equal(await history.locator('.focus-history-total').textContent(), '1 h 45 min');
       assert.equal(await history.locator('.focus-history-day').count(), 14);
       await history.locator('.q-fiche-head button').click();
       await history.waitFor({ state: 'detached' });

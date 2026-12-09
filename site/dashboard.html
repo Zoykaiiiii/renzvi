@@ -1594,6 +1594,10 @@ function focusLog(data) {
   if (typeof data?.day === 'string' && data.day >= oldest && Number.isFinite(data.minutes) && data.minutes > (log[data.day] ?? 0)) log[data.day] = data.minutes;
   return log;
 }
+function addFocusSeconds(log, day, seconds) {
+  const previous = Math.round((log[day] ?? 0) * 60);
+  return { ...log, [day]: (previous + seconds) / 60 };
+}
 
 function addForm(placeholder, maxLength, onAdd) {
   const form = el('form', 'add');
@@ -1610,6 +1614,11 @@ function addForm(placeholder, maxLength, onAdd) {
 
 const firstName = user => (user.user_metadata?.full_name || user.user_metadata?.name || '').trim().split(/\s+/)[0];
 const durationLabel = minutes => minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${String(minutes % 60).padStart(2, '0')}` : ''}`;
+function focusDurationLabel(minutes) {
+  const whole = Math.floor(Math.round(minutes * 60) / 60);
+  const label = durationLabel(whole);
+  return whole >= 60 && whole % 60 ? `${label} min` : label;
+}
 const clockLabel = ms => {
   const total = Math.ceil(ms / 1000);
   const parts = [Math.floor(total / 60) % 60, total % 60].map(n => String(n).padStart(2, '0'));
@@ -1913,12 +1922,13 @@ function readFlight(key) {
     if (Number.isInteger(flight?.minutes) && flight.minutes >= MIN_FLIGHT && flight.minutes <= MAX_FLIGHT &&
         /^[1-7][ACDF]$/.test(flight.seat) && Number.isSafeInteger(flight.endAt) &&
         typeof flight.fullscreen === 'boolean' && typeof flight.landed === 'boolean' &&
+        (flight.stoppedAt === undefined || Number.isSafeInteger(flight.stoppedAt)) &&
         (flight.leftAt === null || Number.isFinite(flight.leftAt))) return flight;
   } catch { /* Le stockage peut être indisponible dans un navigateur privé. */ }
   return null;
 }
 
-function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key, resumed, departDirect) {
+function startFlight(ticket, onFinished, returnFocus, onDuration, onCancelled, key, resumed, departDirect) {
   const box = $('flight');
   if (!box.hidden) return false;
   const pageTitle = document.title;
@@ -1929,9 +1939,9 @@ function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key
   let seat, endAt, leftAt = resumed?.leftAt ?? null, ticker, wakeLock = null, fullscreen = false, flying = false, confirmTimer, ended = false, leaving = false;
   const keepAwake = () => navigator.wakeLock?.request('screen').then(lock => { wakeLock = lock; }, () => {});
 
-  function remember(landed = false) {
+  function remember(landed = false, stoppedAt) {
     if (!key) return;
-    try { sessionStorage.setItem(key, JSON.stringify({ minutes, seat, endAt, leftAt, fullscreen, landed })); } catch {}
+    try { sessionStorage.setItem(key, JSON.stringify({ minutes, seat, endAt, leftAt, fullscreen, landed, stoppedAt })); } catch {}
   }
   const forget = () => {
     if (key && readFlight(key)?.endAt === endAt) try { sessionStorage.removeItem(key); } catch {}
@@ -1950,7 +1960,7 @@ function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key
     const previousAway = leftAt;
     if (away()) leftAt ??= now;
     // Vérifié même au retour : un onglet en arrière-plan peut ne se réveiller qu'une fois le délai dépassé.
-    if (leftAt !== null && now - leftAt >= FLIGHT_GRACE) return finish(false, 'Vol annulé : tu l’as quitté plus de 10 secondes. Il ne compte pas dans ta journée.');
+    if (leftAt !== null && now - leftAt >= FLIGHT_GRACE) return finish(false, true);
     if (!away()) leftAt = null;
     if (previousAway !== leftAt) remember();
     $('flight-alert').hidden = leftAt === null;
@@ -1971,9 +1981,11 @@ function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key
     if (!document.hidden && wakeLock?.released) { wakeLock = null; keepAwake(); }
   }
   // Une seule fin par vol, même avec des clics répétés ou un réveil tardif de l'onglet.
-  function finish(landed, why) {
+  function finish(landed, interrupted = false) {
     if (ended) return;
     ended = true;
+    const stoppedAt = landed ? endAt : Math.min(endAt, resumed?.stoppedAt ?? leftAt ?? Date.now());
+    const seconds = Math.max(0, Math.floor((stoppedAt - (endAt - total)) / 1000));
     if (landed) {
       $('flight-clock').textContent = clockLabel(0);
       visuals.abort();
@@ -1989,16 +2001,23 @@ function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key
     wakeLock?.release().catch(() => {});
     document.title = pageTitle;
     $('flight-end-title').textContent = landed ? `Atterri à ${route.city}` : 'Vol annulé';
-    $('flight-end-text').textContent = landed ? `${durationLabel(minutes)} de focus. Bien joué.` : "Ce vol ne compte pas dans ta journée.";
+    const focused = seconds < 60 ? `${seconds} s` : focusDurationLabel(seconds / 60);
+    const kept = seconds ? `Temps de focus enregistré (${focused}).` : '';
+    $('flight-end-text').textContent = landed ? `${focused} de focus. Bien joué.` : kept;
     $('flight-close').hidden = !landed;
     $('flight-end').classList.toggle('quick', !landed);
     show('flight-end');
-    // Annulé : pas de clic de plus, on revient au dashboard ; le message reste dans le widget.
-    if (!landed) { forget(); return close(why ?? 'Vol annulé. Il ne compte pas dans ta journée.'); }
+    if (seconds) {
+      remember(landed, landed ? undefined : stoppedAt);
+      Promise.resolve(onFinished(seconds, endAt, stoppedAt, landed)).then(saved => { if (saved) forget(); });
+    } else forget();
+    // Annulé : retour au dashboard ; le message reste dans le widget.
+    if (!landed) {
+      const why = interrupted ? 'Vol annulé, tu l’as quitté plus de 10 secondes.' : 'Vol annulé.';
+      return close(kept ? `${why} ${kept}` : why);
+    }
     paintFlight(viewAt(endAt));
-    remember(true);
     $('flight-close').focus();
-    Promise.resolve(onLanded(minutes, endAt)).then(saved => { if (saved) forget(); });
   }
   // Retour au dashboard : la scène s'efface en reculant un peu (350 ms) et révèle le dashboard resté intact dessous
   // (mode, page, widgets : rien n'a été recréé). Onglet caché ou mouvement réduit : retour immédiat, sans attendre
@@ -2075,6 +2094,7 @@ function startFlight(ticket, onLanded, returnFocus, onDuration, onCancelled, key
     const arrival = new Date(endAt).toLocaleTimeString(document.documentElement.lang || 'fr', { hour: '2-digit', minute: '2-digit' });
     $('flight-eta').textContent = renzviT('flightArrival', arrival);
     if (resumed?.landed) return finish(true);
+    if (resumed?.stoppedAt !== undefined) return finish(false, leftAt !== null);
     flying = true;
     show('flight-run');
     $('flight-cancel').focus();
@@ -2307,7 +2327,7 @@ const BONJOUR = {
       }
       const day = dayKey(now);
       const focus = focusLogs().reduce((sum, log) => sum + (log[day] ?? 0), 0);
-      if (focus) facts.push(`${durationLabel(focus)} de focus aujourd'hui`);
+      if (focus >= 1) facts.push(`${focusDurationLabel(focus)} de focus aujourd'hui`);
       summary.textContent = facts.join(' · ');
       if (!apercu) {
         clearTimeout(timer);
@@ -2364,7 +2384,7 @@ const WIDGETS = [
     id: 'vol', title: renzviT('focusFlight'), desc: 'Déchire ton ticket et décolle en plein écran.',
     render({ body, meta, data, save, flush, user, apercu }) {
       const key = apercu ? null : `renzvi:vol:${user.id}`;
-      let lastLanding = data?.lastLanding;
+      let lastFlight = data?.lastFlight ?? data?.lastLanding;
       const validLength = Number.isInteger(data?.length) && data.length >= MIN_FLIGHT && data.length <= MAX_FLIGHT;
       let length = validLength ? data.length : 25;
       let day = dayKey(new Date());
@@ -2377,7 +2397,7 @@ const WIDGETS = [
       const output = el('output');
       const title = el('div', '', renzviT('flightDuration'));
       title.append(output);
-      const persist = () => save({ length, day, minutes, flights, log, lastLanding });
+      const persist = () => save({ length, day, minutes, flights, log, lastFlight });
       const ticket = () => ({
         minutes: length,
         route: ROUTES.find(r => length <= r.upTo),
@@ -2387,7 +2407,7 @@ const WIDGETS = [
       function draw() {
         output.textContent = durationLabel(length);
         slot.replaceChildren(boardingPass(ticket()));
-        meta.textContent = renzviT('flightToday', flights === 1 ? renzviT('oneFlight') : renzviT('flightCount', flights), minutes);
+        meta.textContent = renzviT('flightToday', flights === 1 ? renzviT('oneFlight') : renzviT('flightCount', flights), focusDurationLabel(minutes));
       }
       const makeDial = () => minuteDial({ value: length, min: MIN_FLIGHT, max: MAX_FLIGHT, step: 5, label: renzviT('flightDurationMinutes'), onInput: v => { length = v; draw(); }, onCommit: persist });
       let dial = makeDial();
@@ -2398,14 +2418,14 @@ const WIDGETS = [
       const go = button('primary vol-go', renzviT('takeOff'), () => launch());
       function launch(resumed, departDirect) {
         said.textContent = '';
-        return startFlight(ticket(), (flightMinutes, endAt) => {
-          if (endAt === lastLanding) return true;
-          lastLanding = endAt;
-          const today = dayKey(new Date(endAt));
-          if (today !== day) { day = today; minutes = 0; flights = 0; }
-          minutes += flightMinutes;
-          flights += 1;
-          log = { ...log, [today]: (log[today] ?? 0) + flightMinutes };
+        return startFlight(ticket(), (seconds, endAt, stoppedAt, landed) => {
+          if (endAt === lastFlight) return flush?.() ?? true;
+          lastFlight = endAt;
+          const today = dayKey(new Date()), flightDay = dayKey(new Date(stoppedAt));
+          if (today !== day) { day = today; flights = 0; }
+          log = addFocusSeconds(log, flightDay, seconds);
+          minutes = log[today] ?? 0;
+          if (landed && flightDay === today) flights += 1;
           persist();
           draw();
           return flush?.() ?? true;

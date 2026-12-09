@@ -857,3 +857,7 @@ Damien a confié à Codex la préparation technique des prompts pour pouvoir se 
 
 - Damien veut que changer de mode ouvre une activité, sur le modèle des Constellations où une étoile mène à un chapitre. Le [brief de maquette](maquette/FONCTIONNALITES-ET-MODES.md) inventorie les 37 widgets du dépôt, leurs accès, les fonctions communes et six parcours à dessiner.
 - Damien et un ami rapportent que l’import de cours fonctionne bien et signalent les images intégrées aux documents comme difficulté. Le fichier essayé n’a pas été fourni. Le Cahier conserve l’original du PDF et lit son texte. Schémas sait déjà rendre une page complète. L’accès à la page illustrée pendant la lecture et l’import DOCX sont deux pistes distinctes, documentées dans le brief.
+
+## 51. Minutes de focus à l’arrêt — Codex, 9 décembre 2026
+
+- « Remettre » sur le Minuteur focus enregistre la durée écoulée à la seconde, pauses exclues. Un vol annulé crédite aussi le temps écoulé jusqu’à la sortie ou à l’annulation, sans ajouter de vol réussi. Les deux alimentent le widget Temps de focus et son historique, qui affichent le résultat à la minute près, par exemple « 9 h 17 min ».

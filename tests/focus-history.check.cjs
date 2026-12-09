@@ -48,17 +48,17 @@ const { start } = require('./demo.cjs');
       const amount = panel.locator('.focus-history-total'), detail = panel.getByRole('status');
       assert.equal(await panel.getByRole('button', { name: '7 jours', exact: true }).getAttribute('aria-pressed'), 'true');
       assert.equal(await days.count(), 7);
-      assert.equal(await amount.textContent(), '2 h 35');
+      assert.equal(await amount.textContent(), '2 h 35 min');
       assert.match(await detail.textContent(), /lundi 30 novembre · 55 min/);
       await panel.getByRole('button', { name: '14 jours', exact: true }).click();
       assert.equal(await days.count(), 14);
-      assert.equal(await amount.textContent(), '4 h 10');
+      assert.equal(await amount.textContent(), '4 h 10 min');
       await panel.getByRole('button', { name: 'Ce mois', exact: true }).click();
       assert.equal(await days.count(), 30);
-      assert.equal(await amount.textContent(), '6 h 05');
+      assert.equal(await amount.textContent(), '6 h 05 min');
       const target = panel.locator('[data-day="2026-11-04"]');
       if (mobile) await target.tap(); else await target.click();
-      assert.match(await detail.textContent(), /mercredi 4 novembre · 1 h 15/);
+      assert.match(await detail.textContent(), /mercredi 4 novembre · 1 h 15 min/);
       assert.ok(await panel.evaluate(p => {
         const grid = p.querySelector('.focus-history-bars'), bounds = grid.getBoundingClientRect();
         return bounds.left >= 0 && bounds.right <= innerWidth && grid.scrollWidth <= grid.clientWidth + 1
@@ -92,7 +92,7 @@ const { start } = require('./demo.cjs');
     await panel.getByRole('button', { name: '14 jours', exact: true }).tap();
     assert.equal(await panel.locator('.focus-history-total').textContent(), '35 min');
     await panel.getByRole('button', { name: 'Ce mois', exact: true }).tap();
-    assert.equal(await panel.locator('.focus-history-total').textContent(), '1 h 40');
+    assert.equal(await panel.locator('.focus-history-total').textContent(), '1 h 40 min');
     console.log('Temps de focus : petit widget, mobile 320 px, périodes, historique ancien, sélection et retour OK.');
   } finally { await browser.close(); await server.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

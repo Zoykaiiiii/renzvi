@@ -106,8 +106,8 @@ const { custom, closeCustom, modeNow } = require('./menu.cjs');
     assert.equal(await modeNow(page), before.mode, 'même mode');
     assert.deepEqual(await widgets(page), before.widgets, 'mêmes widgets, même ordre');
     assert.ok(Math.abs(await page.evaluate(() => scrollY) - scrollAtBoarding) <= 1, 'même défilement');
-    assert.equal(await volWidget(page).locator('.meta').textContent(), before.meta, 'rien n’est compté');
-    assert.equal(await volWidget(page).locator('.vol-said').textContent(), 'Vol annulé. Il ne compte pas dans ta journée.');
+    assert.equal(await volWidget(page).locator('.meta').textContent(), before.meta, 'moins d’une minute écoulée');
+    assert.match(await volWidget(page).locator('.vol-said').textContent(), /^Vol annulé\.(?: Temps de focus enregistré \(\d+ s\)\.)?$/);
     await page.waitForFunction(() => document.activeElement.textContent === 'Déchirer et décoller'); // le focus revient au bouton du vol
     await shot(page, 'vol-retour-dashboard');
     // Le vol suivant repart propre : bouton d'annulation actif, message effacé.
@@ -133,16 +133,18 @@ const { custom, closeCustom, modeNow } = require('./menu.cjs');
     await page.getByRole('button', { name: 'Déchirer et décoller' }).click();
     await takeOff(page);
     await page.evaluate(() => {
+      const now = Date.now;
+      Date.now = () => now() + 2 * 60000;
       Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
       dispatchEvent(new Event('visibilitychange')); // départ du délai de grâce
-      window.__now = Date.now;
-      Date.now = () => window.__now() + 60000; // l'onglet a dormi plus que le délai de grâce
+      window.__now = now;
+      Date.now = () => now() + 3 * 60000; // l'onglet a dormi plus que le délai de grâce
       dispatchEvent(new Event('visibilitychange')); // réveil tardif, toujours caché
     });
     assert.equal(await page.isVisible('#flight'), false, 'déjà revenu, sans animation');
     assert.equal(await page.locator('#flight').evaluate(n => n.getAnimations().length), 0);
     await page.evaluate(() => { Date.now = window.__now; Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); dispatchEvent(new Event('visibilitychange')); });
-    assert.match(await volWidget(page).locator('.vol-said').textContent(), /quitté plus de 10 secondes/);
+    assert.match(await volWidget(page).locator('.vol-said').textContent(), /quitté plus de 10 secondes.*\(2 min\)/);
     assert.equal(await page.locator('#app').evaluate(a => a.inert), false);
     await context.close();
   }

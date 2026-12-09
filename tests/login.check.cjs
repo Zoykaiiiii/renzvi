@@ -362,11 +362,11 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await page.goto(`${base}/dashboard.html`);
     await page.waitForSelector('[data-widget=semaine]');
     const box = page.locator('[data-widget=semaine]');
-    assert.equal(await box.locator('.week-total').textContent(), '1 h 45');
+    assert.equal(await box.locator('.week-total').textContent(), '1 h 45 min');
     assert.equal(await box.locator('.focus-week-caption').textContent(), 'Cette semaine');
     await box.locator('.focus-history-open').click();
     const history = page.getByRole('dialog', { name: 'Historique du focus' });
-    assert.equal(await history.locator('.focus-history-total').textContent(), '3 h 24');
+    assert.equal(await history.locator('.focus-history-total').textContent(), '3 h 24 min');
     assert.equal(await history.locator('[data-day="2026-11-04"]').getAttribute('aria-label'), 'mercredi 4 novembre · 25 min');
     await history.getByRole('button', { name: 'Fermer' }).click();
     await history.waitFor({ state: 'hidden' });
@@ -718,7 +718,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.equal(await page.locator('#app').evaluate(a => a.inert), false);
     assert.ok(await page.evaluate(() => !document.fullscreenElement));
 
-    // Annulation volontaire : deux clics, rien n'est compté.
+    // Annulation volontaire juste après le départ : deux clics, aucune minute entière écoulée.
     await go.click();
     await board(page);
     await page.waitForSelector('#flight-run:not([hidden])');
@@ -728,7 +728,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     // Pas de clic de plus : retour direct au dashboard, le widget dit pourquoi, le focus revient au bouton.
     await page.waitForSelector('#flight', { state: 'hidden' });
     assert.equal(await page.locator('#app').evaluate(a => a.inert), false);
-    assert.equal(await page.textContent('.vol-said'), 'Vol annulé. Il ne compte pas dans ta journée.');
+    assert.match(await page.textContent('.vol-said'), /^Vol annulé\.(?: Temps de focus enregistré \(\d+ s\)\.)?$/);
     await page.waitForFunction(() => document.activeElement.textContent === 'Déchirer et décoller'); // une fois sorti du plein écran
     assert.equal(await page.locator('section[aria-labelledby=title-vol] .meta').textContent(), "Aujourd'hui : 1 vol · 5 min");
     assert.deepEqual(errors, []);
@@ -1395,7 +1395,7 @@ async function openDashboard(browser, base, options, rows, prepare) {
     await context.close();
   }
 
-  // Minuteur : pause et reprise exactes, durée bloquée en cours de session, minutes comptées seulement à la fin.
+  // Minuteur : pause et reprise exactes, durée bloquée en cours de session, minutes travaillées comptées à l'arrêt.
   {
     const { context, page, errors, db } = await openDashboard(browser, base, { viewport: { width: 1440, height: 900 } }, {});
     await page.clock.install();
@@ -1419,15 +1419,18 @@ async function openDashboard(browser, base, options, rows, prepare) {
     assert.equal(await time.textContent(), '13:00');
     await page.getByRole('button', { name: 'Remettre' }).click();
     assert.equal(await time.textContent(), '15:00');
-    assert.equal(await meta.textContent(), "Aujourd'hui : 0 min", 'une session abandonnée ne compte pas');
+    assert.equal(await meta.textContent(), "Aujourd'hui : 2 min", 'seules les minutes actives comptent');
+    await page.getByRole('button', { name: 'Remettre' }).click();
+    assert.equal(await meta.textContent(), "Aujourd'hui : 2 min", 'un second arrêt ne recrédite pas la session');
     await page.getByRole('button', { name: 'Démarrer' }).click();
     await page.clock.runFor(15 * 60000 + 1000);
-    assert.equal(await meta.textContent(), "Aujourd'hui : 15 min");
+    assert.equal(await meta.textContent(), "Aujourd'hui : 17 min");
     assert.equal(await time.textContent(), '15:00');
     assert.equal(await page.title(), 'Session terminée — Flowzvi');
     await page.clock.runFor(2000);
     await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
-    assert.equal(db.rows.minuteur.minutes, 15);
+    assert.equal(Math.floor(db.rows.minuteur.minutes), 17);
+    assert.deepEqual(Object.values(db.rows.minuteur.log), [db.rows.minuteur.minutes]);
     assert.equal(db.rows.minuteur.length, 15);
     assert.deepEqual(errors, []);
     await context.close();

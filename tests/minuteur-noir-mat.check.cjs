@@ -42,3 +42,39 @@ test('Minuteur Noir mat en Pages, du réglage au compte à rebours', async t => 
     await page.close();
   }
 });
+
+test('Les durées de focus s’additionnent à la seconde et s’affichent en heures et minutes', async t => {
+  const server = await start();
+  const browser = await chromium.launch();
+  t.after(async () => { await browser.close(); await server.close(); });
+  const db = server.bac('simple', 'focuspartiel');
+  db.rows.ecran.widgets = ['minuteur', 'semaine'];
+  db.rows.minuteur = { dur: 50 * 60 };
+  db.rows.vol = { day: '2026-12-09', minutes: 8 * 60 + 46, flights: 3 };
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-12-09T12:00:00') });
+  await page.goto(server.url + '/dashboard.html?profil=simple&bac=focuspartiel');
+  const widget = page.locator('#board [data-widget=minuteur]');
+  const weekly = page.locator('.week-total');
+  await widget.getByRole('button', { name: 'Démarrer' }).click();
+  await page.clock.fastForward(30 * 60000);
+  await widget.getByRole('button', { name: 'Pause' }).click();
+  await page.clock.fastForward(10 * 60000);
+  await widget.getByRole('button', { name: 'Remettre' }).click({ clickCount: 2 });
+  assert.equal(await widget.locator('.meta').textContent(), "Aujourd'hui : 30 min");
+  assert.equal(await weekly.textContent(), '9 h 16 min');
+  await widget.getByRole('button', { name: 'Démarrer' }).click();
+  await page.clock.fastForward(30000);
+  await widget.getByRole('button', { name: 'Remettre' }).click();
+  await page.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré');
+  assert.ok(db.rows.minuteur.log['2026-12-09'] >= 30.5);
+  await page.reload();
+  assert.equal(await weekly.textContent(), '9 h 16 min');
+  await widget.getByRole('button', { name: 'Démarrer' }).click();
+  await page.clock.fastForward(30000);
+  await widget.getByRole('button', { name: 'Remettre' }).click();
+  assert.equal(await widget.locator('.meta').textContent(), "Aujourd'hui : 31 min");
+  assert.equal(await weekly.textContent(), '9 h 17 min');
+  await page.getByRole('button', { name: 'Ouvrir l’historique' }).click();
+  assert.equal(await page.locator('.focus-history-total').textContent(), '9 h 17 min');
+});

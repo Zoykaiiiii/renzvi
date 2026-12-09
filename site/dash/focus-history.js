@@ -20,7 +20,7 @@ function focusHistoryWidget({ body, focusLogs, apercu }) {
   const calendarDay = (now, offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12);
   const minutesOn = (date, logs) => logs.reduce((sum, log) => sum + (log[dayKey(date)] ?? 0), 0);
 
-  const dateText = day => `${dateLabel.format(day.date)} · ${durationLabel(day.minutes)}`;
+  const dateText = day => `${dateLabel.format(day.date)} · ${focusDurationLabel(day.minutes)}`;
   const graph = el('div', 'focus-week-graph');
   const bars = el('div', 'focus-history-bars');
   bars.setAttribute('role', 'group');
@@ -62,11 +62,11 @@ function focusHistoryWidget({ body, focusLogs, apercu }) {
       for (const b of bars.children) b.ariaPressed = String(b === column);
       detail.textContent = dateText(day);
     })));
-    total.textContent = durationLabel(sum);
+    total.textContent = focusDurationLabel(sum);
     hint.textContent = renzviT(sum > 0 ? 'thisWeek' : 'emptyFocusWeek');
     sources.forEach((value, i) => {
       const minutes = days.slice(0, sinceMonday + 1).reduce((n, day) => n + (logs[i]?.[day.key] ?? 0), 0);
-      value.textContent = durationLabel(minutes);
+      value.textContent = focusDurationLabel(minutes);
     });
     refresh?.();
   }
@@ -110,11 +110,12 @@ function focusHistoryWidget({ body, focusLogs, apercu }) {
         return { date, key, minutes: start + i > 0 ? 0 : minutesOn(date, logs) };
       });
       const sum = days.reduce((acc, d) => acc + d.minutes, 0);
-      const maximum = Math.max(60, Math.ceil(Math.max(...days.map(d => d.minutes)) / 60) * 60);
-      amount.textContent = durationLabel(sum);
+      const maxSeconds = Math.round(Math.max(...days.map(d => d.minutes)) * 60);
+      const maximum = Math.max(60, Math.ceil(maxSeconds / 3600) * 60);
+      amount.textContent = focusDurationLabel(sum);
       empty.hidden = sum > 0;
       buttons.forEach((b, i) => b.ariaPressed = String(periods[i][0] === period));
-      scale.replaceChildren(...[maximum, maximum / 2, 0].map(n => el('span', '', durationLabel(n))));
+      scale.replaceChildren(...[maximum, maximum / 2, 0].map(n => el('span', '', focusDurationLabel(n))));
       bars.style.setProperty('--focus-days', count);
       const labelEvery = month ? 5 : count === 14 ? 2 : 1;
       const selected = days.find(d => d.key === selection) ?? days.find(d => d.key === dayKey(now));
