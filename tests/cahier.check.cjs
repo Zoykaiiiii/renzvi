@@ -369,6 +369,12 @@ async function checkDrive(browser, base, shot) {
       const { page, context, errors } = await openBoard(browser, base, fresh(), {
         viewport: { width, height: 850 }, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce',
       });
+      if (mobile) await page.evaluate(() => {
+        const toBlob = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+          return type === 'image/webp' ? callback(null) : toBlob.call(this, callback, type, quality);
+        };
+      });
       let originalDownloads = 0;
       page.on('request', req => {
         if (req.method() === 'GET' && req.url().endsWith('/original.pdf')) originalDownloads++;
@@ -377,6 +383,8 @@ async function checkDrive(browser, base, shot) {
       const w = cahier(page), reader = w.locator('.cahier-text');
       const thumb = w.getByRole('button', { name: /Agrandir : Figure 1/ });
       await thumb.waitFor();
+      await thumb.locator('img').evaluate(img => img.decode());
+      if (mobile) assert.match(await thumb.locator('img').getAttribute('src'), /^data:image\/png/);
       assert.equal(originalDownloads, 0, 'le lecteur réutilise le PDF qui vient d’être importé');
       assert.match(await w.locator('figcaption').first().textContent(), /Figure 1 : La membrane cellulaire · Page 1/);
       const related = w.locator('.cahier-illustre > .cahier-block').first();
@@ -465,8 +473,17 @@ async function checkDrive(browser, base, shot) {
         await w.getByRole('button', { name: 'Ouvrir le cahier' }).click();
         const reader = w.locator('.cahier-text');
         const section = reader.locator('.cahier-portion').filter({ has: page.getByText('Page ' + pageSource, { exact: true }).and(page.locator('.cahier-page')) });
-        await section.scrollIntoViewIfNeeded();
         const thumb = section.locator('.cahier-figure-thumb').first();
+        await section.locator('.cahier-page-row').evaluate(row => row.scrollIntoView({ block: 'start', behavior: 'instant' }));
+        if (nom === 'planche' && mobile) {
+          const image = thumb.locator('img');
+          await image.evaluate(img => img.decode());
+          assert.ok(await image.evaluate(img => {
+            const bounds = img.getBoundingClientRect(), reader = img.closest('.cahier-text').getBoundingClientRect();
+            return bounds.top >= reader.top && bounds.bottom <= reader.bottom + 1
+              && getComputedStyle(img).objectFit === 'contain';
+          }), 'la planche est visible dès l’arrivée au début de la page sur téléphone');
+        }
         await thumb.scrollIntoViewIfNeeded();
         assert.equal(await section.locator('.cahier-figure-thumb').count(), 1, 'une seule vignette par planche');
         const avant = await reader.evaluate(el => el.scrollTop);
@@ -757,8 +774,14 @@ async function checkDrive(browser, base, shot) {
       await page.waitForFunction(() => document.querySelector('[data-widget=cahier] .cahier-view').innerText.includes('Importe un cours'));
       const img = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#ddd"/></svg>').toString('base64');
       const scan = await makePdf(browser, `<img src="${img}" style="width:100%"><h1></h1><img src="${img}">`);
+      const viewport = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
       await importFile(page, 'scan.pdf', scan, 'application/pdf');
       await page.waitForFunction(() => /PDF est un scan/.test(document.querySelector('[data-widget=cahier] .cahier-view').innerText), null, { timeout: 15000 });
+      const previewScan = w.locator('.cahier-planches img').first();
+      await previewScan.waitFor();
+      await previewScan.evaluate(image => image.decode());
+      assert.ok(await previewScan.isVisible(), 'un PDF sans texte affiche ses pages sur téléphone');
       assert.strictEqual(db2.courses[0].text_chars, 0);
       assert.ok(db2.files[`cours/u1/${db2.courses[0].id}/original.pdf`], "l'original du scan est gardé");
       await w.getByRole('button', { name: 'Chapitres', exact: true }).click();
@@ -767,6 +790,7 @@ async function checkDrive(browser, base, shot) {
       await w.getByRole('button', { name: "Télécharger l'original" }).click();
       assert.strictEqual((await download).suggestedFilename(), 'scan.pdf');
       await shot(page, 'cahier-scan');
+      await page.setViewportSize(viewport);
 
       const long = await makePdf(browser, Array.from({ length: 201 }, (_, i) => `<h1>Page ${i}</h1>`).join(''));
       await importFile(page, 'long.pdf', long, 'application/pdf');

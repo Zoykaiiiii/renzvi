@@ -201,6 +201,10 @@ body.cahier-lock>[inert]{opacity:0}
   .cahier-illustre{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start;gap:20px}
   .cahier-figure{margin-top:0}
 }
+@media (max-width: 727px){
+  .cahier-planches .cahier-figure{max-width:none}
+  .cahier-planches .cahier-figure-thumb img{max-height:50svh;object-fit:contain}
+}
 @media (max-width: 640px){.cahier-page-originale{min-height:44px}}
 dialog.cahier-visionneuse{position:fixed;inset:0;margin:auto;padding:0;width:min(920px,calc(100vw - 24px));height:min(755px,calc(100dvh - 24px));max-width:none;max-height:none;overflow:hidden;border:1px solid var(--edge);border-radius:16px;background:var(--cn-raise,var(--field));color:var(--ink)}
 .cahier-visionneuse[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}

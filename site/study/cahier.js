@@ -181,7 +181,8 @@ async function cahierPdfLib() {
 }
 
 async function cahierImage(canvas) {
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', .9));
+  const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, .9));
+  const blob = await encode('image/webp') ?? await encode('image/png');
   if (!blob) throw new Error('Image du PDF indisponible');
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -202,6 +203,13 @@ async function cahierFigures(page, lib, texte, pause) {
   const rendu = page.render({ canvas, canvasContext: ctx, viewport, recordImages: true, recordOperations: captions.length > 0 });
   if (pause) rendu.onContinue = resume => { void pause().then(resume); };
   await rendu.promise;
+  let original;
+  const imagePage = () => original ??= cahierImage(canvas);
+  const pageEntiere = async (offset = 0) => ({
+    figures: [{ offset, src: await imagePage(), width: canvas.width, height: canvas.height, pleinePage: true }],
+    page: imagePage,
+  });
+  if (!texte.trim()) return pageEntiere();
   let cursor = 0;
   const lines = (await page.getTextContent()).items.filter(i => i.str?.trim()).flatMap(i => {
     const fragment = i.str.trim().normalize('NFC');
@@ -212,7 +220,7 @@ async function cahierFigures(page, lib, texte, pause) {
     return [{ offset, x: x / canvas.width, y: y / canvas.height }];
   });
   const rectangles = [];
-  const points = page.imageCoordinates ?? [];
+  const points = rendu.imageCoordinates ?? page.imageCoordinates ?? [];
   for (let i = 0; i + 5 < points.length; i += 6) {
     const [x, y, a, b, c, d] = points.slice(i, i + 6);
     rectangles.push([Math.min(x, a, c, a + c - x), Math.min(y, b, d, b + d - y),
@@ -220,8 +228,6 @@ async function cahierFigures(page, lib, texte, pause) {
   }
   const valides = rectangles.filter(([l, t, r, b]) => r - l >= .08 && b - t >= .065)
     .filter((r, i, all) => all.findIndex(a => a.every((x, j) => Math.abs(x - r[j]) < .012)) === i);
-  let original;
-  const imagePage = () => original ??= cahierImage(canvas);
   // Un PDF peut stocker la même planche en bandes. Une suite de bandes larges et alignées
   // qui couvre l'essentiel de la page se lit comme une seule page, y compris ses marges.
   const bandes = valides.filter(([l, , r]) => r - l >= .58).sort((a, b) => a[1] - b[1]);
@@ -232,10 +238,7 @@ async function cahierFigures(page, lib, texte, pause) {
     }
     return bas - haut >= .72;
   });
-  if (planche) return {
-    figures: [{ offset: lines[0]?.offset ?? 0, src: await imagePage(), width: canvas.width, height: canvas.height, pleinePage: true }],
-    page: imagePage,
-  };
+  if (planche) return pageEntiere(lines[0]?.offset);
   const bboxes = page.recordedBBoxes;
   const ops = bboxes && (await page.getOperatorList()).fnArray;
   const used = new Set();
@@ -277,6 +280,12 @@ async function cahierFigures(page, lib, texte, pause) {
     if (union[2] - union[0] >= .08 && union[3] - union[1] >= .065) await ajouter(union, caption);
   }
   for (const rect of valides) if (!used.has(rect)) await ajouter(rect);
+  if (!figures.length && !points.length && matchMedia('(max-width: 727px)').matches) {
+    const { paintImageXObject, paintImageXObjectRepeat, paintInlineImageXObject, paintInlineImageXObjectGroup } = lib.OPS;
+    const raster = [paintImageXObject, paintImageXObjectRepeat, paintInlineImageXObject, paintInlineImageXObjectGroup];
+    const operations = ops ?? (await page.getOperatorList()).fnArray;
+    if (operations.some(op => raster.includes(op))) return pageEntiere(lines[0]?.offset);
+  }
   // Des morceaux raster non légendés sur la même page peuvent appartenir à un même document.
   if (valides.length > 1) for (const figure of figures) if (!figure.caption) figure.pleinePage = true;
   return { figures, page: imagePage };
@@ -909,18 +918,13 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     };
     if (!c.text_chars) {
       showPreview();
-      const reader = el('div', 'cahier-text');
-      loadText(c).then(text => {
-        const source = cahierDriveSource(text.drive);
-        if (source && reader.isConnected) reader.prepend(source);
-      }, () => {});
-      reader.append(el('p', 'cahier-alert', "Ce PDF est un scan ou une série de photos. Tu peux consulter ses pages d’origine."));
-      for (let p = 0; p < c.page_count; p++) {
-        const row = el('div', 'cahier-page');
-        row.append(`Page ${p + 1}`, lienPage(c, p, '', reader));
-        reader.append(row);
-      }
-      return view.replaceChildren(reader);
+      return drawReader(c, { pages: Array.from({ length: c.page_count }, () => '') }).then(reader => {
+        if (!reader?.isConnected) return;
+        loadText(c).then(text => {
+          const source = cahierDriveSource(text.drive);
+          if (source && reader.isConnected) reader.prepend(source);
+        }, () => {});
+      });
     }
     view.replaceChildren(el('p', 'empty system-message', 'Ouverture du cours…'));
     loadText(c).then(text => {
@@ -941,7 +945,8 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     readerPages.set(reader, text.pages);
     reader.tabIndex = 0;
     reader.ariaLabel = `Texte du chapitre ${ch.title}`;
-    reader.append(Object.assign(el('h3', 'cahier-title', ch.title), { translate: false }));
+    if (c.text_chars) reader.append(Object.assign(el('h3', 'cahier-title', ch.title), { translate: false }));
+    else reader.append(el('p', 'cahier-alert', "Ce PDF est un scan. Ses pages s’affichent ci-dessous."));
     const source = cahierDriveSource(text.drive);
     if (source) reader.append(source);
     const parts = cahierSlices(text.pages, ch, c.chapters[chapterIndex + 1]);
@@ -1008,10 +1013,13 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
       }
       const pageText = text.pages[s.page];
       const region = el('section', 'cahier-portion');
+      const loadingPage = observer && !pageText.trim() ? el('p', 'zone', 'Chargement de la page…') : null;
+      let planches;
       if (observer) {
         const heading = el('div', 'cahier-page-row');
         heading.append(el('span', 'cahier-page', `Page ${s.page + 1}`), lienPage(c, s.page, pageText, reader));
         region.append(heading);
+        if (loadingPage) region.append(loadingPage);
       }
       const blocks = [];
       for (const b of cahierSousTitres(pageText, s.start, s.end)) {
@@ -1037,6 +1045,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
           if (!reader.isConnected || observer !== watchFigures || !figures.length) return;
           const lienOriginal = await lienPdfOriginal(c, s.page);
           if (!reader.isConnected || observer !== watchFigures) return;
+          loadingPage?.remove();
           const groupes = new Map();
           for (const f of figures) {
             if (cahierChapterAt(c.chapters, s.page, f.offset) !== chapterIndex) continue;
@@ -1064,6 +1073,14 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
             if (f.caption) legende.append(el('span', '', f.caption), ' · ');
             legende.append(el('span', 'cahier-figure-source', source));
             figure.append(thumb, legende);
+            if (f.pleinePage) {
+              if (!planches) {
+                planches = el('div', 'cahier-planches');
+                region.firstElementChild.after(planches);
+              }
+              planches.append(figure);
+              continue;
+            }
             if (!block) { region.append(figure); continue; }
             if (!groupes.has(block)) {
               const row = el('div', 'cahier-illustre');
@@ -1074,12 +1091,14 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
             }
             groupes.get(block).append(figure);
           }
-        } catch { /* Le lien de la page originale reste disponible. */ }
+        } catch {
+          if (loadingPage) loadingPage.textContent = 'Aperçu indisponible. Tu peux ouvrir la page originale.';
+        }
       };
       observer.observe(region);
     }
     reader.append(batch);
-    if (!parts.some(s => text.pages[s.page].slice(s.start, s.end).trim())) reader.append(el('p', 'empty', 'Ce chapitre est vide.'));
+    if (c.text_chars && !parts.some(s => text.pages[s.page].slice(s.start, s.end).trim())) reader.append(el('p', 'empty', 'Ce chapitre est vide.'));
     const items = [reader];
     if (mode === 'edit') items.unshift(chapterEditor(c, text));
     if (mode === 'card' && cardDraft) items.unshift(cardPanel());
@@ -1101,6 +1120,7 @@ function cahierWidget({ body, meta, data, save, user, sb, apercu, peer }) {
     else if (attached && reader.scrollTop) reader.onscroll();
     else if (at[c.id]?.chapter === ch.id) reader.scrollTop = at[c.id].y;
     carnet?.drawn(reader);
+    return reader;
   }
 
   // Surligne un passage trouvé et le fait venir au tiers haut du texte.
