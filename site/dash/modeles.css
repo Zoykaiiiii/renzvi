@@ -35,7 +35,7 @@
   & .head h2 {font-size:14px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
   &.a-ic .head h2::before {content:"";display:inline-block;width:var(--icone-modele);height:var(--icone-modele);margin-inline-end:8px;vertical-align:-3px;background:currentColor;mask:var(--ic) center/contain no-repeat}
   & .meta {font-size:13px;line-height:18px;white-space:normal}
-  &:not(.zoomed) :is(.time,.week-total,.q-total) {font:var(--poids-modele) var(--valeur-modele)/1.12 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  &:not(.zoomed) :is(.time:not(.focus-time),.week-total,.q-total) {font:var(--poids-modele) var(--valeur-modele)/1.12 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   & :is(.q-titre,.row label span) {overflow-wrap:anywhere}
   & :is(.ghost,.primary) {border-radius:var(--r-control);font-size:14px;font-weight:600}
   & .notes {background:var(--field);color:var(--ink);border-radius:var(--r-control)}
@@ -85,7 +85,7 @@
 }
 
 
-.focus-week-graph, .agenda-reperes, .guide-progress {display:none}
+.agenda-reperes, .guide-progress {display:none}
 
 :root[data-modele=noir-mat-m4] :is(.topbar,.hello,.widget:where(:not(.etude-sheet,[data-widget=cahier],[data-widget=etude])),.date-calendar-dialog,.focus-history,.q-fiche,.chill-big),
 .fini-carte[data-apercu-modele=noir-mat-m4] {
@@ -105,7 +105,7 @@
   & :is(.empty,.notes,.habit-name,.sound span,.break,.book-title,.pl-title,.q-h3,.q-titre,.breath-word,.ring-time) {font:500 13px/1.45 var(--sans)}
   & :is(.meta,.small,.zone,.q-when,.q-sous,.q-aide,.pl-info) {font:400 11px/1.4 var(--sans);color:var(--slate)}
   & :is(.q-total,.q-num) {font:600 13px/1.4 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:normal}
-  &:not(.zoomed) .time {font-size:clamp(32px,12cqi,60px)}
+  &:not(.zoomed) .time:not(.focus-time) {font-size:clamp(32px,12cqi,60px)}
   & :is(.ghost,.primary,.link,.choices button,.add input) {font:500 13px/1.35 var(--sans);border-radius:var(--r-control);white-space:normal}
   & :is(.ghost,.primary) {padding-inline:10px;height:auto;min-height:28px}
   & .primary, & .choices button[aria-pressed=true] {background:var(--accent);color:var(--on-accent)}
@@ -150,79 +150,24 @@
   & .book-title {width:fit-content;max-width:100%;padding:12px 12px 12px 16px;background:var(--field);border:1px solid var(--edge);border-left:4px double var(--slate);border-radius:2px 6px 6px 2px}
   & .guide-progress {display:block;width:100%;height:4px;accent-color:var(--accent)}
   & .notes {padding:8px}
-  &[data-widget=minuteur] > .body {
-    grid-template-columns:minmax(0,1fr);grid-template-rows:auto;justify-items:center;align-content:safe center;gap:12px;
-    & > * {grid-area:auto;justify-self:center}
-    & .focus-time {display:block;margin:0;font:500 clamp(40px,22cqi,108px)/1 var(--sans);letter-spacing:-.055em;font-variant-numeric:tabular-nums;white-space:nowrap}
-    & .ctrl {flex-wrap:wrap;justify-content:center;gap:8px}
-    & .ctrl button {min-height:36px;padding-inline:16px}
-    & .timer-adjust {display:inline-flex;align-items:center}
-    & .choices {align-self:center}
-    & .choices button {white-space:nowrap;min-width:0}
-    & .timer-manual {justify-items:center}
-    & .timer-dial {display:block;width:min(100%,156px)}
-    & .comet-dial__figure {font-size:24cqi;font-weight:500;letter-spacing:-.05em}
+  &[data-widget=minuteur] {
+    & .focus-time {font-family:var(--sans);font-weight:500;letter-spacing:-.045em}
+    & .ctrl button {min-height:36px}
+    & .choices button {padding-inline:6px;white-space:nowrap}
+    & .comet-dial__figure {font:600 clamp(13px,17cqi,24px)/1 var(--sans);font-variant-numeric:tabular-nums}
     & .comet-dial__track,& .comet-dial__lit {stroke-width:2}
     & .comet-dial__head {r:4px}
-    & .comet-dial__comet,& .timer-note:empty {display:none}
-    &:not([data-timer-settings]) :is(.choices,.timer-dial,.timer-manual),
-    &[data-timer-settings] .focus-time,
-    &:not([data-timer-active]) .ctrl .ghost:not(.timer-adjust),
-    &[data-timer-active] .timer-adjust {display:none}
-    &[data-timer-active] .bar {display:block;width:min(70%,230px);height:2px;margin:0}
-    @container widget (min-width:280px) {
-      &[data-timer-settings] {
-        grid-template-columns:minmax(0,156px) auto;justify-content:center;align-items:center;
-        & :is(.ctrl,.choices) {grid-column:1/-1}
-        & .timer-dial {grid-area:2/1}
-        & .timer-manual {grid-area:2/2}
-      }
-    }
+    & .comet-dial__comet {display:none}
   }
-  &[data-widget=semaine] > .body {gap:4px;overflow:auto}
-  &:not(.zoomed) .week-total {font-size:clamp(26px,10cqi,44px);line-height:1.05;margin:0}
-  &[data-widget=taches] > .body {reading-flow:flex-visual}
-  &[data-widget=taches] :is(.add,.note) {order:1;margin-top:8px}
-  &[data-widget=taches] .rows {display:flex;flex-direction:column;margin:0}
-  &[data-widget=taches] .link {margin-block:4px}
-
-  & .focus-history-open {margin-top:auto}
-  & .focus-week-detail {margin:4px 0 0;font:400 12px/1.35 var(--sans);color:var(--slate)}
+  & .focus-week-graph [aria-pressed=true] {background:var(--tint)}
+  & .focus-week-graph .focus-week-detail {font:400 11px/1.4 var(--sans)}
   & .agenda-reperes {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:8px}
   & .agenda-reperes time {display:grid;justify-items:center;gap:2px;color:var(--slate);font-size:11px}
   & .agenda-reperes b {position:relative;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:13px;font-weight:500}
   & .agenda-reperes [aria-current] b {background:var(--accent);color:var(--on-accent)}
   & .agenda-reperes [data-event] b::after {content:"";position:absolute;bottom:0;width:4px;height:4px;border-radius:50%;background:#0ea5e9}
 }
-@container widget (min-width:210px) {
-  :root[data-modele=noir-mat-m4] .widget[data-widget=semaine]:not([data-collapsed]) > .body {display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;align-items:baseline;column-gap:8px}
-  :root[data-modele=noir-mat-m4] .widget .focus-history-open {grid-column:1/-1;align-self:end;justify-self:start}
-  :root[data-modele=noir-mat-m4] .focus-week-graph {display:block;grid-column:1/-1;--focus-days:7;--focus-plot:clamp(30px,12cqi,56px);margin:4px 0}
-  :root[data-modele=noir-mat-m4] .focus-week-graph .focus-history-day {grid-template-rows:var(--focus-plot) 18px}
-  :root[data-modele=noir-mat-m4] .focus-week-graph i {width:min(50%,24px)}
-  :root[data-modele=noir-mat-m4] .focus-week-graph [aria-pressed=true] {background:var(--tint)}
-}
-/* Dans Pages sur ordinateur, une carte de deux rangées peut manquer de hauteur. */
-@media (min-width:728px) {
-  :root[data-modele=noir-mat-m4] .board[data-vue=pages] > .widget[data-widget=semaine]:not([data-collapsed]) {container-type:size}
-
-  @container widget (max-height:205px) {
-    :root[data-modele=noir-mat-m4] .board[data-vue=pages] [data-widget=semaine] > .body {grid-template-rows:auto 1fr}
-    :root[data-modele=noir-mat-m4] .board[data-vue=pages] [data-widget=semaine] .week-total {font-size:clamp(26px,10cqi,32px)}
-    :root[data-modele=noir-mat-m4] .board[data-vue=pages] [data-widget=semaine] .focus-week-graph {display:none}
-  }
-  @container widget (height > 205px) {
-    :root[data-modele=noir-mat-m4] .board[data-vue=pages] .focus-week-graph {--focus-plot:clamp(30px,min(12cqi,22cqb),56px)}
-  }
-}
-@container widget (max-width:300px) {
-  :root[data-modele=noir-mat-m4] [data-widget=taches] .row {display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 4px}
-  :root[data-modele=noir-mat-m4] [data-widget=taches] .row label {grid-area:1/1}
-  :root[data-modele=noir-mat-m4] [data-widget=taches] .due.set {grid-area:2/1;justify-self:start;margin-left:26px;padding-inline:0}
-  :root[data-modele=noir-mat-m4] [data-widget=taches] .task-source {grid-area:1/2}
-  :root[data-modele=noir-mat-m4] [data-widget=taches] .due:not(.set) {grid-area:1/3}
-  :root[data-modele=noir-mat-m4] [data-widget=taches] .x {grid-area:1/4}
-}
+:root[data-modele=noir-mat-m4] .widget[data-widget=semaine]:not(.zoomed) .week-total {font:600 13px/1.4 var(--sans)}
 :root[data-modele=noir-mat-m4] .date-calendar-dialog {
   width:min(300px,calc(100vw - 24px));border-radius:16px;
   & .date-calendar-panel {gap:8px;padding:12px}

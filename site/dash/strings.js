@@ -43,6 +43,7 @@ const RENZVI_STRINGS = {
   focusThisMonth: ['Ce mois', 'This month', 'Este mes'],
   emptyFocusPeriod: ['Aucune session sur cette période.', 'No sessions in this period.', 'No hay sesiones en este periodo.'],
   focusTime: ['Temps de focus', 'Focus time', 'Tiempo de concentración'],
+  focusTimer: ['Minuteur focus', 'Focus timer', 'Temporizador de concentración'],
   focusPeriod: ['Période de focus', 'Focus period', 'Periodo de concentración'],
   thisWeek: ['Cette semaine', 'This week', 'Esta semana'],
   focusPerDay: ['Minutes de focus par jour', 'Focus minutes per day', 'Minutos de concentración por día'],

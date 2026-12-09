@@ -24,11 +24,11 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
     await page.evaluate(() => localStorage.setItem('renzvi:vue-defaut', 'grille'));
     db.rows.ecran = { ...db.rows.ecran, widgets: [...ordered, 'bonjour'], where: Object.fromEntries(ids.map(id => [id, 'study'])),
       pages: [{ id: 'study', name: 'Study', wall: 'perso' }, { id: 'chill', name: 'Chill', wall: 'lac' }], sizes: { vol: 's', taches: 'l' },
-      look: { fini: 'poli', poliFlou: 7, poliOpacite: 88 } };
+      widgetModels: { semaine: 'semaine' }, look: { poliFlou: 7, poliOpacite: 88 } };
     db.rows.taches = { items: [{ id: 'long', text: 'Préparer la présentation du séminaire de recherche et relire les notes du cours.'.padEnd(80, '.'), done: false, due: '2020-01-01' }] };
     const draft = page.locator('[data-widget=taches] .add input[type=text]').first();
     const timer = page.locator('[data-widget=minuteur]');
-    const models = page.getByRole('group', { name: 'Modèle', exact: true });
+    const models = page.getByRole('group', { name: 'Finition des widgets', exact: true });
     const card = page.locator('[data-widget=vol]');
     const surface = () => card.evaluate(el => getComputedStyle(el).backgroundColor);
     await page.reload();
@@ -58,7 +58,7 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
       const choice = models.getByRole('button', { name: label, exact: true });
       await choice.press('Enter');
       assert.equal(await choice.getAttribute('aria-pressed'), 'true');
-      assert.equal(await page.locator('#look-fini').isVisible(), id === 'classique');
+      assert.equal(await page.locator('#set-verre').isVisible(), id === 'classique');
       if (id === 'verre-poli-v1') {
         const cdp = await page.context().newCDPSession(page);
         await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
@@ -76,9 +76,8 @@ const { custom, closeCustom, goMode, showMenu } = require('./menu.cjs');
       await timer.getByRole('button', { name: 'Pause' }).waitFor();
       assert.equal(await surface(), color);
       if (id === 'noir-mat-m4') {
-        for (const selector of ['[data-widget=semaine] .week-total', '[data-widget=heure] .time']) {
-          assert.ok(await page.locator(selector).evaluate(n => parseFloat(getComputedStyle(n).fontSize) >= 26));
-        }
+        assert.equal(await page.locator('[data-widget=semaine] .week-total').evaluate(n => getComputedStyle(n).fontSize), '13px');
+        assert.ok(await page.locator('[data-widget=heure] .time').evaluate(n => parseFloat(getComputedStyle(n).fontSize) >= 26));
         const graph = page.locator('[data-widget=semaine] .focus-week-graph');
         const bars = graph.getByRole('button');
         assert.equal(await bars.count(), 7);

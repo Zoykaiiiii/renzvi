@@ -1,6 +1,8 @@
 [data-widget=semaine].widget { padding: min(var(--pad), 13px); }
 [data-widget=semaine] > .head h2 { font-size: 14px; line-height: 1.25; }
-[data-widget=semaine].widget > .body { gap: 3px; margin-top: 5px; overflow: visible; }
+[data-widget=semaine].widget > .body { gap: 4px; margin-top: 5px; overflow: visible; }
+[data-widget=semaine].widget:is([data-widget-model=semaine],[data-widget-model=detail]) > .body { overflow: auto; }
+.focus-week-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
 .week-total, .focus-history-total {
   font-family: var(--display);
   font-weight: var(--display-weight);
@@ -8,8 +10,23 @@
   letter-spacing: -.035em;
   line-height: 1;
 }
-.week-total { font-size: clamp(23px, 14cqi, 32px); margin-top: auto; }
+.week-total { font-size: clamp(23px, 14cqi, 32px); }
 [data-widget=semaine] .focus-week-caption { margin: 0; color: var(--slate); font-size: 12px; line-height: 1.2; }
+.focus-week-graph, .focus-week-breakdown { display: none; }
+[data-widget-model=semaine] .focus-week-graph {
+  display: block;
+  --focus-days: 7;
+  --focus-plot: clamp(25px, 10cqi, 48px);
+  margin-block: 4px;
+}
+.focus-week-graph .focus-history-day { grid-template-rows: var(--focus-plot) 18px; }
+.focus-week-graph .focus-history-bars { background: none; }
+.focus-week-graph .focus-history-track i { width: min(40%, 12px); }
+.focus-week-detail { margin-top: 4px; color: var(--slate); font-size: 11px; }
+[data-widget-model=detail] .focus-week-breakdown { display: block; margin-block: 4px; font-size: 13px; }
+.focus-week-breakdown div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding-block: 4px; border-top: 1px solid var(--rule); }
+.focus-week-breakdown dt { color: var(--slate); }
+.focus-week-breakdown dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 [data-widget=semaine] .focus-history-open {
   align-self: flex-start;
   height: auto;

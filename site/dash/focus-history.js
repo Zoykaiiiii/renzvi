@@ -2,6 +2,16 @@
 function focusHistoryWidget({ body, focusLogs, apercu }) {
   const total = el('strong', 'week-total');
   const hint = el('p', 'focus-week-caption');
+  const weekSummary = el('div', 'focus-week-summary');
+  weekSummary.append(total, hint);
+  const breakdown = el('dl', 'focus-week-breakdown');
+  const sources = [renzviT('focusFlight'), renzviT('focusTimer')].map(name => {
+    const value = el('dd');
+    const line = el('div');
+    line.append(el('dt', '', name), value);
+    breakdown.append(line);
+    return value;
+  });
   const openButton = button('ghost focus-history-open', renzviT('openFocusHistory'), () => ouvrir(body.parentElement.contains(document.activeElement) ? document.activeElement : openButton));
   const locale = document.documentElement.lang || 'fr';
   const dateLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -54,6 +64,10 @@ function focusHistoryWidget({ body, focusLogs, apercu }) {
     })));
     total.textContent = durationLabel(sum);
     hint.textContent = renzviT(sum > 0 ? 'thisWeek' : 'emptyFocusWeek');
+    sources.forEach((value, i) => {
+      const minutes = days.slice(0, sinceMonday + 1).reduce((n, day) => n + (logs[i]?.[day.key] ?? 0), 0);
+      value.textContent = durationLabel(minutes);
+    });
     refresh?.();
   }
 
@@ -128,7 +142,7 @@ function focusHistoryWidget({ body, focusLogs, apercu }) {
     panel.classList.add('focus-history');
   }
 
-  body.append(total, hint, graph, openButton);
+  body.append(weekSummary, graph, breakdown, openButton);
   draw();
   if (!apercu) {
     document.addEventListener('renzvi:focus', draw);

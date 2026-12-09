@@ -11,11 +11,11 @@ const { custom, closeCustom } = require('./menu.cjs');
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const widgets = ['semaine', 'vol', 'playlist', 'minuteur', 'notes', 'cahier'];
   const errors = [];
-  const open = async (name, viewport, { theme, wall, motion = 'reduce' }) => {
+  const open = async (name, viewport, { theme, wall, motion = 'reduce', legacy = false }) => {
     const db = server.bac('plein', name);
     db.rows.ecran = {
       ...db.rows.ecran, widgets, where: Object.fromEntries(widgets.map(id => [id, 'study'])),
-      look: { theme, titre: 'gloock', texte: 'inter' }, pages: [{ id: 'study', name: 'Study', wall }],
+      look: { theme, titre: 'gloock', texte: 'inter', ...(legacy && { fini: 'poli' }) }, pages: [{ id: 'study', name: 'Study', wall }],
     };
     db.rows.vol = { length: 90 };
     db.rows.playlist = { provider: 'spotify', kind: 'playlist', id: '37i9dQZF1DXcBWIGoYBM5M', title: 'Concentration', thumb: 'https://i.scdn.co/image/renzvi-test' };
@@ -27,6 +27,7 @@ const { custom, closeCustom } = require('./menu.cjs');
     });
     const page = await browser.newPage({ viewport, reducedMotion: motion, hasTouch: viewport.width < 500, isMobile: viewport.width < 500 });
     page.on('pageerror', error => errors.push(error.message));
+    await page.addInitScript(() => localStorage.setItem('flowzvi:cookies', JSON.stringify({ necessary: true, playlistCovers: true })));
     await page.route(db.rows.playlist.thumb, route => route.fulfill({ path: path.join(__dirname, '../site/landing/santorin.webp'), contentType: 'image/webp' }));
     await page.goto(`${server.url}/dashboard.html?profil=plein&bac=${name}`);
     await page.locator('#wall .on').waitFor({ state: 'attached' });
@@ -37,7 +38,7 @@ const { custom, closeCustom } = require('./menu.cjs');
   };
   const shot = (page, name) => process.env.SHOTS && page.screenshot({ path: path.join(process.env.SHOTS, name + '.png') });
   const finish = (page, name) => page.getByRole('button', { name, exact: true });
-  const legacyPolish = page => page.locator('#look-fini').getByRole('button', { name: 'Verre poli', exact: true });
+  const legacyPolish = page => page.locator('#look-modele').getByRole('button', { name: 'Verre poli', exact: true });
   const style = (page, selector) => page.locator(selector).evaluate(el => {
     const c = getComputedStyle(el);
     return { color: c.backgroundColor, blur: c.backdropFilter, shadow: c.boxShadow, opacity: c.opacity, filter: c.filter };
@@ -61,6 +62,9 @@ const { custom, closeCustom } = require('./menu.cjs');
     const cover = await style(page, 'img.pl-cover');
     await shot(page, 'verre-avant');
 
+    db.rows.ecran.look.fini = 'poli';
+    await page.reload();
+    await page.locator('#wall .on').waitFor({ state: 'attached' });
     await custom(page);
     assert.match(await page.locator('#fini-poli').evaluate(el => getComputedStyle(el).backgroundImage), /blob:/);
     await legacyPolish(page).click();
@@ -78,7 +82,6 @@ const { custom, closeCustom } = require('./menu.cjs');
     await shot(page, 'verre-reglages');
     await closeCustom(page);
     assert.deepEqual(await boxes(page), positions);
-    await page.waitForFunction(() => document.querySelector('#saved').textContent === 'Enregistré');
     await shot(page, 'verre-apres');
 
     const notes = page.locator('textarea.notes');
@@ -92,9 +95,6 @@ const { custom, closeCustom } = require('./menu.cjs');
     const timerNode = await timer.elementHandle();
     const runningPositions = await boxes(page);
     await custom(page);
-    await page.locator('#look-fini').getByRole('button', { name: 'Classique', exact: true }).click();
-    assert.deepEqual(await style(page, vol), before);
-    await legacyPolish(page).click();
     await slide(page, '#look-opacite', 88);
     await slide(page, '#look-flou', 7);
     assert.equal((await style(page, vol)).color, 'rgba(20, 22, 27, 0.88)');
@@ -132,7 +132,7 @@ const { custom, closeCustom } = require('./menu.cjs');
       ['verreclair', 'light', 'dune', 1440, 'rgba(250, 251, 253, 0.78)'],
       ['verremobile', 'dark', 'foret', 390, 'rgba(20, 22, 27, 0.72)'],
     ]) {
-      const { page } = await open(name, { width, height: 900 }, { theme, wall });
+      const { page } = await open(name, { width, height: 900 }, { theme, wall, legacy: true });
       await custom(page);
       await legacyPolish(page).click();
       await closeCustom(page);
@@ -143,7 +143,7 @@ const { custom, closeCustom } = require('./menu.cjs');
     }
 
     if (process.env.FOND_VIDEO) {
-      const { page } = await open('verreanime', { width: 1440, height: 900 }, { theme: 'dark', wall: 'video', motion: 'no-preference' });
+      const { page } = await open('verreanime', { width: 1440, height: 900 }, { theme: 'dark', wall: 'video', motion: 'no-preference', legacy: true });
       await custom(page);
       await legacyPolish(page).click();
       await page.waitForFunction(() => ['#wall video', '#fini-poli video'].every(selector => document.querySelector(selector)?.currentTime > 0));

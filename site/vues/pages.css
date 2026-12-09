@@ -63,6 +63,16 @@
 .pages-editing .board[data-vue=pages]>.widget{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent)} /* taste-skill-ignore : contour de disposition */
 .pages-editing .board[data-vue=pages]>.widget>.head{padding-inline-start:32px;cursor:grab;touch-action:none}
 .pages-editing .board[data-vue=pages]>.widget>.head :is(button,a,select){cursor:pointer}
+.pages-editing .board[data-vue=pages]>.widget[data-widget-model]>.edit{
+  position:absolute;inset:auto max(44px,var(--pad)) var(--pad) var(--pad);z-index:4;
+  display:flex;margin:0;padding:0;border:0
+}
+.pages-editing .board[data-vue=pages]>.widget[data-widget-model] .edit-panel{
+  position:static;display:flex;flex:1;padding:4px 8px;border:1px solid var(--edge);
+  border-radius:var(--r-control);background:var(--glass-solid)
+}
+.pages-editing .board[data-vue=pages]>.widget[data-widget-model] .edit>:not(.edit-panel),
+.pages-editing .board[data-vue=pages]>.widget[data-widget-model] .edit-panel>:not(.edit-model-field){display:none}
 .pages-editing.dragging .board[data-vue=pages]>.widget>.head{cursor:grabbing}
 .pg-move,.pg-size{display:none}
 .pages-editing .pg-move,.pages-editing .pg-size{position:absolute;z-index:5;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:10px;background:var(--glass-solid);color:var(--ink);touch-action:none}
@@ -108,7 +118,10 @@
 .pages-editing.dragging .widget.lifted{opacity:.75;pointer-events:none}
 .pages-editing.dragging .widget.lifted[data-drop-error]{outline:2px solid var(--error)}
 .widget.lifted[data-drop-error]::after{content:attr(data-drop-error);position:absolute;top:6px;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:var(--pill);background:var(--error);color:white;font-size:13px}
-@media(max-width:727px){.pages-editing .pg-size{display:none}}
+@media(max-width:727px){
+  .pages-editing .pg-size{display:none}
+  .pages-editing .board[data-vue=pages]>.widget[data-widget-model]>.edit{right:var(--pad)}
+}
 @media(pointer:coarse){
   .board[data-vue=pages]>.widget:not(.zoomed)>.head h2::before{
     content:"";display:inline-block;width:8px;height:12px;margin-right:6px;vertical-align:middle;opacity:.5;

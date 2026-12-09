@@ -464,7 +464,7 @@ dialog.cat[open]{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr
 .cat-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .cat-pick p{font-size:13px;color:var(--slate)}
 .cat-view-head>div:first-child{margin-right:auto}
-.cat-view .actions{flex-wrap:nowrap;margin-top:0;align-items:center}
+.cat-view .actions{flex-wrap:wrap;margin-top:0;align-items:center}
 .cat-hello{flex:1;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;color:var(--slate);font-size:14px}
 .cat-hello svg{width:96px;height:auto;color:var(--ink)}
 
@@ -626,6 +626,21 @@ h2{font-family:var(--display);font-size:14px;line-height:20px;font-weight:var(--
 .task-source:hover{background:var(--tint);color:var(--ink)}
 .task-source svg{width:16px;height:16px}
 .row.done span{color:var(--slate);text-decoration:line-through}
+[data-widget=taches] .rows{margin:0}
+[data-widget=taches]:is([data-widget-model=echeances],[data-widget-model=rapide]) .rows{display:block}
+.tasks-quick-summary{display:none}
+[data-widget-model=rapide] .tasks-quick-summary:not([hidden]){display:block;padding:6px 0;border-bottom:1px solid var(--rule);font-size:12px;color:var(--slate)}
+[data-widget-model=rapide] .meta{display:none}
+[data-widget-model=rapide] .rows{max-height:142px}
+[data-widget-model=echeances] .due.set{padding-inline:6px;background:var(--tint);font-weight:600}
+@container widget (max-width:300px){
+  [data-widget=taches] .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 4px}
+  [data-widget=taches] .row label{grid-area:1/1}
+  [data-widget=taches] .due.set{grid-row:2;grid-column:1/-1;justify-self:start;margin-left:26px;padding-inline:0;text-align:start;white-space:normal}
+  [data-widget=taches] .task-source{grid-area:1/2}
+  [data-widget=taches] .due:not(.set){grid-area:1/3}
+  [data-widget=taches] .x{grid-area:1/4}
+}
 
 .notes{flex:1;width:100%;min-height:132px;padding:0;border:0;background:none;resize:none;line-height:1.55}
 .notes:focus-visible{outline:none}
@@ -1201,7 +1216,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     <section class="set-group" aria-labelledby="g-look">
       <h3 id="g-look">Apparence</h3>
       <section class="set-sec" aria-labelledby="set-modele">
-        <h4 id="set-modele">Modèle</h4>
+        <h4 id="set-modele">Finition des widgets</h4>
         <div class="themes" id="look-modele" role="group" aria-labelledby="set-modele"></div>
       </section>
       <section class="set-sec" aria-labelledby="set-theme">
@@ -1221,11 +1236,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
         <div class="set-row"><span id="set-densite">Espacement</span><div class="choices" id="look-densite" role="group" aria-labelledby="set-densite"></div></div>
       </section>
       <section class="set-sec" aria-labelledby="set-verre">
-        <h4 id="set-verre">Finition des widgets</h4>
-        <div class="themes" id="look-fini" role="group" aria-labelledby="set-verre">
-          <button class="theme-btn" type="button" data-value="classique"><span class="fini-apercu" aria-hidden="true"><span class="fini-carte glass">Temps de focus<strong>25 min</strong></span></span><span class="theme-name">Classique</span></button>
-          <button class="theme-btn" type="button" data-value="poli"><span class="fini-apercu" id="fini-poli" data-fini="poli" aria-hidden="true"><span class="fini-carte glass">Temps de focus<strong>25 min</strong></span></span><span class="theme-name">Verre poli</span></button>
-        </div>
+        <h4 id="set-verre">Réglages du verre</h4>
         <div class="fini-reglages">
           <div class="set-slider"><label for="look-flou">Flou</label><output id="flou-val" for="look-flou"></output><input type="range" id="look-flou" min="0" max="40" step="1"></div>
           <div class="set-slider"><label for="look-opacite">Opacité</label><output id="opacite-val" for="look-opacite"></output><input type="range" id="look-opacite" min="0" max="100" step="5"></div>
@@ -1534,6 +1545,11 @@ const LOOK_DEFAULT = { modele: 'classique', theme: 'light', titre: 'defaut', tex
 const FOND_MIN = 40; // zoom du fond d'écran, en % de la taille qui couvre l'écran
 const FLOU_MAX = 40, BOOST_MAX = .26;
 const SIZES = [{ id: 's', name: 'Petit' }, { id: 'm', name: 'Moyen' }, { id: 'l', name: 'Grand' }];
+const WIDGET_MODELS = {
+  taches: [['liste', 'Liste'], ['echeances', 'Échéances'], ['rapide', 'Vue rapide']],
+  semaine: [['essentiel', 'Essentiel'], ['semaine', 'Semaine'], ['detail', 'Détail']],
+  minuteur: [['cadran', 'Cadran'], ['horizontal', 'Horizontal'], ['compact', 'Compact']],
+};
 const MAX_SCREEN_PAGES = 6, MAX_PAGE_NAME = 24, FAV_MAX = 8, FIRST_PAGE = { id: 'p1', name: 'Mon écran' };
 const MIN_FLIGHT = 5, MAX_FLIGHT = 180, FLIGHT_GRACE = 10000, CANCEL_CONFIRM = 3000;
 // Une durée donne une destination : plus le vol est long, plus on va loin. Ce sont des repères, pas de vrais horaires.
@@ -2411,6 +2427,7 @@ const WIDGETS = [
     // Une tâche peut avoir une échéance (due, AAAA-MM-JJ) : le widget Aujourd'hui la montre le jour venu, ou en retard.
     render({ body, meta, data, save, peer, user, apercu, instance = 'taches' }) {
       let items = listOf(data?.items);
+      const box = body.closest('.widget');
       const draftKey = apercu ? null : `flowzvi:task-draft:${user.id}${instance === 'taches' ? '' : `:${instance}`}`;
       const keepDraft = value => {
         if (!draftKey) return;
@@ -2438,6 +2455,7 @@ const WIDGETS = [
         input.addEventListener('input', () => keepDraft(input.value));
       }
       const list = el('ul', 'rows');
+      const summary = el('p', 'tasks-quick-summary');
       const empty = el('p', 'empty', "Rien à faire pour l'instant. Ajoute ta première tâche.");
       const clear = button('link', 'Effacer les terminées', () => {
         items = items.filter(t => !t.done);
@@ -2448,6 +2466,10 @@ const WIDGETS = [
       function refresh() {
         const left = items.filter(t => !t.done).length;
         meta.textContent = items.length ? `${left} à faire` : '';
+        const today = Q.aujourdhui();
+        const late = items.filter(t => !t.done && Q.valide(t.due) && t.due < today).length;
+        summary.textContent = items.length ? `${left} à faire · ${late} en retard` : '';
+        summary.hidden = !items.length;
         empty.hidden = items.length > 0;
         list.hidden = !items.length;
         clear.hidden = left === items.length;
@@ -2510,11 +2532,15 @@ const WIDGETS = [
         const d = qFiche('Échéance', form, { onClose: () => from.isConnected ? from.focus() : input.focus() });
       }
       function draw() {
-        list.replaceChildren(...items.map(row));
+        const dueKey = task => Q.valide(task.due) ? task.due : '9999-12-31';
+        const ordered = box.dataset.widgetModel === 'echeances'
+          ? [...items].sort((a, b) => dueKey(a).localeCompare(dueKey(b))) : items;
+        list.replaceChildren(...ordered.map(row));
         refresh();
       }
+      body.addEventListener('renzvi:widget-model', draw);
       draw();
-      body.append(form, note, empty, list, clear);
+      body.append(summary, empty, list, form, note, clear);
       // Cochée depuis Aujourd'hui : la même tâche, redessinée ici (aucune copie).
       if (!apercu && peer) return qEcouter(instance, instance, () => { items = listOf(peer('taches')?.items); draw(); });
     },
@@ -3317,11 +3343,12 @@ if (!sb) {
   const fontFaces = new Map(), fontFailed = new Set();
   // done reste faux tant que le premier lancement n'est pas terminé : on le reprend au retour.
   // widgets garde l'ordre de tous les widgets ; where dit sur quelle page chacun se trouve (sans entrée : la première).
-  const screen = { wallpaper: 'blanc', widgets: [], bonjour: true, done: false, accent: DEFAULT_ACCENT, look: { ...LOOK_DEFAULT }, sizes: {}, spans: {}, heights: {}, collapsed: [], favoris: [], pages: [FIRST_PAGE], where: {}, vues: { v: VUES_VERSION, page: {}, places: {} }, polices: [] };
+  const screen = { wallpaper: 'blanc', widgets: [], bonjour: true, done: false, accent: DEFAULT_ACCENT, look: { ...LOOK_DEFAULT }, sizes: {}, widgetModels: {}, spans: {}, heights: {}, collapsed: [], favoris: [], pages: [FIRST_PAGE], where: {}, vues: { v: VUES_VERSION, page: {}, places: {} }, polices: [] };
   let currentPage = FIRST_PAGE.id;
   const pageOf = id => screen.where[id] ?? screen.pages[0].id;
   const instanceIn = (type, mode) => screen.widgets.find(id => widgetType(id) === type && pageOf(id) === mode);
   const peerIn = (type, mode) => MULTI_WIDGETS.has(type) ? instanceIn(type, mode) ?? type : type;
+  const widgetModel = (type, id) => screen.widgetModels[id] ?? WIDGET_MODELS[type]?.[0][0];
   function availableInstance(type, mode) {
     if (!MULTI_WIDGETS.has(type)) return type;
     const ids = [type, ...Array.from({ length: WIDGET_SLOTS - 1 }, (_, i) => `${type}--${i + 2}`)];
@@ -3693,6 +3720,7 @@ if (!sb) {
     const type = widgetType(w.id);
     box.dataset.widget = type;
     box.dataset.instance = w.id;
+    if (WIDGET_MODELS[type]) box.dataset.widgetModel = widgetModel(type, w.id);
     box.dataset.size = screen.sizes[w.id] ?? w.size ?? DEFAULT_SIZE;
     iconeVide(box, type);
     const title = el('h2', '', w.title);
@@ -4086,6 +4114,7 @@ if (!sb) {
   }
 
   function editBar(w, box) {
+    const models = WIDGET_MODELS[widgetType(w.id)];
     const bar = el('div', 'edit');
     const grip = button('grip', '', null);
     grip.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="4.500" cy="2.500" r="1.500"/><circle cx="9.500" cy="2.500" r="1.500"/><circle cx="4.500" cy="7" r="1.500"/><circle cx="9.500" cy="7" r="1.500"/><circle cx="4.500" cy="11.500" r="1.500"/><circle cx="9.500" cy="11.500" r="1.500"/></svg>';
@@ -4131,12 +4160,26 @@ if (!sb) {
     pageField.append(page);
     // Compact : seules la poignée et « Options » restent dans l'en-tête ; le reste s'ouvre à la demande, par-dessus le contenu.
     const more = button('ghost edit-more', 'Options', () => openMore(!panel.classList.contains('open')));
-    more.ariaLabel = `Options de ${w.title} : ordre, taille, page`;
+    more.ariaLabel = `Options de ${w.title} : ordre, taille, page${models ? ', modèle' : ''}`;
     more.setAttribute('aria-expanded', 'false');
     const panel = el('div', 'edit-panel');
     panel.id = `edit-${w.id}`;
     more.setAttribute('aria-controls', panel.id);
     panel.append(before, after, sizes, pageField);
+    if (models) {
+      const label = el('label', 'edit-page edit-model-field', 'Modèle');
+      const select = el('select', 'edit-model');
+      select.append(...models.map(([id, name]) => new Option(name, id)));
+      select.value = box.dataset.widgetModel;
+      select.onchange = () => {
+        box.dataset.widgetModel = select.value;
+        screen.widgetModels = { ...screen.widgetModels, [w.id]: select.value };
+        box.querySelector('.body').dispatchEvent(new Event('renzvi:widget-model'));
+        saveScreen();
+      };
+      label.append(select);
+      panel.append(label);
+    }
     function openMore(open) {
       panel.classList.toggle('open', open);
       more.setAttribute('aria-expanded', open);
@@ -4144,7 +4187,11 @@ if (!sb) {
       if (open) for (const other of document.querySelectorAll('.edit-panel.open')) if (other !== panel) other.closest('.widget').querySelector('.edit-more').click();
     }
     panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); openMore(false); more.focus(); } });
-    const outside = e => { if (panel.classList.contains('open') && !bar.contains(e.target)) openMore(false); };
+    const outside = e => {
+      if (!panel.classList.contains('open') || bar.contains(e.target)) return;
+      const popup = panel.querySelector('.dd-trigger[aria-expanded=true]')?.getAttribute('aria-controls');
+      if (!popup || !$(popup)?.contains(e.target)) openMore(false);
+    };
     document.addEventListener('pointerdown', outside);
     bar.append(grip, trash, more, panel);
     return { bar, before, after, page, pageField, close: () => openMore(false), destroy: () => document.removeEventListener('pointerdown', outside) };
@@ -4321,6 +4368,7 @@ if (!sb) {
   // Copie sur l'appareil, relue avant l'affichage au prochain chargement (pas de flash clair en mode sombre).
   // Police affichée : celle de l'aperçu en cours s'il y en a un, sinon celle enregistrée.
   const shownLook = () => fontPreview ? { ...screen.look, ...fontPreview.look } : screen.look;
+  const legacyPolish = () => screen.look.modele === 'classique' && screen.look.fini === 'poli';
   const lookVars = (look = shownLook()) => {
     const [, , display, weight] = fontChoice('titre', look.titre);
     return {
@@ -4341,11 +4389,12 @@ if (!sb) {
     for (const [name, value] of Object.entries(lookVars())) value == null ? root.style.removeProperty(name) : root.style.setProperty(name, value);
     applyAccent();
     $('set-verre').closest('section').hidden = screen.look.modele !== 'classique';
-    for (const b of $('look-modele').children) {
-      b.setAttribute('aria-pressed', b.dataset.value === screen.look.modele);
-      if (b.dataset.value === 'classique') b.firstElementChild.dataset.fini = screen.look.fini;
-    }
-    const polished = screen.look.fini === 'poli';
+    // L'ancien Verre poli garde ses réglages jusqu'au prochain choix de finition.
+    const polished = legacyPolish();
+    const finish = polished ? 'verre-poli-v1' : screen.look.modele;
+    for (const b of $('look-modele').children) b.setAttribute('aria-pressed', b.dataset.value === finish);
+    $('fini-poli').dataset.fini = polished ? 'poli' : 'classique';
+    $('fini-poli').firstElementChild.dataset.apercuModele = polished ? 'classique' : 'verre-poli-v1';
     const flou = polished ? screen.look.poliFlou : screen.look.flou ?? (matchMedia('(max-width:760px)').matches ? 12 : 24);
     const opacite = polished ? screen.look.poliOpacite ?? (screen.look.theme === 'dark' ? 72 : 78) : screen.look.opacite;
     const opacitySlider = $('look-opacite');
@@ -4358,7 +4407,6 @@ if (!sb) {
     fillRange(opacitySlider);
     $('opacite-val').textContent = !polished && opacite === 0 ? 'Givré' : !polished && opacite === 100 ? 'Plein' : `${opacite} %`;
     $('fini-reset').hidden = !polished;
-    for (const b of $('look-fini').children) b.setAttribute('aria-pressed', b.dataset.value === screen.look.fini);
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--ground').trim();
     for (const b of $('themes').children) b.setAttribute('aria-pressed', b.dataset.value === screen.look.theme);
     const shown = shownLook();
@@ -4373,8 +4421,8 @@ if (!sb) {
   }
   function setLook(key, value) {
     endFontPreview();
-    if (screen.look[key] === value) return;
-    screen.look = { ...screen.look, [key]: value };
+    if ((key === 'modele' && legacyPolish() ? 'verre-poli-v1' : screen.look[key]) === value) return;
+    screen.look = { ...screen.look, [key]: value, ...(key === 'modele' && { fini: 'classique' }) };
     applyLook();
     saveScreen();
     dispatchEvent(new Event('resize')); // la pastille du mode suit les nouvelles tailles
@@ -4677,6 +4725,7 @@ if (!sb) {
       const b = button('theme-btn', '', () => setLook('modele', id));
       b.dataset.value = id;
       const preview = el('span', 'fini-apercu');
+      if (id === 'verre-poli-v1') preview.id = 'fini-poli';
       preview.setAttribute('aria-hidden', 'true');
       const card = el('span', 'fini-carte glass', 'Temps de focus');
       card.dataset.apercuModele = id;
@@ -4686,14 +4735,13 @@ if (!sb) {
       return b;
     }));
     for (const b of $('themes').children) b.onclick = () => setLook('theme', b.dataset.value);
-    for (const b of $('look-fini').children) b.onclick = () => setLook('fini', b.dataset.value);
     for (const key of ['titre', 'texte']) drawFonts(key);
     drawMyFontTools();
     // Curseurs : l'écran suit en direct, l'enregistrement part quand on lâche.
     for (const [key, poliKey] of [['flou', 'poliFlou'], ['opacite', 'poliOpacite']]) {
       const input = $(`look-${key}`);
       input.oninput = () => {
-        screen.look[screen.look.fini === 'poli' ? poliKey : key] = input.valueAsNumber;
+        screen.look[legacyPolish() ? poliKey : key] = input.valueAsNumber;
         applyLook();
       };
       input.onchange = () => saveScreen();
@@ -5645,7 +5693,7 @@ if (!sb) {
       if (visible(back)) back.focus({ preventScroll: true });
     }
   }
-  function drawPreview(w, user) {
+  function drawPreview(w, user, addingCopy = false) {
     const view = $('cat-view');
     if (!w) {
       const hello = el('div', 'cat-hello');
@@ -5686,25 +5734,50 @@ if (!sb) {
       return;
     }
     const redraw = () => { drawPages(); saveScreen(); drawCatalog(user); };
-    if (active) {
+    if (active && !addingCopy) {
       stage.append(el('p', 'stage-none', `${w.title} est déjà ${here ? (screen.pages.length > 1 ? 'sur cette page' : 'sur ton écran') : `sur la page « ${pageName(pageOf(active))} »`}. Son contenu est gardé si tu le retires.`));
-      const remove = button('ghost', 'Retirer', () => {
-        screen.widgets = screen.widgets.filter(id => id !== active);
-        screen.favoris = screen.favoris.filter(id => id !== active); // un favori ne pointe jamais vers un widget retiré
-        unmount(active);
+      const removeWidget = id => {
+        screen.widgets = screen.widgets.filter(widget => widget !== id);
+        screen.favoris = screen.favoris.filter(widget => widget !== id);
+        unmount(id);
         redraw();
         pickWidget(null, user);
         $('catalog').querySelector(`[data-widget=${w.id}]`)?.focus();
-      });
-      remove.ariaLabel = `Retirer : ${w.title}`;
-      actions.append(remove, button('primary', 'Terminer', () => $('add-dialog').close()));
+      };
+      const copies = w.id === 'taches' ? onPage().filter(id => widgetType(id) === w.id) : [active];
+      if (copies.length > 1) {
+        const list = el('ul', 'rows');
+        copies.forEach((id, index) => {
+          const name = WIDGET_MODELS.taches.find(([model]) => model === widgetModel(w.id, id))[1];
+          const label = `Exemplaire ${index + 1} · ${name}`;
+          const item = el('li', 'row');
+          const remove = button('ghost', 'Retirer', () => removeWidget(id));
+          remove.ariaLabel = `Retirer : ${w.title}, ${label}`;
+          item.append(el('span', '', label), remove);
+          list.append(item);
+        });
+        stage.append(list);
+      } else {
+        const remove = button('ghost', 'Retirer', () => removeWidget(active));
+        remove.ariaLabel = `Retirer : ${w.title}`;
+        actions.append(remove);
+      }
+      const copy = w.id === 'taches' && availableInstance(w.id, currentPage);
+      if (copy) actions.append(button('ghost', 'Ajouter un exemplaire', () => {
+        pickedSize = screen.sizes[copy] ?? w.size ?? DEFAULT_SIZE;
+        drawPreview(w, user, true);
+        view.querySelector('.primary')?.focus();
+      }));
+      actions.append(button('primary', 'Terminer', () => $('add-dialog').close()));
       view.replaceChildren(head, stage);
       return;
     }
     // L'aperçu est le vrai widget, avec des exemples ou vide, sur le fond de la personne. Il ne répond à aucun clic (inert) et n'enregistre rien :
     // le son, l'IA et toute écriture partent d'un clic dans les widgets, donc rien de tout cela ne peut se produire ici.
     const box = el('section', 'widget glass');
-    if (w.id === 'cahier' || w.id === 'etude') box.dataset.widget = w.id;
+    const instance = availableInstance(w.id, currentPage);
+    if (WIDGET_MODELS[w.id]) box.dataset.widgetModel = widgetModel(w.id, instance);
+    if (box.dataset.widgetModel || w.id === 'cahier' || w.id === 'etude') box.dataset.widget = w.id;
     box.dataset.size = pickedSize;
     iconeVide(box, w.id);
     const meta = el('p', 'meta'), body = el('div', 'body'), boxHead = el('div', 'head');
@@ -5737,7 +5810,6 @@ if (!sb) {
       view.replaceChildren(head, stage, pick);
       return;
     }
-    const instance = availableInstance(w.id, currentPage);
     const add = button('primary', 'Ajouter', () => {
       if (!instance || screen.widgets.includes(instance)) return;
       // Sur une page vide, le premier ajout lance l'aide des premiers pas, sauf si elle a déjà été vue.
@@ -5772,7 +5844,9 @@ if (!sb) {
     return v;
   }
   function syncFiniVideo() {
-    const preview = $('fini-poli'), video = preview.querySelector('video');
+    const preview = $('fini-poli');
+    if (!preview) return;
+    const video = preview.querySelector('video');
     const src = $('settings').open && wallNow() === 'video' ? videoUrl : null;
     if (video?.src === src) return;
     video?.pause();
@@ -6048,6 +6122,8 @@ if (!sb) {
     screen.look.poliOpacite = whole(saved.look?.poliOpacite, 100) && saved.look.poliOpacite >= POLI_OPACITY_MIN ? saved.look.poliOpacite : POLI_DEFAULT.poliOpacite;
     screen.look.fond = whole(saved.look?.fond, 100) && saved.look.fond >= FOND_MIN ? saved.look.fond : 100;
     screen.sizes = Object.fromEntries(Object.entries(saved.sizes ?? {}).filter(([id, size]) => known(id) && SIZES.some(s => s.id === size)));
+    screen.widgetModels = Object.fromEntries(Object.entries(saved.widgetModels ?? {}).filter(([id, model]) =>
+      known(id) && WIDGET_MODELS[widgetType(id)]?.some(([choice]) => choice === model)));
     // Taille fine (colonnes, hauteur) et widgets repliés : une valeur abîmée est simplement oubliée.
     screen.spans = Object.fromEntries(Object.entries(saved.spans ?? {}).filter(([id, n]) => known(id) && Number.isInteger(n) && n >= 3 && n <= 12));
     screen.heights = Object.fromEntries(Object.entries(saved.heights ?? {}).filter(([id, n]) => known(id) && Number.isInteger(n) && n >= 140 && n <= 1200));

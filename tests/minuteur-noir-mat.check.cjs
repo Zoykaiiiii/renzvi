@@ -10,6 +10,7 @@ test('Minuteur Noir mat en Pages, du réglage au compte à rebours', async t => 
   for (const width of [1440, 768, 390]) {
     const db = server.bac('simple', String(width));
     db.rows.ecran.widgets = ['minuteur'];
+    db.rows.ecran.widgetModels = { minuteur: 'compact' };
     db.rows.ecran.look = { modele: 'noir-mat-m4' };
     db.rows.minuteur = { dur: 54 * 60 };
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });

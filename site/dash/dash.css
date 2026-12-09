@@ -56,11 +56,11 @@ html::-webkit-scrollbar{display:none}
 .comet-dial[data-disabled] .comet-dial__track{opacity:.1}
 
 /* ---------- Minuteur ---------- */
-[data-widget=minuteur] .body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px}
-[data-widget=minuteur] .choices{justify-self:center}
-.timer-dial{max-width:240px}
-.timer-adjust{display:none}
-[data-widget=minuteur] .focus-time,[data-widget=minuteur] .bar{display:none}
+[data-widget=minuteur] > .body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;align-content:start;gap:8px}
+[data-widget=minuteur] .choices{min-width:0;flex-wrap:wrap}
+[data-widget=minuteur] .choices button{min-width:0;padding-inline:8px;white-space:nowrap}
+.timer-dial{width:min(100%,144px)}
+.timer-adjust,[data-widget=minuteur] .focus-time,[data-widget=minuteur] .bar{display:none}
 .timer-manual{display:grid;justify-items:center;gap:6px;width:100%}
 .timer-fields{display:flex;align-items:center;gap:6px}
 .timer-field{display:flex;align-items:center;gap:4px;height:var(--control);padding:0 10px 0 4px;border:1px solid var(--edge);border-radius:var(--r-control);background:var(--field);font-size:13px;color:var(--slate)}
@@ -70,22 +70,41 @@ html::-webkit-scrollbar{display:none}
 .timer-field:has(input[aria-invalid=true]){border-color:var(--error)}
 .timer-colon{color:var(--slate)}
 .timer-note{min-height:1.4em;font-size:12px;color:var(--slate);text-align:center}
+.timer-note:empty{display:none}
 .timer-note.bad{color:var(--error)}
 .timer-note.bad::before{content:"! ";font-weight:700}
-[data-widget=minuteur] .ctrl{margin:0;justify-content:center}
-/* Large : le cadran à gauche, les réglages à droite. */
-@container widget (min-width:520px){
-  [data-widget=minuteur] .body{grid-template-columns:minmax(200px,260px) minmax(0,1fr);grid-template-rows:auto auto 1fr;justify-items:start;align-items:start;column-gap:32px}
-  [data-widget=minuteur] .timer-dial{grid-row:1/-1;grid-column:1}
-  [data-widget=minuteur] .choices,[data-widget=minuteur] .timer-manual,[data-widget=minuteur] .ctrl{grid-column:2;justify-self:start;justify-items:start}
-  [data-widget=minuteur] .timer-note{text-align:left}
+[data-widget=minuteur] .ctrl{margin:0;flex-wrap:wrap}
+[data-widget=minuteur] .timer-manual{justify-items:start}
+[data-widget=minuteur] .timer-note{text-align:start}
+@container widget (min-width:240px){
+  [data-widget-model=cadran] > .body{grid-template-columns:minmax(80px, min(34%, 144px)) minmax(0,1fr);align-items:center}
+  [data-widget-model=cadran] .timer-dial{grid-area:1/1/3/2}
+  [data-widget-model=cadran] :is(.choices,.timer-manual){grid-column:2}
+  [data-widget-model=cadran] .ctrl{grid-column:1/-1}
 }
-/* Très étroit : pas de cadran, le temps en grand et une barre. */
-@container widget (max-width:219px){
-  [data-widget=minuteur] .timer-dial{display:none}
-  [data-widget=minuteur] .body{justify-items:stretch}
-  [data-widget=minuteur] .focus-time,[data-widget=minuteur] .bar{display:block;margin:0}
-  [data-widget=minuteur] .choices{justify-self:start}
+[data-widget-model=horizontal] .timer-dial{display:none}
+[data-widget-model=horizontal] .focus-time{display:block;grid-row:1;margin:0;font-size:clamp(28px,12cqi,58px);white-space:nowrap}
+[data-widget-model=horizontal] .bar{display:block;grid-row:2;width:100%;height:3px;margin:0}
+@container widget (min-width:280px){
+  [data-widget-model=horizontal] > .body{grid-template-columns:max-content minmax(0,1fr);align-items:center;column-gap:12px}
+  [data-widget-model=horizontal] .bar{grid-area:1/2}
+  [data-widget-model=horizontal] :is(.choices,.timer-manual,.ctrl){grid-column:1/-1}
+}
+[data-widget-model=compact] > .body{justify-items:center;align-content:safe center}
+[data-widget-model=compact] .timer-manual{justify-items:center}
+[data-widget-model=compact] .timer-note{text-align:center}
+[data-widget-model=compact] .ctrl{justify-content:center}
+[data-widget-model=compact] .timer-adjust{display:inline-flex;align-items:center}
+[data-widget-model=compact] :not([data-timer-settings]) > .focus-time{display:block;margin:0;font-size:clamp(40px,22cqi,82px);line-height:1;white-space:nowrap}
+[data-widget-model=compact] [data-timer-active] > .bar{display:block;width:min(70%,230px);height:2px;margin:0}
+[data-widget-model=compact] > .body:not([data-timer-settings]) > :is(.choices,.timer-dial,.timer-manual),
+[data-widget-model=compact] > .body:not([data-timer-active]) .ctrl .ghost:not(.timer-adjust),
+[data-widget-model=compact] [data-timer-active] .timer-adjust{display:none}
+@container widget (min-width:250px){
+  [data-widget-model=compact] > .body[data-timer-settings]{grid-template-columns:minmax(80px,144px) auto;justify-content:center;align-items:center}
+  [data-widget-model=compact] :is(.choices,.ctrl){grid-column:1/-1}
+  [data-widget-model=compact] .timer-dial{grid-area:2/1}
+  [data-widget-model=compact] .timer-manual{grid-area:2/2}
 }
 
 /* ---------- Appui long : un anneau qui se remplit sous le doigt ---------- */
