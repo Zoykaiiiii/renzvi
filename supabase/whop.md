@@ -1,6 +1,6 @@
 # Whop Sandbox pour Flowzvi
 
-L’offre de test reprend Pro à 9,99 € TTC, par période de 30 jours, sans frais initiaux ni essai. Le prix affiché par Flowzvi vient de `public.plans`. Le serveur compare la variante Whop à cette offre avant de créer le checkout. Les checkouts et les droits de test appartiennent à un projet Supabase séparé.
+L’offre de test reprend Pro à 7,99 € TTC (prix de lancement), par période de 30 jours, sans frais initiaux ni essai. Le prix affiché par Flowzvi vient de `public.plans`. Le serveur compare la variante Whop à cette offre avant de créer le checkout. Les checkouts et les droits de test appartiennent à un projet Supabase séparé.
 
 ## Supabase et aperçu Flowzvi
 
@@ -10,7 +10,7 @@ L’offre de test reprend Pro à 9,99 € TTC, par période de 30 jours, sans fr
 
 ## Compte, offre et webhook Whop
 
-1. Dans [Whop Sandbox](https://sandbox.whop.com/dashboard/developer), créer une clé Account API du bac à sable et une variante Pro récurrente de 30 jours, 9,99 € TTC, frais initiaux de 0 €, sans essai. Pour les appels de la fonction, prévoir `company:balance:read`, `plan:basic:read`, `access_pass:basic:read`, `checkout_configuration:create` et `member:basic:read`. Le premier appel `GET /accounts/me` permet de contrôler l’identifiant `biz_…`, le statut `active` et `capabilities.accept_card_payments = active`. La fonction contrôle aussi ces valeurs avant le checkout. [Démarrage Whop](https://docs.whop.com/developer/quickstart) · [Guide Sandbox](https://docs.whop.com/developer/guides/sandbox)
+1. Dans [Whop Sandbox](https://sandbox.whop.com/dashboard/developer), créer une clé Account API du bac à sable et une variante Pro récurrente de 30 jours, 7,99 € TTC, frais initiaux de 0 €, sans essai. Pour les appels de la fonction, prévoir `company:balance:read`, `plan:basic:read`, `access_pass:basic:read`, `checkout_configuration:create` et `member:basic:read`. Le premier appel `GET /accounts/me` permet de contrôler l’identifiant `biz_…`, le statut `active` et `capabilities.accept_card_payments = active`. La fonction contrôle aussi ces valeurs avant le checkout. [Démarrage Whop](https://docs.whop.com/developer/quickstart) · [Guide Sandbox](https://docs.whop.com/developer/guides/sandbox)
 2. Créer un webhook **sandbox** pour le compte, version `v1` datée `2026-11-20`. L’API accepte le corps ci-dessous pour `POST https://sandbox-api.whop.com/api/v1/webhooks`. Envoyer le bearer de gestion uniquement depuis le terminal ou le serveur et conserver la valeur `webhook_secret` dans le coffre de secrets. [Guide Webhooks](https://docs.whop.com/developer/guides/webhooks) · [Création de webhook](https://docs.whop.com/api-reference/webhooks/create-webhook)
    ```json
    {

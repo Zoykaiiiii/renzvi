@@ -275,7 +275,7 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     const { page, context } = await open({ width: 1440, height: 900 }, 'comptepro');
     await openMe(page);
     await page.waitForFunction(() => document.getElementById('plan-nom').textContent === 'Pro');
-    assert.equal((await page.textContent('#plan-info')).replace(/\s/g, ' '), "9,99 € TTC par mois · résilié, actif jusqu'au 15 décembre 2099.");
+    assert.equal((await page.textContent('#plan-info')).replace(/\s/g, ' '), "7,99 € TTC par mois · résilié, actif jusqu'au 15 décembre 2099.");
     await shot(page, 'compte-pro');
     await context.close();
   }

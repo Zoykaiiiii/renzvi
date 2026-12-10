@@ -34,7 +34,7 @@ const { openMe, showMenu, custom } = require('./menu.cjs');
     assert.equal(await page.locator('#menu').evaluate(n => n.matches(':popover-open')), false, 'la carte du compte se ferme');
     assert.deepEqual(await cards(page).locator('h3').allTextContents(), ['Gratuit', 'Pro', 'Worker']);
     const prix = (await cards(page).locator('.pw-prix').allTextContents()).map(t => t.replace(/\s/g, ' '));
-    assert.deepEqual(prix, ['0 €pour toujours', '9,99 €TTC / mois', '17,99 €TTC / mois']);
+    assert.deepEqual(prix, ['0 €pour toujours', '7,99 €TTC / mois', '14,99 €TTC / mois']);
     assert.equal(await cards(page).nth(0).locator('.pw-now').textContent(), 'Ton plan actuel');
     assert.equal(await cards(page).locator('canvas.pixel-card-canvas').count(), 3, 'une PixelCard par plan');
     await page.getByRole('button', { name: 'Choisir Pro' }).click();

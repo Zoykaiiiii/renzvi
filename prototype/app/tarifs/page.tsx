@@ -37,12 +37,12 @@ const plans: PricingPlan[] = [
   },
   {
     name: "Worker",
-    price: "15.99",
-    yearlyPrice: "12.79",
-    annualTotal: "153.50",
+    price: "14.99",
+    yearlyPrice: "11.99",
+    annualTotal: "143.90",
     period: "mois",
     description: "Pour les gros volumes de cours.",
-    features: ["Tout le plan Pro", "Zvi, l’assistant de ton tableau", "4 fois plus de crédits IA que Pro", "Cours illimités et PDF jusqu’à 300 pages"],
+    features: ["Tout le plan Pro", "Zvi, l’assistant de ton tableau", "4 fois plus de crédits IA que Pro", "PDF jusqu’à 300 pages"],
     buttonText: "Commencer gratuitement",
     href: "/login.html",
   },
@@ -59,8 +59,8 @@ export default function TarifsPage() {
       </div>
       <PricingSection
         plans={plans}
-        title="Find the Perfect Plan"
-        description={"Choisis l’offre qui te convient.\nLes abonnements payants ouvriront au lancement."}
+        title="Choisis ton offre"
+        description={"Prix de lancement, TTC.\nLes abonnements payants ouvriront bientôt : rien n’est débité aujourd’hui."}
         currency="EUR"
         locale="fr-FR"
       />

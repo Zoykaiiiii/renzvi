@@ -1,158 +1,58 @@
-import { AccountLink } from "@/components/ui/hero-10-utils/cta";
-import Magnet from "@/components/Magnet";
-import Motion from "@/components/Motion";
-import Nav from "@/components/Nav";
-import { Hero10, type Hero10Props } from "@/components/ui/hero-10";
-import planConstellations from "@/assets/hero/plan-constellations.jpg";
-import planCentre from "@/assets/hero/plan-centre.jpg";
-import planLofi from "@/assets/hero/plan-lofi.jpg";
-import { Logo, Slot } from "@/components/Bits";
-import { BoardSwap, ToolsOrbit } from "@/components/Showcase";
+import type { Metadata } from "next";
+import { Inter, Mona_Sans } from "next/font/google";
+import { Logo } from "@/components/Bits";
+import { AccountLink } from "@/components/landing/AccountLink";
+import Visuel from "@/components/landing/Visuel";
+import "./accueil.css";
 
-const LOGIN = "/login.html";
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-inter" });
+// GT Walsheim (titres de la référence) est payante : Mona Sans est la remplaçante libre conseillée (SIL OFL).
+const mona = Mona_Sans({ subsets: ["latin"], weight: "500", variable: "--font-mona" });
 
-// Les trois cadres du héros (gauche, centre, droite), 4/5, sur les fonds choisis par Damien (17 nov.) ; au centre, le fond « Brume » du catalogue.
-// Un cadre peut aussi recevoir { type: "video", src, poster, label } ou null (vide).
-const HERO_MEDIA: Hero10Props["media"] = [
-  { type: "image", src: planConstellations.src, alt: "Mon espace Study en constellations : les chapitres de chaque cours reliés comme des étoiles, sur un ciel étoilé." },
-  { type: "image", src: planCentre.src, alt: "Le dashboard Flowzvi au premier jour : « Bonjour Léa » et une petite carte pour choisir un premier widget, posées sur une illustration de café sous la neige, la nuit." },
-  { type: "image", src: planLofi.src, alt: "Le dashboard en thème clair : minuteur de focus et tâches, posés sur une illustration de chambre." },
-];
+export const metadata: Metadata = {
+  title: "Flowzvi — tout ton quotidien, sur un seul écran",
+  description: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique réunis dans un tableau que tu composes avec des widgets.",
+};
 
-const NAV = [
-  ["#outils", "Outils"],
-  ["#dashboards", "Dashboards"],
-  ["#modes", "Study et Chill"],
-  ["#questions", "Questions"],
-];
-
-const STEPS = [
-  ["D'abord Study, pour bosser.", "Ton cours au centre, flashcards, minuteur et tâches autour."],
-  ["Puis Chill, pour souffler.", "Ta musique, ton ambiance sonore et ta lecture en cours."],
-  ["Et tu passes de l'un à l'autre.", "Chaque mode garde ses widgets et son fond. Rien à refaire."],
-];
-
-const FAQ = [
-  ["C'est quoi, Flowzvi ?", "Un espace personnel qui réunit tes outils du quotidien : tâches, notes, minuteur, musique, ambiance. Tu les ranges comme un moodboard, sur le fond de ton choix."],
-  ["Est-ce que ça remplace mes applis ?", "Non. Flowzvi garde sous tes yeux ce que tu utilises tout le temps. Tes applis plus complètes restent là quand tu en as besoin, et le widget Playlist lit tes liens Spotify ou YouTube."],
-  ["Qu'est-ce que je peux personnaliser ?", "Le fond d'écran ou ta propre photo, la couleur d'accent, l'effet verre, la place et la taille de chaque widget, et tes pages."],
-  ["Sur quels appareils ?", "Dans ton navigateur, sur ordinateur, tablette et téléphone. Tu peux aussi l'installer sur ton écran d'accueil. Depuis TikTok ou Instagram, ouvre d'abord le lien dans Safari ou Chrome."],
-  ["Comment je me connecte ?", "Avec ton compte Google, ou avec un code à usage unique envoyé par email. Pas de mot de passe à retenir."],
-  ["Qui voit mes données ?", "Toi seul. Ton espace est privé par défaut et on ne garde que le nécessaire pour le faire fonctionner : ton email et le contenu de tes widgets."],
-  ["Combien ça coûte ?", "Tu peux créer ton espace gratuitement. Les offres Pro et Worker sont prévues au lancement."],
+// La bande d'images du bas : une image par cadre, fichiers dans site/landing/ (Damien les fournit).
+const BANDE = [
+  { nom: "bande-1.webp", w: 300, h: 560 }, { nom: "bande-2.webp", w: 140, h: 560 }, { nom: "bande-3.webp", w: 315, h: 560 },
+  { nom: "bande-4.webp", w: 315, h: 560 }, { nom: "bande-5.webp", w: 140, h: 560 }, { nom: "bande-6.webp", w: 315, h: 560 },
+  { nom: "bande-7.webp", w: 300, h: 560 },
 ];
 
 export default function Page() {
   return (
-    <>
-      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">Aller au contenu</a>
+    <div className={`fz ${inter.variable} ${mona.variable}`}>
+      <a href="#contenu" className="fz-skip">Aller au contenu</a>
+      <header className="fz-bar">
+        <a href="/" className="fz-mark" aria-label="Flowzvi, accueil"><Logo className="fz-logo" /><span>Flowzvi</span></a>
+        <nav className="fz-links" aria-label="Navigation principale">
+          <a href="/tarifs">Tarifs</a>
+          <a href="/legal.html#confidentialite">Confidentialité</a>
+        </nav>
+        <div className="fz-bar-act">
+          <a data-invite="" className="fz-login" href="/login.html">Connexion</a>
+          <AccountLink className="fz-btn fz-btn-sm">Créer mon espace</AccountLink>
+        </div>
+      </header>
 
-      <Nav links={NAV} login={LOGIN} />
-
-      <Motion>
-        <main id="contenu">
-          {/* Héros : titre, appel bleu, puis trois cadres pour les futurs visuels du dashboard (vides pour l'instant). */}
-          <Hero10
-            id="top"
-            title="Tes outils,"
-            titleLine2Prefix="au même endroit"
-            description="Flowzvi réunit tâches, notes, minuteur et musique sur un dashboard que tu composes comme un moodboard : ton fond, tes couleurs, tes widgets."
-            media={HERO_MEDIA}
-            animation="subtle"
-            primaryCTA={{ ctaEnabled: true, text: "Créer mon espace", link: LOGIN }}
-          />
-
-          {/* Les outils : pleine largeur, l'orbite autour du logo. */}
-          <section id="outils" className="px-[var(--m)] pt-32 lg:pt-48">
-            <div className="grid gap-6 lg:grid-cols-2">
-              <h2 data-split>Tout gravite autour<br />d'un <em>seul écran</em></h2>
-              <p data-rise className="max-w-[46ch] lg:pt-3">Ta liste dans une fenêtre, tes notes dans une autre, le minuteur à retrouver, la musique ailleurs. Dans Flowzvi, ce sont des widgets posés côte à côte. Attrape une tuile pour faire tourner l'orbite.</p>
-            </div>
-            <div data-rise className="mt-10 overflow-hidden py-10 lg:mt-16 lg:py-20">
-              <ToolsOrbit />
-            </div>
-          </section>
-
-          {/* Les dashboards : sur le blanc, les cartes qui se relaient. */}
-          <section id="dashboards" className="mx-[var(--m)] mt-32 grid items-center gap-10 overflow-hidden py-6 lg:mt-48 lg:min-h-[86svh] lg:grid-cols-2">
-            <div className="flex flex-col gap-6 self-start lg:self-center">
-              <h2 data-split>Même app, jamais<br /><em>le même écran</em></h2>
-              <p data-rise className="max-w-[44ch]">Deux personnes, deux dashboards. Tu choisis le fond ou ta propre photo, la couleur d'accent, la taille et la place de chaque widget. Tu retrouves ton espace tel que tu l'as laissé.</p>
-              <div data-rise><AccountLink href={LOGIN} className="btn btn-accent">Composer le mien</AccountLink></div>
-            </div>
-            <div data-rise className="relative h-[340px] sm:h-[460px] lg:h-[560px]">
-              <BoardSwap />
-            </div>
-          </section>
-
-          {/* Study et Chill : l'illustration reste en place, son état change. */}
-          <section id="modes" data-modes className="px-[var(--m)] pt-32 lg:pt-48">
-            <h2 data-split className="lg:max-w-[50%]">Study pour bosser.<br /><em>Chill pour souffler.</em></h2>
-            <div className="mt-8 grid gap-x-3 lg:mt-0 lg:grid-cols-2">
-              <div data-stage className="z-10 self-start bg-paper pb-3 lg:order-2 lg:bg-transparent lg:pb-0">
-                <div className="relative h-[42svh] lg:h-[calc(100svh-128px)]">
-                  <div data-state className="absolute inset-0"><Slot label="dashboard en mode Study" tone="card" /></div>
-                  <div data-state className="absolute inset-0"><Slot label="dashboard en mode Chill" tone="sable" /></div>
-                  <div data-state className="absolute inset-0"><Slot label="passage de Study à Chill" tone="lin" /></div>
-                </div>
-              </div>
-              <ol className="lg:order-1">
-                {STEPS.map(([title, text], i) => (
-                  <li key={title} data-step className={`flex min-h-[60svh] flex-col justify-center gap-3 transition-colors duration-500 lg:min-h-[80svh] ${i ? "text-soft" : ""}`}>
-                    <p className="max-w-[20ch] text-statement font-semibold leading-tight">{title}</p>
-                    <p className="max-w-[40ch]">{text}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <p className="max-w-[46ch] pt-6">D'autres moments pourront suivre, comme le sport ou la création. Ils ne sont pas encore là.</p>
-          </section>
-
-          {/* Questions : une ligne déroulante par question (demande de Damien, 13 nov.). */}
-          <section id="questions" className="grid gap-10 px-[var(--m)] pt-32 lg:grid-cols-12 lg:pt-48">
-            <h2 data-split className="lg:col-span-4">Questions<br /><em>fréquentes</em></h2>
-            <div data-rise className="flex flex-col gap-2 lg:col-span-8">
-              {FAQ.map(([q, a], n) => (
-                <details key={q} name="faq" open={n === 0} className="faq rounded-box bg-card ring-1 ring-black/[.08]">
-                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 px-6 py-4 font-semibold [&::-webkit-details-marker]:hidden">
-                    {q}
-                    <svg viewBox="0 0 24 24" aria-hidden="true" className="faq-plus size-5 flex-none"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-                  </summary>
-                  <p className="max-w-[62ch] px-6 pb-6">{a}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-
-          <section aria-labelledby="fin" className="px-[var(--m)] pb-[18svh] pt-[26svh]">
-            <h2 id="fin" data-split className="max-w-[18ch]">Réunis tes outils <em>aujourd'hui</em></h2>
-            <p data-rise className="max-w-[40ch] pt-6">Il te suffit de Google ou d'un code reçu par email. Ton espace t'attend tel que tu l'as laissé, à chaque retour.</p>
-            <div data-rise className="pt-6"><Magnet padding={90} magnetStrength={3}><AccountLink href={LOGIN} className="btn btn-accent">Créer mon espace</AccountLink></Magnet></div>
-          </section>
-        </main>
-
-        <footer className="grid gap-3 px-[var(--m)] pb-[var(--m)] lg:min-h-[80svh] lg:grid-cols-2">
-          <div className="relative min-h-[40svh] overflow-hidden rounded-box bg-card ring-1 ring-black/[.08]">
-            <div data-drift className="absolute -bottom-[18%] -left-[10%] w-[92%] lg:w-[84%]"><Logo className="w-full" /></div>
-          </div>
-          <div className="flex flex-col justify-between gap-12 rounded-box bg-card p-6 ring-1 ring-black/[.08] sm:p-10 lg:p-14">
-            <nav aria-label="Pied de page" className="flex flex-col gap-3">
-              {NAV.map(([href, label]) => <a key={href} href={href} className="w-fit text-title font-semibold leading-none tracking-tight transition-transform duration-300 [font-stretch:82%] hover:translate-x-3">{label}</a>)}
-            </nav>
-            <div className="flex flex-col gap-6 text-small">
-              <div data-language-picker />
-              <p className="flex flex-wrap gap-x-5 gap-y-2 text-[1rem]">
-                <AccountLink className="link" href={LOGIN}>Connexion</AccountLink>
-                <a className="link" href="/tarifs" target="_blank" rel="noopener">Tarifs</a>
-                <a className="link" href="/legal.html#mentions">Mentions légales</a>
-                <a className="link" href="/legal.html#cgv">CGV</a>
-                <a className="link" href="/legal.html#confidentialite">Confidentialité</a>
-              </p>
-              <p>Prototype de présentation&nbsp;: les illustrations de dashboard arrivent, les offres payantes ne sont pas en vente. Polices Instrument Sans, Instrument Serif, Pixelify Sans, Playpen Sans, Unbounded, Gloock et Syne, licence SIL OFL. © 2026 Flowzvi.</p>
-            </div>
-          </div>
-        </footer>
-      </Motion>
-    </>
+      <main id="contenu" className="fz-hero">
+        <a className="fz-news" href="/tarifs">Prix de lancement : Pro à 7,99 € par mois <span aria-hidden="true">→</span></a>
+        <h1>Tout ton quotidien, sur un seul écran.</h1>
+        <p className="fz-lead">Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, réunis dans un tableau que tu composes avec des widgets.</p>
+        <div className="fz-act">
+          <AccountLink className="fz-btn">Créer mon espace</AccountLink>
+          <a className="fz-btn fz-btn-2" href="/tarifs">Voir les tarifs</a>
+        </div>
+        <ul className="fz-band" aria-label="Aperçus de tableaux Flowzvi">
+          {BANDE.map((b) => (
+            <li key={b.nom} style={{ ["--w" as string]: b.w }}>
+              <Visuel nom={b.nom} w={b.w} h={b.h} alt="" sizes="25vw" className="fz-tile" />
+            </li>
+          ))}
+        </ul>
+      </main>
+    </div>
   );
 }

@@ -152,6 +152,9 @@ let userEmail = '', timer;
 // Lien de parrainage : le code est gardé jusqu'à l'arrivée sur le dashboard, même après le détour par Google.
 const refCode = new URLSearchParams(location.search).get('ref');
 if (/^[0-9A-F]{8}$/i.test(refCode ?? '')) { try { localStorage.setItem('renzvi:ref', refCode.toUpperCase()); } catch {} }
+// Email tapé sur la vitrine : passé dans le # (jamais envoyé au serveur), puis retiré de l'adresse.
+const emailVitrine = new URLSearchParams(location.hash.slice(1)).get('email');
+if (emailVitrine) { document.getElementById('email').value = emailVitrine.slice(0, 254); history.replaceState(null, '', location.pathname + location.search); }
 
 function show(step) {
   for (const s of ['email', 'code']) $('step-' + s).hidden = s !== step;
