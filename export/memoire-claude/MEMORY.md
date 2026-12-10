@@ -1,0 +1,3 @@
+- [Ton dur](ton-dur.md) — Damien veut des avis durs et francs ; Claude builder, Codex prompteur
+- [Landing blanc premium](landing-blanc-premium.md) — landing neutre noir et blanc type Notion/Apple, pas de couleurs marquées
+- [Positionnement tout-en-un](positionnement-tout-en-un.md) — Flowzvi = tout-en-un façon Notion, pas « cours → révisions » ; avancer brique par brique
