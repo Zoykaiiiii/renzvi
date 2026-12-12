@@ -11,7 +11,7 @@ const URL = process.env.URL || 'http://localhost:3100/';
   const browser = await chromium.launch();
   for (const colorScheme of ['dark', 'light']) {
     for (const [name, viewport] of [['ordinateur', { width: 1440, height: 900 }], ['tablette', { width: 768, height: 1024 }], ['téléphone', { width: 390, height: 844 }], ['petit téléphone', { width: 320, height: 640 }]]) {
-      const page = await browser.newPage({ viewport, colorScheme });
+      const page = await browser.newPage({ viewport, colorScheme, locale: 'fr-FR' }); // navigateur en français : accueil en français (proxy.ts)
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto(URL, { waitUntil: 'networkidle' });
@@ -55,9 +55,15 @@ const URL = process.env.URL || 'http://localhost:3100/';
       // Dernière partie : Zvi en scène, puis la démo (cadre dans l'écran) et les 6 capacités.
       const zs = await page.evaluate(() => {
         const s4 = document.querySelector('.fz-s4'), zv = s4.querySelector('.zs-zvi'), zvi = { width: zv.offsetWidth, height: zv.offsetHeight }, cadre = s4.querySelector('.zs-keynote').getBoundingClientRect();
-        return { last: !s4.nextElementSibling, rond: Math.abs(zvi.width - zvi.height) < 1, zvi: zvi.width, right: cadre.right, cartes: s4.querySelectorAll('.zs-cartes li').length, fond: getComputedStyle(s4).backgroundColor };
+        return { last: s4.nextElementSibling?.className === 'fz-faq' && s4.nextElementSibling.nextElementSibling?.className === 'fz-cta' && !s4.nextElementSibling.nextElementSibling.nextElementSibling, rond: Math.abs(zvi.width - zvi.height) < 1, zvi: zvi.width, right: cadre.right, cartes: s4.querySelectorAll('.zs-cartes li').length, fond: getComputedStyle(s4).backgroundColor };
       });
-      assert.ok(zs.last, `${name} : Zvi est la dernière section`);
+      assert.ok(zs.last, `${name} : après Zvi, la FAQ puis l'appel final, en dernier`);
+      assert.equal(await page.locator('.fz-faq details').count(), 8, `${name} : 8 questions`);
+      const q = page.locator('.fz-faq summary').first();
+      await q.click();
+      assert.ok(await page.locator('.fz-faq details').first().evaluate((d) => d.open), `${name} : la question s'ouvre`);
+      await q.click();
+      assert.equal(await page.locator('.fz-cta [data-invite]').getAttribute('href'), '/login.html', `${name} : appel final vers l'inscription`);
       assert.equal(zs.fond, 'rgb(0, 0, 0)', `${name} : partie Zvi sur fond noir`);
       assert.ok(zs.rond && zs.zvi >= 190, `${name} : Zvi en grand et rond`);
       assert.ok(zs.right <= viewport.width + 1, `${name} : démo dans l'écran`);
@@ -106,6 +112,35 @@ const URL = process.env.URL || 'http://localhost:3100/';
       assert.deepEqual(errors, [], `${name} : aucune erreur de page`);
       await page.close();
     }
+  }
+  // Navigateur en anglais (ou autre langue) : accueil, partie Zvi et tarifs en anglais.
+  for (const locale of ['en-US', 'de-DE']) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(URL, { waitUntil: 'networkidle' });
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', `${locale} : page en anglais`);
+    assert.equal((await page.locator('h1').textContent()).trim(), 'Your whole day, on one screen.');
+    assert.equal(await page.locator('.zs-cap-tete h2').textContent(), 'What Zvi does for you.');
+    await page.getByRole('button', { name: 'Accept all', exact: true }).waitFor(); // bandeau cookies en anglais
+    await page.goto(new globalThis.URL('/tarifs', URL).href, { waitUntil: 'networkidle' });
+    assert.equal((await page.locator('h1').textContent()).trim(), 'Choose your plan');
+    assert.equal(await page.locator('.fz-bar a[href="/tarifs"][aria-current="page"]').count(), 1, `${locale} : tarifs dans la même barre que l'accueil`);
+    assert.deepEqual(await page.locator('.cmp thead b').allTextContents(), ['Free', 'Pro', 'Worker'], `${locale} : tableau de comparaison`);
+    // Page « À venir » : 8 fonctions en orbite qui tournent ; un clic ouvre la fiche et arrête la rotation.
+    await page.goto(new globalThis.URL('/bientot', URL).href, { waitUntil: 'networkidle' });
+    assert.equal((await page.locator('h1').textContent()).trim(), 'What’s coming to Folva.');
+    const noeuds = page.locator('.orb-noeud');
+    assert.equal(await noeuds.count(), 8, `${locale} : 8 fonctions à venir`);
+    const avant = await noeuds.first().boundingBox();
+    await page.waitForTimeout(1500);
+    const apres = await noeuds.first().boundingBox();
+    assert.ok(Math.hypot(apres.x - avant.x, apres.y - avant.y) > 2, `${locale} : l'orbite tourne`);
+    await noeuds.first().click({ force: true });
+    assert.equal(await page.locator('.orb-fiche h2').textContent(), 'Connected calendar');
+    assert.equal(await page.locator('.orb[data-pause]').count(), 1, `${locale} : rotation arrêtée sur la fiche`);
+    assert.deepEqual(errors, [], `${locale} : aucune erreur de page`);
+    await page.close();
   }
   await browser.close();
   console.log('accueil OK');

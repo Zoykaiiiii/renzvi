@@ -1,0 +1,60 @@
+/* Page « À venir » (app/[lang]/bientot) et orbite des fonctions (components/landing/Orbite.tsx). Couleurs : variables .fz de accueil.css. */
+.bt { padding: clamp(40px, 7vh, 72px) 16px 120px; }
+.bt-tete { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.bt-tete h1 { max-width: 12em; }
+.bt-tete p { max-width: 40ch; margin-top: 18px; color: var(--muted); font-size: clamp(16px, 1.3vw, 19px); line-height: 1.4; text-wrap: balance; }
+.bt-note { margin-top: 40px; color: var(--muted); font-size: 13px; text-align: center; }
+
+.orb { --r: clamp(130px, 30vw, 250px); --tour: 90s; display: grid; grid-template-columns: 1fr minmax(260px, 340px); align-items: center; gap: 48px; width: min(1100px, 100%); margin: 48px auto 0; }
+.orb-scene { position: relative; width: calc(var(--r) * 2 + 140px); aspect-ratio: 1; justify-self: center; }
+.orb-anneau { position: absolute; inset: 70px; border: 1px solid var(--frame-line); border-radius: 50%; }
+.orb-centre { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; background: var(--ink); color: var(--bg); }
+.orb-centre::before, .orb-centre::after { content: ""; position: absolute; inset: -14px; border: 1px solid var(--frame-line); border-radius: 50%; animation: orb-pouls 3.2s ease-out infinite; }
+.orb-centre::after { animation-delay: 1.6s; }
+.orb-logo { width: 34px; height: 34px; }
+
+/* La liste tourne d'un bloc ; chaque nœud tourne en sens inverse pour rester droit. Pause au clic. */
+.orb-tour { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; animation: orb-tourne var(--tour) linear infinite; }
+.orb-place { position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  transform: rotate(calc(360deg / var(--n) * var(--i))) translateY(calc(var(--r) * -1)) rotate(calc(-360deg / var(--n) * var(--i))); }
+.orb-noeud { position: absolute; left: 0; top: 0; translate: -50% -22px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 120px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; animation: orb-tourne var(--tour) linear infinite reverse; }
+.orb[data-pause] .orb-tour, .orb[data-pause] .orb-noeud { animation-play-state: paused; }
+.orb-pastille { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bg); border: 1px solid var(--ink); transition: background .2s, color .2s, scale .2s; }
+.orb-noeud[data-statut="etude"] .orb-pastille { border-style: dashed; border-color: var(--muted); }
+.orb-pastille svg { width: 20px; height: 20px; }
+.orb-nom { font-size: 13px; font-weight: 500; line-height: 1.2; text-align: center; color: var(--muted); transition: color .2s; }
+.orb-noeud:hover .orb-nom, .orb-noeud[data-actif] .orb-nom, .orb-noeud[data-lie] .orb-nom { color: var(--ink); }
+.orb-noeud[data-actif] .orb-pastille { background: var(--ink); color: var(--bg); border-style: solid; border-color: var(--ink); scale: 1.15; }
+.orb-noeud[data-lie] .orb-pastille { border-style: solid; border-color: var(--ink); }
+
+.orb-fiche { min-height: 220px; padding: 28px; border-radius: 20px; background: var(--card); border: 1px solid var(--frame-line); }
+.orb-fiche h2 { margin-top: 10px; font-size: 28px; }
+.orb-fiche > p:not(.orb-statut) { margin-top: 12px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.orb-aide { color: var(--muted); font-size: 15px; line-height: 1.5; }
+.orb-statut { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--ink); }
+.orb-statut::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.orb-statut[data-statut="etude"]::before { background: none; border: 1px dashed var(--muted); }
+.orb-liees { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 20px; font-size: 13px; color: var(--muted); }
+.orb-liees button, .orb-fermer { min-height: 32px; padding: 0 12px; border: 1px solid var(--frame-line); border-radius: 100px; background: none; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.orb-liees button:hover, .orb-fermer:hover { background: var(--btn-2); }
+.orb-fermer { margin-top: 20px; }
+
+@keyframes orb-tourne { to { rotate: 360deg; } }
+@keyframes orb-pouls { from { opacity: .8; scale: .8; } to { opacity: 0; scale: 1.5; } }
+
+@media (max-width: 899px) {
+  .orb { grid-template-columns: 1fr; gap: 24px; }
+  .orb-fiche { min-height: 0; }
+}
+@media (max-width: 599px) {
+  .orb { --r: min(calc(50vw - 71px), 140px); } /* la scène (2 r + 110 px) tient dans l'écran moins 32 px de marges */
+  .orb-scene { width: calc(var(--r) * 2 + 110px); }
+  .orb-anneau { inset: 55px; }
+  .orb-noeud { width: 92px; }
+  .orb-nom { font-size: 11px; }
+  .orb-centre { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+  .orb-logo { width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb-tour, .orb-noeud, .orb-centre::before, .orb-centre::after { animation: none; }
+}

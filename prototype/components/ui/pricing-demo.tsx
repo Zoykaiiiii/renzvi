@@ -1,5 +1,5 @@
 import { PricingSection, type PricingPlan } from "@/components/ui/pricing";
-import "@/app/tarifs/pricing.css";
+import "@/app/[lang]/tarifs/pricing.css";
 
 const demoPlans: PricingPlan[] = [
   {

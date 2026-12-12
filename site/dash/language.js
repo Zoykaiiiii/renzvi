@@ -1,6 +1,7 @@
 // La traduction utilise le modèle du navigateur. Les valeurs des champs et les données de l'application restent en place.
 (() => {
-  const source = 'fr';
+  // Langue d'origine de la page : français pour le tableau, anglais ou français pour la landing (choisie par proxy.ts).
+  const source = document.documentElement.lang.startsWith('en') ? 'en' : 'fr';
   const languages = 'ar bg bn cs da de el en es fi fr he hi hr hu id it ja kn ko lt mr nl no pl pt ro ru sk sl sv ta te th tr uk vi zh zh-Hant'.split(' ');
   const storageKey = 'renzvi:language';
   const attributes = ['aria-label', 'aria-description', 'placeholder', 'title', 'alt'];
@@ -14,7 +15,9 @@
   let translator, locale = source, generation = 0, changing = 0;
   let cache = new Map();
   let preferred = source;
-  try { preferred = localStorage.getItem(storageKey) ?? source; } catch {}
+  // Sans choix enregistré : la langue du navigateur, si on sait la traduire.
+  const browser = (navigator.languages ?? [navigator.language]).map(l => l.toLowerCase().startsWith('zh-hant') ? 'zh-Hant' : l.slice(0, 2).toLowerCase()).find(l => languages.includes(l));
+  try { preferred = localStorage.getItem(storageKey) ?? browser ?? source; } catch {}
   if (!languages.includes(preferred)) preferred = source;
 
   const optionName = language => {

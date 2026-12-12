@@ -1,0 +1,78 @@
+.pricing-reference {
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --primary: 240 5.9% 10%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 5.9% 10%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  --accent: 240 4.8% 95.9%;
+  --accent-foreground: 240 5.9% 10%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: oklch(1 0 0);
+  --border: 240 5.9% 90%;
+  --input: 240 5.9% 90%;
+  --ring: 240 5.9% 10%;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pricing-reference {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 240 5.9% 10%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 240 4.9% 83.9%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pricing-reference article {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Intégré à l'habillage de l'accueil (.fz) : même fond, même police, titre en Mona Sans comme les titres de l'accueil. */
+.fz .pricing-reference { font-family: inherit; }
+.fz .pricing-reference > div:first-child { background: transparent; }
+.fz .pricing-reference h1 { max-width: none; margin-top: 0; font-size: clamp(36px, 4.4vw, 56px); line-height: 1; }
+.fz [aria-current="page"] { color: var(--ink); }
+
+/* Tableau « Comparer les offres » (components/landing/Comparaison.tsx). En-tête collé sous la barre du haut au défilement. */
+.cmp { width: min(1000px, calc(100% - 32px)); margin: 40px auto 0; padding-bottom: 120px; }
+.cmp h2 { margin-bottom: 32px; text-align: center; font-size: clamp(30px, 3.4vw, 44px); }
+.cmp table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
+.cmp thead th { position: sticky; top: 64px; z-index: 1; padding: 16px 8px; background: var(--bg); border-bottom: 1px solid var(--frame-line); vertical-align: bottom; }
+.cmp thead th:first-child { width: 40%; }
+.cmp thead b { display: block; font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: 20px; letter-spacing: -0.03em; }
+.cmp thead span { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; font-weight: 400; }
+.cmp thead small { font-size: 12px; }
+.cmp .cmp-groupe th { padding: 36px 0 10px; text-align: left; font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: 18px; letter-spacing: -0.02em; }
+.cmp tbody tr:not(.cmp-groupe) { border-bottom: 1px solid var(--frame-line); }
+.cmp tbody th[scope="row"] { padding: 14px 12px 14px 0; text-align: left; font-weight: 400; color: var(--ink); }
+.cmp td { padding: 14px 8px; text-align: center; color: var(--ink); }
+.cmp-oui { display: inline-block; width: 20px; height: 20px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cmp-non { color: var(--soft); }
+.cmp-note { margin-top: 24px; color: var(--muted); font-size: 13px; text-align: center; }
+@media (max-width: 599px) {
+  .cmp { width: calc(100% - 24px); }
+  .cmp table { font-size: 13px; }
+  .cmp thead th { padding: 12px 4px; }
+  .cmp thead b { font-size: 15px; }
+  .cmp thead span { font-size: 12px; }
+  .cmp thead small { display: none; }
+  .cmp tbody th[scope="row"] { padding-right: 8px; }
+  .cmp td { padding: 12px 4px; }
+}

@@ -33,13 +33,10 @@
     bottom:max(.75rem,env(safe-area-inset-bottom));box-shadow:0 2px 12px rgb(0 0 0 / .10);
   }
   & [data-position=fixed] {inset-inline-start:calc(var(--side,0px) + .75rem)}
-  & [data-slot=cookie-consent-actions] {display:flex;flex-wrap:nowrap;gap:6px;flex:none}
-  & [data-slot=cookie-consent-actions] > button {height:28px;padding-inline:10px;font-size:12px;border-radius:6px}
-  & [data-expanded] [data-slot=cookie-consent-actions] > button {flex:1}
-  @media (max-width:479px) {
-    & [data-slot=cookie-consent-actions] {flex:1 1 100%}
-    & [data-slot=cookie-consent-actions] > button {flex:1}
-  }
+  /* Ancienne mise en page (carte, 2 boutons côte à côte, « Gérer » en dessous), en plus petit. */
+  & [data-slot=cookie-consent-actions] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  & [data-slot=cookie-consent-actions] > button {height:32px;font-size:12px;border-radius:8px}
+  & [data-slot=cookie-consent]:not([data-expanded]) [data-slot=cookie-consent-manage] {grid-column:1/-1}
   & [data-expanded] :is([data-slot=cookie-consent-accept-all],[data-slot=cookie-consent-reject-all]) {display:none}
 }
 /* Sombre : thème choisi dans le tableau, ou thème du navigateur sur les pages qui le suivent (accueil, tarifs). */

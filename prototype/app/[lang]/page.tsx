@@ -1,29 +1,72 @@
 import type { Metadata } from "next";
-import { Inter, Mona_Sans } from "next/font/google";
 import { CalendarDays } from "lucide-react";
 import { Logo } from "@/components/Bits";
 import { AccountLink } from "@/components/landing/AccountLink";
 import TourActif from "@/components/landing/TourActif";
 import Visuel from "@/components/landing/Visuel";
 import ZviScene from "@/components/landing/ZviScene";
+import EnTete from "@/components/landing/EnTete";
+import Fin from "@/components/landing/Fin";
+import { inter, mona } from "@/components/landing/polices";
+import type { Langue } from "@/lib/langue";
 import "./accueil.css";
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-inter" });
-// GT Walsheim (titres de la référence) est payante : Mona Sans est la remplaçante libre conseillée (SIL OFL).
-const mona = Mona_Sans({ subsets: ["latin"], weight: "500", variable: "--font-mona" });
 
-export const metadata: Metadata = {
-  title: "Folva — tout ton quotidien, sur un seul écran",
-  description: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique réunis dans un tableau que tu composes avec des widgets.",
-};
+// Textes de l'accueil en français et en anglais (la langue vient de proxy.ts, d'après le navigateur).
+const TXT = {
+  fr: {
+    titreOnglet: "Folva — tout ton quotidien, sur un seul écran",
+    resume: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique réunis dans un tableau que tu composes avec des widgets.",
+    sauter: "Aller au contenu",
+    creer: "Créer mon espace", acceder: "Accéder à mon espace",
+    news: "Prix de lancement : Pro à 7,99 € par mois",
+    h1: "Tout ton quotidien, sur un seul écran.",
+    lead: "Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, réunis dans un tableau que tu composes avec des widgets.",
+    voirTarifs: "Voir les tarifs",
+    altHero: "Un tableau Folva : des widgets posés sur un fond d'écran",
+    s2: ["Organise,", "révise,", "et concentre-toi."],
+    tour: [
+      { id: "widgets", titre: "Widgets", texte: "Compose ton tableau : déplace, agrandis et range tes widgets en pages et en modes, avec ton fond et ta couleur." },
+      { id: "study", titre: "Study", texte: "Importe tes cours en PDF, lis-les dans le Cahier, fais-en des flashcards et révise au bon moment." },
+      { id: "focus", titre: "Focus", texte: "Lance un minuteur ou un vol de focus. Ton temps de concentration est compté à la seconde." },
+    ],
+    integrations: "Intégrations", emploi: "Emploi du temps",
+    s3: ["Tout en un,", "sans changer d'appli."],
+    s3texte: "Ton tableau se branche aux outils que tu utilises déjà : tes cours sur Google Drive, ton agenda, ton emploi du temps, tes notes Notion et ta musique sur Spotify.",
+    gmail: "Gmail est en bêta pour quelques testeurs.",
+    bientot: "Bientôt :", et: "et",
+  },
+  en: {
+    titreOnglet: "Folva — your whole day, on one screen",
+    resume: "Your classes, study sessions, timer, tasks, notes and music in one board you build with widgets.",
+    sauter: "Skip to content",
+    creer: "Create my space", acceder: "Go to my space",
+    news: "Launch price: Pro at €7.99 a month",
+    h1: "Your whole day, on one screen.",
+    lead: "Your classes, study sessions, timer, tasks, notes and music, all in one board you build with widgets.",
+    voirTarifs: "See pricing",
+    altHero: "A Folva board: widgets laid out on a wallpaper",
+    s2: ["Plan,", "study,", "and focus."],
+    tour: [
+      { id: "widgets", titre: "Widgets", texte: "Build your board: move, resize and sort your widgets into pages and modes, with your own wallpaper and color." },
+      { id: "study", titre: "Study", texte: "Import your classes as PDFs, read them in the Notebook, turn them into flashcards and review at the right time." },
+      { id: "focus", titre: "Focus", texte: "Start a timer or a focus flight. Your focus time is tracked to the second." },
+    ],
+    integrations: "Integrations", emploi: "Class schedule",
+    s3: ["All in one,", "no app switching."],
+    s3texte: "Your board connects to the tools you already use: your classes on Google Drive, your calendar, your class schedule, your Notion notes and your music on Spotify.",
+    gmail: "Gmail is in beta for a few testers.",
+    bientot: "Coming soon:", et: "and",
+  },
+} satisfies Record<Langue, unknown>;
+
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  const t = TXT[(await params).lang as Langue];
+  return { title: t.titreOnglet, description: t.resume };
+}
 
 // Deuxième partie (d'après la preview Refero de Framer) : liste fixe à gauche, une grande image par élément à droite.
-// Images : site/landing/tour-<id>.webp en 2520 × 1576 (Damien les fournit). Zvi a sa propre section, la dernière.
-const TOUR = [
-  { id: "widgets", titre: "Widgets", texte: "Compose ton tableau : déplace, agrandis et range tes widgets en pages et en modes, avec ton fond et ta couleur." },
-  { id: "study", titre: "Study", texte: "Importe tes cours en PDF, lis-les dans le Cahier, fais-en des flashcards et révise au bon moment." },
-  { id: "focus", titre: "Focus", texte: "Lance un minuteur ou un vol de focus. Ton temps de concentration est compté à la seconde." },
-];
+// Images : site/landing/tour-<id>.webp en 2520 × 1576 (Damien les fournit). Zvi a sa propre section, la dernière. Textes : TXT.tour.
 
 // Troisième partie (d'après « Integrations Section » de Tailark, vu sur 21st.dev) : une grappe de tuiles en nid d'abeille
 // (2, 3, 2) avec Folva au centre, et le texte à droite. Logos officiels en couleur : Google Drive, Google Agenda, Gmail
@@ -60,39 +103,31 @@ function LogoIntegration({ g }: { g: Integration }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5 18.5 2.6 21 5.2v15.4L5.6 21.4 3 18.3V5.5z" fill="#fff" /><path d={g.d} fill="#000" /></svg>;
 }
 
-export default function Page() {
+export default async function Page({ params }: PageProps<"/[lang]">) {
+  const lang = (await params).lang as Langue, t = TXT[lang], TOUR = t.tour;
+  const nom = (g: Integration) => g.nom === "Emploi du temps" ? t.emploi : g.nom;
   return (
     <div className={`fz ${inter.variable} ${mona.variable}`}>
-      <a href="#contenu" className="fz-skip">Aller au contenu</a>
-      <header className="fz-bar">
-        <a href="/" className="fz-mark" aria-label="Folva, accueil"><Logo className="fz-logo" /><span>Folva</span></a>
-        <nav className="fz-links" aria-label="Navigation principale">
-          <a href="/tarifs">Tarifs</a>
-          <a href="/legal.html#confidentialite">Confidentialité</a>
-        </nav>
-        <div className="fz-bar-act">
-          <a data-invite="" className="fz-login" href="/login.html">Connexion</a>
-          <AccountLink className="fz-btn fz-btn-sm">Créer mon espace</AccountLink>
-        </div>
-      </header>
+      <a href="#contenu" className="fz-skip">{t.sauter}</a>
+      <EnTete lang={lang} />
 
       <main id="contenu">
       <section className="fz-hero">
         <div className="fz-intro">
-          <a className="fz-news" href="/tarifs">Prix de lancement : Pro à 7,99 € par mois <span aria-hidden="true">→</span></a>
-          <h1>Tout ton quotidien, sur un seul écran.</h1>
-          <p className="fz-lead">Tes cours, tes révisions, ton minuteur, tes tâches, tes notes et ta musique, réunis dans un tableau que tu composes avec des widgets.</p>
+          <a className="fz-news" href="/tarifs">{t.news} <span aria-hidden="true">→</span></a>
+          <h1>{t.h1}</h1>
+          <p className="fz-lead">{t.lead}</p>
           <div className="fz-act">
-            <AccountLink className="fz-btn">Créer mon espace</AccountLink>
-            <a className="fz-btn fz-btn-2" href="/tarifs">Voir les tarifs</a>
+            <AccountLink className="fz-btn" acceder={t.acceder}>{t.creer}</AccountLink>
+            <a className="fz-btn fz-btn-2" href="/tarifs">{t.voirTarifs}</a>
           </div>
         </div>
         {/* Hero façon Notion : une grande capture du tableau sous les boutons. Fichier : site/landing/hero-tableau.webp (2504 × 1566). */}
-        <Visuel nom="hero-tableau.webp" w={2504} h={1566} alt="Un tableau Folva : des widgets posés sur un fond d'écran" sizes="(max-width: 1300px) 100vw, 1252px" priority className="fz-hero-img" />
+        <Visuel nom="hero-tableau.webp" w={2504} h={1566} alt={t.altHero} sizes="(max-width: 1300px) 100vw, 1252px" priority className="fz-hero-img" />
       </section>
 
       <section className="fz-s2" aria-labelledby="fz-s2-titre">
-        <h2 id="fz-s2-titre">Organise,<br /> révise,<br /> et concentre-toi.</h2>
+        <h2 id="fz-s2-titre">{t.s2[0]}<br /> {t.s2[1]}<br /> {t.s2[2]}</h2>
         <div className="fz-tour">
           <ol className="fz-tour-list">
             {TOUR.map((t, i) => (
@@ -114,12 +149,12 @@ export default function Page() {
       </section>
 
       <section className="fz-s3" aria-labelledby="fz-s3-titre">
-        <ul className="fz-grappe" aria-label="Intégrations">
+        <ul className="fz-grappe" aria-label={t.integrations}>
           {RANGEES.map((rangee, r) => (
             <li key={r} className="fz-grappe-rangee" aria-hidden={r > 0 || undefined}>
               <ul className="fz-defile" style={{ ["--duree" as string]: `${[38, 46, 42][r]}s`, ["--copies" as string]: COPIES }}>
                 {Array.from({ length: COPIES }, () => rangee).flat().map((g, i) => (
-                  <li key={i} className="fz-tuile" aria-hidden={i >= rangee.length || undefined}><LogoIntegration g={g} /><span className="fz-masque">{g.nom}</span></li>
+                  <li key={i} className="fz-tuile" aria-hidden={i >= rangee.length || undefined}><LogoIntegration g={g} /><span className="fz-masque">{nom(g)}</span></li>
                 ))}
               </ul>
             </li>
@@ -127,17 +162,19 @@ export default function Page() {
           <li className="fz-tuile fz-tuile-centre"><Logo className="fz-logo" /><span className="fz-masque">Folva</span></li>
         </ul>
         <div className="fz-s3-texte">
-          <h2 id="fz-s3-titre">Tout en un,<br /> sans changer d'appli.</h2>
-          <p>Ton tableau se branche aux outils que tu utilises déjà : tes cours sur Google Drive, ton agenda, ton emploi du temps, tes notes Notion et ta musique sur Spotify.</p>
-          <p className="fz-s3-beta"><img src="/landing/logos/gmail.png" alt="" width={20} height={20} loading="lazy" />Gmail est en bêta pour quelques testeurs.</p>
+          <h2 id="fz-s3-titre">{t.s3[0]}<br /> {t.s3[1]}</h2>
+          <p>{t.s3texte}</p>
+          <p className="fz-s3-beta"><img src="/landing/logos/gmail.png" alt="" width={20} height={20} loading="lazy" />{t.gmail}</p>
           <p className="fz-s3-beta fz-s3-bientot"><span className="fz-s3-logos" aria-hidden="true">{A_VENIR.filter((g) => g.src || g.d || g.Icone).map((g) => <LogoIntegration key={g.nom} g={g} />)}</span>
-            Bientôt : {A_VENIR.map((g) => g.nom).join(", ").replace(/, ([^,]*)$/, " et $1")}.</p>
-          <AccountLink className="fz-btn fz-btn-2">Créer mon espace</AccountLink>
+            {t.bientot} {A_VENIR.map(nom).join(", ").replace(/, ([^,]*)$/, ` ${t.et} $1`)}.</p>
+          <AccountLink className="fz-btn fz-btn-2" acceder={t.acceder}>{t.creer}</AccountLink>
         </div>
       </section>
 
       {/* Dernière partie : Zvi en scène, sa démo et ce qu'il sait faire (components/landing/ZviScene.tsx). */}
-      <ZviScene />
+      <ZviScene lang={lang} />
+      {/* FAQ et appel final (components/landing/Fin.tsx). */}
+      <Fin lang={lang} />
       </main>
     </div>
   );

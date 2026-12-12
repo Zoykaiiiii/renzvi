@@ -1,8 +1,8 @@
 /* Partie Zvi de l'accueil : toujours noire, quel que soit le thème (décision de Damien, 11 déc.). */
 .fz-s4 { --zs-gris: #a8a8ae; --zs-carte: #111113; --zs-ligne: #222226; }
 
-/* 1. Intro « Ton assistant IA. » puis Zvi : bloc haut de 260 % d'écran, scène collée en haut pendant le défilement. */
-.zs-intro { position: relative; height: 260vh; }
+/* 1. Intro « Ton assistant IA. » puis Zvi : bloc haut de 420 % d'écran (2 fois plus lent qu'avant, demande de Damien), scène collée en haut pendant le défilement. */
+.zs-intro { position: relative; height: 420vh; }
 .zs-scene { --d: clamp(200px, min(44svh, 32vw), 400px); position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .zs-groupe { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; }
 .zs-intro.vu .zs-groupe { opacity: 1; }
@@ -30,9 +30,9 @@
 .zs-avatar { position: relative; display: block; flex: none; width: 56px; height: 56px; border-radius: 50%; background: #fff; }
 .zs-points i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #8a8a8f; animation: zs-point 1s infinite; }
 .zs-points i:nth-child(2) { animation-delay: .15s; } .zs-points i:nth-child(3) { animation-delay: .3s; }
-.zs-pop, .zs-neuf { animation: zs-pop .55s cubic-bezier(.2, .9, .25, 1) both; }
+.zs-pop, .zs-neuf { animation: zs-pop .35s cubic-bezier(.2, .9, .25, 1) both; }
 
-.zs-carte { min-height: 560px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 32px; background: #fff; color: #0a0a0a; transition: box-shadow .6s ease; }
+.zs-carte { min-height: 560px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 32px; background: #fff; color: #0a0a0a; transition: box-shadow .35s ease; }
 .zs-hl { box-shadow: 0 0 0 4px #000, 0 0 0 6px #fff, 0 40px 120px rgb(255 255 255 / .2); }
 .zs-carte-tete { display: flex; justify-content: space-between; align-items: baseline; }
 .zs-carte-tete b { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
@@ -50,7 +50,7 @@
 .zs-minuteur { position: relative; flex: 1; display: grid; place-items: center; }
 .zs-minuteur svg { width: min(300px, 70%); aspect-ratio: 1; transform: rotate(-90deg); fill: none; stroke-width: 5; }
 .zs-minuteur circle:first-child { stroke: #ececee; }
-.zs-minuteur circle:last-child { stroke: #0a0a0a; stroke-linecap: round; stroke-dasharray: 276.5; transition: stroke-dashoffset 1s linear; }
+.zs-minuteur circle:last-child { stroke: #0a0a0a; stroke-linecap: round; stroke-dasharray: 276.5; transition: stroke-dashoffset .6s linear; }
 .zs-minuteur span { position: absolute; font-size: clamp(40px, 4.4vw, 64px); font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .zs-note { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 18px; background: #f2f2f5; }
 .zs-note b { font-size: 20px; font-weight: 600; }

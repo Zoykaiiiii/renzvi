@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion, useSpring } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import Link from "next/link";
@@ -66,55 +66,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = "Button";
 
-type Pointer = { x: number; y: number; width: number; height: number };
-
-function Star({ mousePosition }: { mousePosition: Pointer | null }) {
-  const [star] = useState(() => ({
-    top: Math.random(),
-    left: Math.random(),
-    width: 1 + Math.random() * 2,
-    height: 1 + Math.random() * 2,
-    duration: 2 + Math.random() * 3,
-    delay: Math.random() * 5,
-  }));
-
-  const springConfig = { stiffness: 100, damping: 15, mass: 0.1 };
-  const springX = useSpring(0, springConfig);
-  const springY = useSpring(0, springConfig);
-
-  useEffect(() => {
-    if (!mousePosition) {
-      springX.set(0);
-      springY.set(0);
-      return;
-    }
-
-    const deltaX = mousePosition.x - star.left * mousePosition.width;
-    const deltaY = mousePosition.y - star.top * mousePosition.height;
-    const distance = Math.hypot(deltaX, deltaY);
-    const force = Math.max(0, 1 - distance / 600) * 0.5;
-    springX.set(deltaX * force);
-    springY.set(deltaY * force);
-  }, [mousePosition, star, springX, springY]);
-
-  return (
-    <motion.div
-      className="absolute bg-foreground rounded-full"
-      style={{ top: `${star.top * 100}%`, left: `${star.left * 100}%`, width: star.width, height: star.height, x: springX, y: springY }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: [0, 1, 0] }}
-      transition={{ duration: star.duration, repeat: Infinity, delay: star.delay }}
-    />
-  );
-}
-
-function InteractiveStarfield({ mousePosition }: { mousePosition: Pointer | null }) {
-  return (
-    <div aria-hidden="true" data-pricing-starfield className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
-      {Array.from({ length: 150 }, (_, i) => <Star key={i} mousePosition={mousePosition} />)}
-    </div>
-  );
-}
+// Le fond d'étoiles d'origine (150 étoiles recalculées à chaque mouvement de souris) a été retiré : il faisait ramer la page.
 
 export interface PricingPlan {
   name: string;
@@ -149,34 +101,18 @@ export function PricingSection({
   currency = "USD",
   locale = "en-US",
 }: PricingSectionProps) {
-  const [isMonthly, setIsMonthly] = useState(true);
-  const [mounted, setMounted] = useState(false);
-  const [mousePosition, setMousePosition] = useState<Pointer | null>(null);
-  const reduceMotion = useReducedMotion();
-
-  // Random star positions are generated after hydration, then kept across pointer moves.
-  useEffect(() => setMounted(true), []);
-
-  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (reduceMotion) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    setMousePosition({ x: event.clientX - box.left, y: event.clientY - box.top, width: box.width, height: box.height });
-  };
+  // Annuel par défaut (demande de Damien) ; le bouton « Mensuel » repasse au prix mensuel.
+  const [isMonthly, setIsMonthly] = useState(false);
 
   return (
     <PricingContext.Provider value={{ isMonthly, setIsMonthly }}>
-      <div
-        onMouseMove={handleMouseMove}
-        onMouseLeave={() => setMousePosition(null)}
-        className="relative w-full bg-background dark:bg-neutral-950 py-20 sm:py-24"
-      >
-        {mounted && !reduceMotion && <InteractiveStarfield mousePosition={mousePosition} />}
+      <div className="relative w-full bg-background dark:bg-neutral-950 py-20 sm:py-24">
         <div className="relative z-10 container mx-auto px-4 md:px-6">
           <div className="max-w-3xl mx-auto text-center space-y-4 mb-12">
-            <h1 lang="en" className="text-4xl font-bold tracking-tighter sm:text-5xl text-neutral-900 dark:text-white">{title}</h1>
+            <h1 className="text-4xl font-bold tracking-tighter sm:text-5xl text-neutral-900 dark:text-white">{title}</h1>
             <p className="text-muted-foreground text-lg whitespace-pre-line">{description}</p>
           </div>
-          <PricingToggle />
+          <PricingToggle locale={locale} />
           <div className="mt-12 grid grid-cols-1 lg:grid-cols-3 items-start gap-8">
             {plans.map((plan, index) => <PricingCard key={plan.name} plan={plan} index={index} currency={currency} locale={locale} />)}
           </div>
@@ -186,7 +122,13 @@ export function PricingSection({
   );
 }
 
-function PricingToggle() {
+// Libellés selon la langue de la page. « Recommandé » plutôt que « le plus populaire » : aucun abonné pour l'instant, ce serait faux.
+const libelles = (locale: string) => locale.startsWith("en")
+  ? { groupe: "Billing frequency", mensuel: "Monthly", annuel: "Annual", economie: " (Save 20%)", populaire: "Recommended", factureM: "Billed monthly", factureA: "Billed annually" }
+  : { groupe: "Fréquence de paiement", mensuel: "Mensuel", annuel: "Annuel", economie: " (-20 %)", populaire: "Recommandé", factureM: "Facturé chaque mois", factureA: "Facturé chaque année" };
+
+function PricingToggle({ locale }: { locale: string }) {
+  const l = libelles(locale);
   const { isMonthly, setIsMonthly } = useContext(PricingContext);
   const monthlyBtnRef = useRef<HTMLButtonElement>(null);
   const annualBtnRef = useRef<HTMLButtonElement>(null);
@@ -230,7 +172,7 @@ function PricingToggle() {
 
   return (
     <div className="flex justify-center">
-      <div role="group" aria-label="Billing frequency" lang="en" className="relative flex w-fit items-center rounded-full bg-muted p-1">
+      <div role="group" aria-label={l.groupe} className="relative flex w-fit items-center rounded-full bg-muted p-1">
         <motion.div
           aria-hidden="true"
           className="absolute left-0 top-0 h-full rounded-full bg-primary p-1"
@@ -245,7 +187,7 @@ function PricingToggle() {
           onClick={() => handleToggle(true)}
           className={cn("relative z-10 rounded-full px-4 sm:px-6 py-2 text-sm font-medium transition-colors", isMonthly ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
         >
-          Monthly
+          {l.mensuel}
         </button>
         <button
           type="button"
@@ -254,8 +196,8 @@ function PricingToggle() {
           onClick={() => handleToggle(false)}
           className={cn("relative z-10 rounded-full px-4 sm:px-6 py-2 text-sm font-medium transition-colors", !isMonthly ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
         >
-          Annual
-          <span className={cn("hidden sm:inline", !isMonthly && "text-primary-foreground/80")}> (Save 20%)</span>
+          {l.annuel}
+          <span className={cn("hidden sm:inline", !isMonthly && "text-primary-foreground/80")}>{l.economie}</span>
         </button>
       </div>
     </div>
@@ -277,7 +219,7 @@ function PricingCard({ plan, index, currency, locale }: { plan: PricingPlan; ind
       viewport={{ once: true }}
       transition={reduceMotion ? { duration: 0 } : { duration: 0.6, type: "spring", stiffness: 100, damping: 20, delay: index * 0.15 }}
       className={cn(
-        "rounded-2xl p-8 flex flex-col relative bg-background/70 backdrop-blur-sm",
+        "rounded-2xl p-8 flex flex-col relative bg-background",
         plan.isPopular ? "border-2 border-primary shadow-xl" : "border border-border",
       )}
     >
@@ -285,7 +227,7 @@ function PricingCard({ plan, index, currency, locale }: { plan: PricingPlan; ind
         <div className="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2">
           <div className="bg-primary py-1.5 px-4 rounded-full flex items-center gap-1.5">
             <LucideStar className="text-primary-foreground h-4 w-4 fill-current" aria-hidden="true" />
-            <span lang="en" className="text-primary-foreground text-sm font-semibold whitespace-nowrap">Most Popular</span>
+            <span className="text-primary-foreground text-sm font-semibold whitespace-nowrap">{libelles(locale).populaire}</span>
           </div>
         </div>
       )}
@@ -300,8 +242,9 @@ function PricingCard({ plan, index, currency, locale }: { plan: PricingPlan; ind
           <span className="text-sm font-semibold leading-6 tracking-wide text-muted-foreground">/ {plan.period}</span>
         </div>
         <p className="text-xs text-muted-foreground mt-2">
-          <span lang="en">{isMonthly ? "Billed Monthly" : "Billed Annually"}</span>
-          {!isMonthly && annualTotal && ` · ${annualTotal} TTC / an`}
+          {/* Rien à facturer pour l'offre gratuite. */}
+          {plan.price !== "0" && <span>{isMonthly ? libelles(locale).factureM : libelles(locale).factureA}</span>}
+          {!isMonthly && annualTotal && (locale.startsWith("en") ? ` · ${annualTotal} / year, tax incl.` : ` · ${annualTotal} TTC / an`)}
         </p>
 
         <ul role="list" className="mt-8 space-y-3 text-sm leading-6 text-left text-muted-foreground">

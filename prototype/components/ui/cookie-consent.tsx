@@ -30,6 +30,18 @@ export function useCookieConsent() {
   return context;
 }
 
+// Langue du bandeau : celle de la page (<html lang>), anglais si « en », sinon français.
+const EN = typeof document !== "undefined" && document.documentElement.lang.startsWith("en");
+const C = EN
+  ? { dialog: "Cookie preferences", reduire: "Collapse", gerer: "Manage cookies", accepter: "Accept all", refuser: "Decline all", enregistrer: "Save",
+      titre: "Cookies and privacy", texte: "Folva keeps your session on this device. You can also allow Spotify and YouTube covers.", plus: "Privacy",
+      essentiels: "Essential", descEssentiels: "Sign-in and remembering your choices.",
+      pochettes: "Playlist covers", descPochettes: "Showing Spotify and YouTube images sends them your IP address." }
+  : { dialog: "Préférences de cookies", reduire: "Réduire", gerer: "Gérer les cookies", accepter: "Tout accepter", refuser: "Tout refuser", enregistrer: "Enregistrer",
+      titre: "Cookies et confidentialité", texte: "Folva garde ta session sur cet appareil. Tu peux aussi autoriser l’affichage des pochettes Spotify et YouTube.", plus: "Confidentialité",
+      essentiels: "Essentiels", descEssentiels: "Connexion et mémorisation de tes choix.",
+      pochettes: "Pochettes de playlists", descPochettes: "Afficher les images de Spotify et YouTube leur transmet ton adresse IP." };
+
 interface CookieConsentProps extends Omit<React.ComponentProps<"div">, "onChange"> {
   storageKey?: string;
   position?: "fixed" | "absolute";
@@ -96,7 +108,7 @@ export function CookieConsent({
       expanded, setExpanded, register, acceptAll: () => commit("all"), rejectAll: () => commit("required"), save: () => commit("custom"),
     }}>
       <div className="flowzvi-cookie-ui">
-        <div role="dialog" aria-modal={false} aria-label="Préférences de cookies"
+        <div role="dialog" aria-modal={false} aria-label={C.dialog}
           data-slot="cookie-consent" data-position={position} data-expanded={expanded ? "" : undefined}
           onKeyDown={e => {
             if (e.key !== "Escape" || !expanded) return;
@@ -105,7 +117,7 @@ export function CookieConsent({
             e.currentTarget.querySelector<HTMLButtonElement>('[data-slot="cookie-consent-manage"]')?.focus();
           }}
           className={cn(position === "fixed" ? "fixed" : "absolute",
-            "bottom-3 start-3 z-50 flex w-[calc(100%-1.5rem)] max-w-[560px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-border bg-card px-3 py-2.5 text-card-foreground shadow-lg data-expanded:max-w-[320px] data-expanded:flex-col data-expanded:items-stretch", className)}
+            "bottom-3 start-3 z-50 flex w-[calc(100%-1.5rem)] max-w-[300px] flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg", className)}
           {...props}>{children}</div>
       </div>
     </CookieConsentContext.Provider>
@@ -157,17 +169,17 @@ type ButtonProps = React.ComponentProps<typeof Button>;
 export function CookieConsentManage({ children, ...props }: ButtonProps) {
   const { expanded, setExpanded } = useCookieConsent();
   return <Button type="button" variant="ghost" size="sm" data-slot="cookie-consent-manage" aria-expanded={expanded}
-    onClick={() => setExpanded(!expanded)} {...props}>{children ?? (expanded ? "Réduire" : "Gérer")}</Button>;
+    onClick={() => setExpanded(!expanded)} {...props}>{children ?? (expanded ? C.reduire : C.gerer)}</Button>;
 }
-export function CookieConsentAcceptAll({ children = "Accepter", ...props }: ButtonProps) {
+export function CookieConsentAcceptAll({ children = C.accepter, ...props }: ButtonProps) {
   const { acceptAll } = useCookieConsent();
   return <Button type="button" size="sm" data-slot="cookie-consent-accept-all" onClick={acceptAll} {...props}>{children}</Button>;
 }
-export function CookieConsentRejectAll({ children = "Refuser", ...props }: ButtonProps) {
+export function CookieConsentRejectAll({ children = C.refuser, ...props }: ButtonProps) {
   const { rejectAll } = useCookieConsent();
   return <Button type="button" variant="outline" size="sm" data-slot="cookie-consent-reject-all" onClick={rejectAll} {...props}>{children}</Button>;
 }
-export function CookieConsentSave({ children = "Enregistrer", ...props }: ButtonProps) {
+export function CookieConsentSave({ children = C.enregistrer, ...props }: ButtonProps) {
   const { expanded, save } = useCookieConsent();
   return expanded ? <Button type="button" size="sm" data-slot="cookie-consent-save" onClick={save} {...props}>{children}</Button> : null;
 }
@@ -177,15 +189,18 @@ export function CookieConsentLink({ className, ...props }: React.ComponentProps<
 
 export default function CookieConsentBlock(props: CookieConsentProps) {
   return <CookieConsent storageKey="flowzvi:cookies" {...props}>
-    <CookieConsentDescription className="min-w-48 flex-1 text-xs">Cookies : ta session, et les pochettes Spotify et YouTube si tu acceptes.{" "}
-      <CookieConsentLink href="/legal.html#navigateur">En savoir plus</CookieConsentLink>
-    </CookieConsentDescription>
+    <div className="flex flex-col gap-1.5">
+      <CookieConsentTitle className="text-sm [&>svg]:size-4">{C.titre}</CookieConsentTitle>
+      <CookieConsentDescription className="text-xs">{C.texte}{" "}
+        <CookieConsentLink href="/legal.html#navigateur">{C.plus}</CookieConsentLink>
+      </CookieConsentDescription>
+    </div>
     <CookieConsentCategories>
-      <CookieConsentCategory id="necessary" name="Essentiels" description="Connexion et mémorisation de tes choix." required />
-      <CookieConsentCategory id="playlistCovers" name="Pochettes de playlists" description="Afficher les images de Spotify et YouTube leur transmet ton adresse IP." />
+      <CookieConsentCategory id="necessary" name={C.essentiels} description={C.descEssentiels} required />
+      <CookieConsentCategory id="playlistCovers" name={C.pochettes} description={C.descPochettes} />
     </CookieConsentCategories>
     <CookieConsentActions>
-      <CookieConsentManage /><CookieConsentRejectAll /><CookieConsentAcceptAll /><CookieConsentSave />
+      <CookieConsentAcceptAll /><CookieConsentRejectAll /><CookieConsentSave /><CookieConsentManage />
     </CookieConsentActions>
   </CookieConsent>;
 }
