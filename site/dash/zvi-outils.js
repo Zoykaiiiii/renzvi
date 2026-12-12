@@ -23,8 +23,8 @@ function briefingZvi({jour, minutes, agenda, taches, compte, anglais, trajet, ag
     const source = cours ? dire('Premier cours dans ton Agenda : ','First class in your calendar: ') + libelle(cours) + '.'
       : agenda ? dire('Aucun cours avec une heure n’est identifié dans ton Agenda aujourd’hui.', 'Your calendar has no identifiable class with a time today.')
         : dire('Je n’ai pas pu consulter ton Agenda.', 'I couldn’t read your calendar.');
-    return source + '\n\n' + dire('Flowzvi n’a pas de point de départ enregistré ni de source de transport connectée pour calculer le trajet.',
-      'Flowzvi has no saved departure point or connected transit source to calculate your route.');
+    return source + '\n\n' + dire('Folva n’a pas de point de départ enregistré ni de source de transport connectée pour calculer le trajet.',
+      'Folva has no saved departure point or connected transit source to calculate your route.');
   }
   const ouvertes = listOf(taches?.items).filter(t => t && !t.done && t.text && Q.valide(t.due) && t.due <= jour);
   const retards = ouvertes.filter(t => t.due < jour);

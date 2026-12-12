@@ -40,7 +40,7 @@ const into = (page, sel) => page.evaluate(s => document.querySelector(s).scrollI
   // Le logo, la navigation et l’appel principal restent utilisables sans infobulle.
   {
     const { context, page } = await open({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-    const logo = page.locator('#nav').getByRole('link', { name: 'Flowzvi, haut de page', exact: true });
+    const logo = page.locator('#nav').getByRole('link', { name: 'Folva, haut de page', exact: true });
     const nav = page.getByRole('navigation', { name: 'Sections de la page' }).getByRole('link', { name: 'Composer' });
     const cta = page.locator('#nav').getByRole('link', { name: 'Créer mon espace' });
     for (const link of [logo, nav, cta]) {
@@ -124,7 +124,7 @@ const into = (page, sel) => page.evaluate(s => document.querySelector(s).scrollI
     const text = clean(await page.textContent('body'));
     const labels = await page.$$eval('.btn-primary:visible', b => [...new Set(b.map(n => n.textContent.trim()))]);
     assert.deepEqual(labels, ['Créer mon espace']);
-    for (const old of ['Essayer Flowzvi', 'Essayer le prototype', 'Voir comment ça marche']) assert.ok(!text.includes(old), old);
+    for (const old of ['Essayer Folva', 'Essayer le prototype', 'Voir comment ça marche']) assert.ok(!text.includes(old), old);
     assert.equal(await page.locator('.tag-soon').count(), 0, 'plus de badge Bientôt, Idée ou Plus tard');
     assert.equal(await page.locator('.w-t .tag').count(), 0);
     for (const bad of [/déjà disponible/i, /illimité/i, /verrouill/i, /bloque ton téléphone/i, /économis/i, /remplace (toutes|tes)/i, /\d+\s*%/, /témoign/i]) assert.doesNotMatch(text, bad);

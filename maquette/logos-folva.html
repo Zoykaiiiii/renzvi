@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Folva — 10 logos</title>
+<style>
+  :root { --ink:#0a0a0a; --paper:#fff; --line:#e6e6e6; --muted:#6b6b6b; }
+  * { box-sizing:border-box; margin:0 }
+  body { font-family:Inter, system-ui, -apple-system, sans-serif; background:#f5f5f5; color:var(--ink); padding:48px 24px 80px }
+  header { max-width:1200px; margin:0 auto 32px }
+  h1 { font-size:28px; font-weight:600; letter-spacing:-.02em }
+  header p { color:var(--muted); margin-top:6px; font-size:15px }
+  .grille { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:16px }
+  .carte { background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:20px; display:flex; flex-direction:column; gap:16px }
+  .tete { display:flex; justify-content:space-between; align-items:baseline }
+  .tete b { font-size:15px; font-weight:600 }
+  .tete span { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums }
+  .fonds { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+  .fond { --bg:#fff; aspect-ratio:1.4; border-radius:14px; display:grid; place-items:center; background:var(--bg); color:#0a0a0a; border:1px solid var(--line) }
+  .fond.noir { --bg:#0a0a0a; color:#fff; border-color:#0a0a0a }
+  .fond svg { width:84px; height:84px }
+  .usages { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:4px }
+  .marque { --bg:#fff; display:flex; align-items:center; gap:8px; font-size:20px; font-weight:600; letter-spacing:-.03em }
+  .marque svg { width:24px; height:24px }
+  .petits { --bg:#fff; display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px }
+  .petits svg { width:16px; height:16px; color:var(--ink) }
+  .onglet { display:flex; align-items:center; gap:6px; background:#f0f0f0; border-radius:8px; padding:5px 10px; color:var(--ink) }
+  .idee { font-size:14px; color:var(--muted); line-height:1.45 }
+</style>
+</head>
+<body>
+<header>
+  <h1>Folva — 10 logos</h1>
+  <p>Noir et blanc, une seule forme. Chaque carte : sur blanc, sur noir, à côté du nom, et en icône d'onglet (16 px).</p>
+</header>
+<main class="grille" id="grille"></main>
+<script>
+// Chaque logo tient dans un carré 48 × 48. currentColor = l'encre ; var(--bg) = les découpes.
+const LOGOS = [
+  ['F géométrique', 'Trois rectangles, rien d\'autre. Le F le plus simple possible, lisible même à 16 px.',
+   '<rect x="12" y="8" width="7" height="32" fill="currentColor"/><rect x="12" y="8" width="24" height="7" fill="currentColor"/><rect x="12" y="21" width="16" height="7" fill="currentColor"/>'],
+  ['Tuile', 'Le même F, en creux dans un carré arrondi. Fait déjà icône d\'appli sur un téléphone.',
+   '<rect x="4" y="4" width="40" height="40" rx="10" fill="currentColor"/><rect x="16" y="13" width="5.5" height="22" fill="var(--bg)"/><rect x="16" y="13" width="17" height="5.5" fill="var(--bg)"/><rect x="16" y="22" width="11.5" height="5.5" fill="var(--bg)"/>'],
+  ['Coin plié', 'Une page dont le coin se replie : « fold » dans Folva, et l\'idée des notes et des cours.',
+   '<path d="M8 6H26V20H40V42H8Z" fill="currentColor"/><path d="M28.5 6 40 17.5H28.5Z" fill="currentColor"/>'],
+  ['Widgets', 'Quatre cases, dont une ronde : le tableau composé de widgets, vu de très loin.',
+   '<rect x="8" y="8" width="14" height="14" rx="2" fill="currentColor"/><rect x="26" y="8" width="14" height="14" rx="2" fill="currentColor"/><rect x="8" y="26" width="14" height="14" rx="2" fill="currentColor"/><circle cx="33" cy="33" r="7" fill="currentColor"/>'],
+  ['f minuscule', 'Un f d\'un seul trait épais. Plus doux et plus « appli » que le F majuscule.',
+   '<path d="M21 42V19a9 9 0 0 1 9-9h6" fill="none" stroke="currentColor" stroke-width="6.5"/><path d="M13 23H31" stroke="currentColor" stroke-width="6.5"/>'],
+  ['Pile', 'Trois barres de plus en plus courtes : un F sans tige, et aussi une liste de tâches.',
+   '<rect x="8" y="10" width="32" height="7" rx="3.5" fill="currentColor"/><rect x="8" y="20.5" width="22" height="7" rx="3.5" fill="currentColor"/><rect x="8" y="31" width="12" height="7" rx="3.5" fill="currentColor"/>'],
+  ['Arche', 'Une porte en arc : l\'entrée dans ton espace. Une seule forme pleine, très calme.',
+   '<path d="M10 42V24a14 14 0 0 1 28 0v18Z" fill="currentColor"/>'],
+  ['Fente', 'Un disque avec une fente à droite. Se lit comme un f couché, ou un bouton qu\'on allume.',
+   '<circle cx="24" cy="24" r="18" fill="currentColor"/><rect x="24" y="20.5" width="20" height="7" fill="var(--bg)"/>'],
+  ['Quart', 'Un quart de disque. Le plus radical des dix : aucune lettre, juste une forme qu\'on retient.',
+   '<path d="M8 42V8a34 34 0 0 1 34 34Z" fill="currentColor"/>'],
+  ['Point', 'Un simple disque, et le o du nom devient ce disque. Le logo, c\'est surtout le nom.',
+   '<circle cx="24" cy="24" r="14" fill="currentColor"/>'],
+];
+const svg = d => `<svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`;
+document.getElementById('grille').innerHTML = LOGOS.map(([nom, idee, d], i) => {
+  const mot = i === 9
+    ? `F<svg viewBox="0 0 48 48" style="width:.62em;height:.62em;margin:0 .02em;align-self:center;translate:0 .06em" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="currentColor"/></svg>lva`
+    : 'Folva';
+  return `<article class="carte">
+    <div class="tete"><b>${nom}</b><span>${String(i + 1).padStart(2, '0')}</span></div>
+    <div class="fonds"><div class="fond">${svg(d)}</div><div class="fond noir">${svg(d)}</div></div>
+    <div class="usages">
+      <div class="marque">${svg(d)}<span style="display:flex">${mot}</span></div>
+      <div class="petits"><span class="onglet">${svg(d)}Folva</span></div>
+    </div>
+    <p class="idee">${idee}</p>
+  </article>`;
+}).join('');
+</script>
+</body>
+</html>

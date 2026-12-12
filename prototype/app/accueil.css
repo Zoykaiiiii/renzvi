@@ -1,10 +1,11 @@
-/* Accueil Flowzvi, premier écran (9 déc. 2026). Composition et composants d'après la référence Framer (cook/refs/R01),
+/* Accueil Folva, premier écran (9 déc. 2026). Composition et composants d'après la référence Framer (cook/refs/R01),
    en noir et blanc : sombre ou clair selon le réglage du navigateur. Tout passe par ces variables. */
 .fz {
   --bg: #000; --ink: #fff; --muted: #999; --soft: #666;
   --btn: #fff; --btn-ink: #000; --btn-2: #242424; --btn-2-hover: #333; --btn-hover: #ccc;
-  --tile: #111; --tile-ink: #666; --focus: #0099ff;
+  --tile: #111; --tile-ink: #666; --frame-line: #212121; --card: #080808; --focus: #0099ff;
   --display: clamp(2.5rem, 5.8vw, 5.3rem);
+  --k: min(1px, 100vw / 1600); /* 1px des mesures Framer à 1600px, réduit sur les écrans plus étroits */
   color-scheme: dark;
   min-height: 100svh;
   background: var(--bg);
@@ -20,7 +21,7 @@
   .fz {
     --bg: #fff; --ink: #000; --muted: #666; --soft: #999;
     --btn: #000; --btn-ink: #fff; --btn-2: #ebebeb; --btn-2-hover: #ddd; --btn-hover: #333;
-    --tile: #f2f2f2; --tile-ink: #999;
+    --tile: #f2f2f2; --tile-ink: #999; --frame-line: #e5e5e5; --card: #f7f7f7;
     color-scheme: light;
   }
 }
@@ -30,10 +31,9 @@
 .fz-skip:focus { left: 16px; top: 16px; z-index: 50; padding: 8px 16px; background: var(--bg); }
 
 /* Barre : logo à gauche, liens au centre, connexion et inscription à droite. */
-.fz-bar { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 64px; padding: 0 max(24px, calc((100% - 1100px) / 2)); background: var(--bg); }
+.fz-bar { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 64px; padding: 0 max(24px, calc((100% - 1200px) / 2)); background: var(--bg); }
 .fz-mark { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; justify-self: start; color: var(--ink); text-decoration: none; font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: 17px; letter-spacing: -0.03em; }
 .fz-logo { width: 22px; height: 22px; }
-.fz-logo rect { fill: var(--ink); }
 .fz-links { display: flex; gap: 4px; }
 .fz-links a, .fz-login { display: inline-flex; align-items: center; min-height: 36px; padding: 0 9px; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; transition: color .15s; }
 .fz-links a:hover, .fz-login:hover { color: var(--ink); }
@@ -47,33 +47,119 @@
 .fz-btn-2:hover { background: var(--btn-2-hover); }
 .fz-btn-sm { min-height: 34px; padding: 0 14px; font-size: 14px; }
 
-/* Héros : annonce, titre en masse, phrase grise, deux boutons, puis la bande d'aperçus coupée par le bas. */
-.fz-hero { display: flex; flex-direction: column; align-items: center; text-align: center; min-height: calc(100svh - 64px); padding-top: clamp(40px, 7.5vh, 72px); }
+/* Héros façon Notion (relevé sur notion.com à 1440px) : annonce, titre, phrase, deux boutons, puis une grande capture du
+   tableau (1252 × 783, rayon 16px) 56px sous les boutons, qui dépasse du premier écran. Style noir et blanc de la page gardé. */
+.fz-intro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: clamp(40px, 7.5vh, 72px) 16px 0; }
 .fz-news { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none; }
 .fz-news span { transition: translate .2s; }
 .fz-news:hover span { translate: 3px 0; }
 .fz h1 { max-width: 9.6em; margin-top: 14px; font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: var(--display); line-height: .9; letter-spacing: -0.05em; text-wrap: balance; }
 .fz-lead { max-width: 33ch; margin-top: 18px; color: var(--muted); font-size: clamp(17px, 1.35vw, 20px); line-height: 1.35; letter-spacing: -0.015em; text-wrap: balance; }
 .fz-act { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 28px; }
-.fz-band { list-style: none; display: flex; justify-content: center; gap: 10px; width: 100%; margin: auto 0 0; padding: 40px 0 0; height: clamp(240px, 38vh, 360px); overflow: hidden; align-items: flex-start; }
-.fz-band li { flex: none; width: calc(var(--w) / 1440 * 100vw); }
 .visuel { position: relative; width: 100%; overflow: hidden; }
 .visuel img { object-fit: cover; }
-.fz-tile { border-radius: 10px; background: var(--tile); }
-.fz-tile .visuel-vide { position: absolute; inset: 0 0 auto; height: 50%; display: grid; place-content: center; gap: 2px; text-align: center; font-size: 12px; color: var(--tile-ink); }
+.fz-hero-img { width: min(1252px, calc(100% - 48px)); margin: 56px auto 0; border-radius: 16px; background: var(--tile); }
+/* Bas de la capture : flou progressif qui se fond dans le fond de page, comme le mur d'images de Framer (preview Refero, 3-5 s). */
+.fz-hero-img::before, .fz-hero-img::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none; }
+.fz-hero-img::before { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); mask-image: linear-gradient(to bottom, transparent, #000 55%); } /* taste-skill-ignore : flou de la référence Framer, voulu par Damien */
+.fz-hero-img::after { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); mask-image: linear-gradient(to bottom, transparent 25%, #000 80%);
+  background: linear-gradient(to bottom, transparent 15%, var(--bg) 90%); } /* taste-skill-ignore : fondu vers le fond de page, comme la référence */
+.fz-hero-img .visuel-vide { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; text-align: center; font-size: 12px; color: var(--tile-ink); }
+
+/* Deuxième partie (d'après la preview Refero de Framer, mesurée au pixel sur la vidéo de 6 à 13 s, à la taille de la vidéo, 1600px : contenu 1200px, titre 62px, liste 310px collée à 154px, élément replié 70px, images 1260 × 788 à 122px de la liste, écart 78px ; --k réduit tout sous 1600px) : grand titre sur 3 lignes, puis une liste qui reste
+   collée à gauche pendant que de grandes images défilent à droite et débordent de l'écran. L'élément dont l'image croise le
+   milieu de l'écran s'allume et ouvre sa description (TourActif.tsx). */
+.fz-s2 { padding: 120px max(24px, calc((100% - 1200px) / 2)); }
+.fz h2 { font-family: var(--font-mona), sans-serif; font-weight: 500; font-size: max(36px, calc(62 * var(--k))); line-height: 1.03; letter-spacing: -0.05em; }
+.fz-tour { display: grid; grid-template-columns: 310px 1fr; column-gap: calc(122 * var(--k)); align-items: start; margin-top: 110px; }
+.fz-tour-list { position: sticky; top: 154px; list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--frame-line); } /* taste-skill-ignore : rail vertical de la liste, demandé par Damien */
+/* Éléments serrés le long d'un trait vertical ; le tronçon de l'élément actif s'allume. */
+.fz-tour-list li { position: relative; padding: 10px 0 10px 20px; }
+.fz-tour-list li::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--ink); opacity: 0; }
+.fz-tour-list li[data-actif]::before { opacity: 1; }
+.fz-tour-list h3 { color: var(--soft); font-size: 24px; font-weight: 400; line-height: 1.2; letter-spacing: -0.02em; }
+.fz-tour-list li[data-actif] h3 { color: var(--ink); }
+/* La description se replie à hauteur 0 sans quitter la page : les lecteurs d'écran la lisent toujours. */
+.fz-tour-txt { display: grid; grid-template-rows: 0fr; }
+.fz-tour-txt p { overflow: hidden; color: var(--muted); font-size: 16px; line-height: 1.45; letter-spacing: -0.01em; }
+.fz-tour-list li[data-actif] .fz-tour-txt { grid-template-rows: 1fr; }
+.fz-tour-list li[data-actif] .fz-tour-txt p { padding-top: 6px; }
+.fz-tour-imgs { display: flex; flex-direction: column; gap: calc(78 * var(--k)); }
+.fz-tour-imgs figure { width: calc(1260 * var(--k)); margin: 0; }
+.fz-frame { border-radius: 14px; border: 1px solid var(--frame-line); background: var(--tile); } /* taste-skill-ignore : le filet sépare le cadre du fond, comme sur la référence */
+.fz-frame .visuel-vide { position: absolute; inset: 0; display: grid; place-content: center; gap: 2px; text-align: center; font-size: 12px; color: var(--tile-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .fz-tour-list h3 { transition: color .3s; }
+  .fz-tour-list li::before { transition: opacity .3s; }
+  .fz-tour-txt { transition: grid-template-rows .4s cubic-bezier(.16,1,.3,1); }
+  .fz-tour-txt p { transition: padding-top .4s cubic-bezier(.16,1,.3,1); }
+}
+
+/* Troisième partie (d'après « Integrations Section » de Tailark, 21st.dev) : à gauche, une grappe de tuiles en nid d'abeille
+   (rangées de 2, 3, 2 centrées, donc décalées d'une demi-tuile), Folva au centre mis en avant, les tuiles du bord qui
+   s'estompent ; à droite, le titre, une phrase, Gmail en bêta et un bouton. */
+.fz-s3 { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 60px; padding: 0 max(24px, calc((100% - 1200px) / 2)) 120px; }
+.fz-grappe { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 0; padding: 0; list-style: none;
+  mask-image: linear-gradient(to right, transparent, #000 28%, #000 72%, transparent); } /* taste-skill-ignore : tuiles du bord estompées, comme sur la référence */
+.fz-grappe { position: relative; overflow: hidden; padding: 28px 0; } /* place pour le logo agrandi au survol */
+/* Survol : le défilement continue, le logo survolé grossit nettement et passe devant ses voisins. */
+.fz-defile .fz-tuile { transition: scale .3s cubic-bezier(.22, 1, .36, 1); }
+.fz-defile .fz-tuile { position: relative; }
+@media (hover: hover) {
+  .fz-defile .fz-tuile:hover { z-index: 2; scale: 1.45; }
+}
+.fz-grappe-rangee { width: 100%; }
+/* Chaque rangée porte plusieurs copies de la même liste (--copies) : la décaler d'une copie boucle sans à-coup. */
+.fz-defile { display: flex; gap: 12px; width: max-content; margin: 0; padding: 0 12px 0 0; list-style: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .fz-defile { animation: fz-defile var(--duree, 40s) linear infinite; }
+}
+@keyframes fz-defile { from { transform: translateX(calc(-100% / var(--copies, 2))); } to { transform: none; } }
+.fz-tuile { display: grid; place-items: center; width: 104px; aspect-ratio: 1; border-radius: 22px; background: var(--card); border: 1px solid var(--frame-line); } /* taste-skill-ignore : tuiles filetées, comme sur la référence */
+.fz-tuile img, .fz-tuile svg { width: 40px; height: 40px; }
+.fz-tuile .lucide { color: var(--ink); }
+.fz-tuile-centre { position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; background: var(--tile); border-color: var(--soft);
+  outline: 12px solid var(--bg); } /* Folva reste fixe au centre ; le liseré du fond le détache des logos qui passent */
+.fz-tuile-centre .fz-logo { width: 44px; height: 44px; }
+.fz-masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fz-s3-texte p { max-width: 440px; margin-top: 20px; color: var(--muted); font-size: 18px; line-height: 1.45; letter-spacing: -0.01em; }
+.fz-s3-texte .fz-s3-beta { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--soft); font-size: 15px; }
+.fz-s3-texte .fz-btn { margin-top: 28px; }
+.fz-s3-texte .fz-s3-bientot { flex-wrap: wrap; row-gap: 8px; }
+.fz-s3-logos { display: flex; gap: 6px; }
+.fz-s3-logos :is(img, svg) { width: 20px; height: 20px; }
+.fz-s3-logos img[src*="canva"] { margin-inline: 2px; } /* 8 px d'espace autour du logo Canva, comme l'exigent ses règles */
+.fz-s3-logos .lucide { color: var(--ink); }
+/* Dernière partie : la scène noire de Zvi, sur toute la largeur, quel que soit le thème. */
+.fz-s4 { --ink: #fff; --muted: #a1a1a6; --frame-line: #1c1c1e; background: #000; color: #fff; }
 
 @media (max-width: 899px) {
+  /* Téléphone : plus de liste collante ; chaque élément, description ouverte, se place au-dessus de son image. */
+  .fz-s2 { padding: 80px 16px; }
+  .fz h2 { font-size: clamp(2rem, 9vw, 3rem); }
+  .fz-tour { display: flex; flex-direction: column; margin-top: 40px; }
+  .fz-tour-list, .fz-tour-imgs { display: contents; }
+  .fz-tour-list li { order: calc(var(--n) * 2); padding: 32px 0 14px; }
+  .fz-tour-list li::before { content: none; }
+  .fz-tour-list li:first-child { padding-top: 0; }
+  .fz-tour-list h3 { color: var(--ink); }
+  .fz-tour-txt { grid-template-rows: 1fr; }
+  .fz-tour-txt p { max-width: none; padding-top: 8px; }
+  .fz-tour-imgs figure { order: calc(var(--n) * 2 + 1); width: 100%; }
+  .fz-frame { border-radius: 12px; }
   .fz-links, .fz-login { display: none; }
   .fz-bar { grid-template-columns: 1fr auto; padding: 0 16px; height: 56px; }
-  .fz-hero { min-height: calc(100svh - 56px); padding-inline: 16px; }
+  .fz-hero-img { width: calc(100% - 32px); margin-top: 32px; border-radius: 12px; }
+  /* Téléphone : la grappe au-dessus, le texte en dessous. */
+  .fz-s3 { grid-template-columns: 1fr; gap: 40px; padding: 0 16px 80px; }
+  .fz-tuile { width: 80px; border-radius: 18px; }
+  .fz-tuile img, .fz-tuile svg { width: 32px; height: 32px; }
   .fz h1 { font-size: clamp(1.875rem, 10vw, 4rem); }
-  .fz-band { height: auto; flex: 1 1 0; min-height: 80px; padding-top: 0; margin: 32px -16px 0; width: calc(100% + 32px); }
-  .fz-band li { width: calc(var(--w) * .75px); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .fz-news, .fz h1, .fz-lead, .fz-act { animation: fz-up .8s cubic-bezier(.16,1,.3,1) both; }
   .fz h1 { animation-delay: .06s; } .fz-lead { animation-delay: .14s; } .fz-act { animation-delay: .2s; }
-  .fz-band { animation: fz-up 1s .3s cubic-bezier(.16,1,.3,1) both; }
+  .fz-hero-img { animation: fz-up 1s .3s cubic-bezier(.16,1,.3,1) both; }
 }
 @keyframes fz-up { from { opacity: 0; transform: translateY(16px); } }
 @media (max-width: 899px) { .fz-btn { min-height: 44px; } }

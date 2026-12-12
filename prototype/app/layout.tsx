@@ -7,9 +7,9 @@ import "./globals.css";
 const sans = Instrument_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-instrument-sans" });
 
 export const metadata: Metadata = {
-  title: "Flowzvi",
-  applicationName: "Flowzvi",
-  appleWebApp: { title: "Flowzvi" },
+  title: "Folva",
+  applicationName: "Folva",
+  appleWebApp: { title: "Folva" },
   description: "Tes cours deviennent tes révisions. Ta journée tient sur un seul écran.",
   robots: { index: false }, // à retirer au lancement
   manifest: "/manifest.webmanifest",
@@ -19,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={sans.variable}>
+    <html lang="fr" className={sans.variable} data-theme-systeme="">
       <body>
         <link rel="stylesheet" href="/dash/session-landing.css" />
         <Script src="/dash/session-landing.js" strategy="afterInteractive" />

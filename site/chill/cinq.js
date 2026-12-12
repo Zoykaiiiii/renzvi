@@ -35,7 +35,7 @@ function cinqWidget({ body, meta }) {
     meta.textContent = '';
     const list = el('div', 'cinq-list');
     for (const a of CINQ) list.append(button('ghost', a.name, () => plan(a)));
-    show(el('p', 'zone', message || 'Choisis une activité, ou laisse Flowzvi proposer.'),
+    show(el('p', 'zone', message || 'Choisis une activité, ou laisse Folva proposer.'),
       button('primary', 'Propose-moi quelque chose', () => { const id = cinqPick(CINQ.map(x => x.id), lastOf()); plan(CINQ.find(a => a.id === id)); }), list);
   }
   function plan(a) {

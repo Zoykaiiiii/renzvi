@@ -455,7 +455,7 @@ const saved = page => page.waitForFunction(() => document.querySelector('.carnet
     const mobilePassage = 'La membrane régule\nles échanges avec le milieu.';
     assert.ok(await select(page, 'La membrane régule'));
     await footer.waitFor();
-    assert.equal(await bar(page).isVisible(), false, 'aucune barre flottante Flowzvi');
+    assert.equal(await bar(page).isVisible(), false, 'aucune barre flottante Folva');
     assert.equal(await count.isVisible(), false, 'la sélection prend la place de la navigation');
     assert.ok(await select(page, mobilePassage), 'étend la sélection à la deuxième ligne');
     await footer.getByRole('button', { name: 'Surligner', exact: true }).tap();

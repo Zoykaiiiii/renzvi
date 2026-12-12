@@ -396,7 +396,7 @@ export default function VoicePill({
       {slideToCancel ? (
         <span className="voice-pill__cancel" aria-hidden="true">
           <HugeiconsIcon icon={ArrowLeft01Icon} size={12} strokeWidth={2.2} />
-          {/* Flowzvi : seul changement au composant fourni, le libellé visible en français (« Cancel »). */}
+          {/* Folva : seul changement au composant fourni, le libellé visible en français (« Cancel »). */}
           <span>Annuler</span>
         </span>
       ) : null}

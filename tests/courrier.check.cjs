@@ -289,7 +289,7 @@ test('Mail lit les conversations, garde le retour mobile et enregistre le lien d
     const close = dialog.getByRole('button', { name: 'Fermer Mail' });
     assert.ok(dock.width >= 0.60 * 1440 && dock.width <= 0.65 * 1440 && dock.x >= 0 && dock.x < 20);
     assert.ok(title.x < resizeButton.x && resizeButton.x < (await close.boundingBox()).x);
-    assert.equal(await dialog.locator('h1 use[href="#renzvi-square"]').count(), 4);
+    assert.equal(await dialog.locator('h1 svg[viewBox="0 0 100 100"]').count(), 1, 'logo Folva dans le titre de Mail');
     assert.deepEqual(await page.locator('#board').boundingBox(), dashboardBefore);
     assert.equal(await page.locator('#bar-mode-name').textContent(), modeBefore);
     assert.equal(await dialog.evaluate(el => getComputedStyle(el, '::backdrop').backgroundColor), 'rgba(0, 0, 0, 0)');

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connexion — Flowzvi</title>
+<title>Connexion — Folva</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0c0c0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Flowzvi">
+<meta name="apple-mobile-web-app-title" content="Folva">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>
@@ -35,7 +35,7 @@ a{color:inherit}
 .art::before{content:"";position:absolute;inset:0;background:rgba(8,14,20,.34)} /* voile neutre : le texte reste lisible sur la photo */
 .art>*{position:relative}
 .mark{align-self:flex-start;display:inline-flex;align-items:center;gap:12px;min-height:44px;font-size:20px;font-weight:600;text-decoration:none}
-.mark i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#fff}
+.mark i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#fff;color:#0a0a0a}
 .mark svg{width:22px;height:22px}
 .tagline{font-size:clamp(34px,3.6vw,56px);font-weight:700;line-height:1.05;letter-spacing:-.03em;max-width:11ch}
 .tagline em,h1 em{font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.01em;font-size:1.1em}
@@ -88,7 +88,7 @@ form .btn{margin-top:12px}
 </head>
 <body>
 <aside class="art">
-  <a class="mark" href="./" aria-label="Flowzvi, accueil"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3" fill="#17191c"/><rect x="13" y="2" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/></svg></i><span>Flowzvi</span></a>
+  <a class="mark" href="./" aria-label="Folva, accueil"><i><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg></i><span>Folva</span></a>
   <p class="tagline">Tes outils, au <em>même endroit</em></p>
   <p class="credit">Photo : ufoncz, CC BY 2.0</p>
 </aside>
@@ -96,7 +96,7 @@ form .btn{margin-top:12px}
 <main>
   <div class="panel">
     <section id="step-email">
-      <h1>Connexion à Flowzvi</h1>
+      <h1>Connexion à Folva</h1>
       <p class="sub" id="intro">Pas de mot de passe : Google ou un code par email.</p>
 
       <p class="inapp system-message" id="inapp" hidden>Google ne marche pas dans TikTok ou Instagram. Ouvre cette page dans Safari ou Chrome, ou reçois un code par email ci-dessous.</p>
@@ -174,7 +174,7 @@ function busy(button, label) {
 }
 function explain(error) {
   if (error.status === 429) return 'Trop de demandes. Réessaie dans une minute.';
-  if (error.name === 'AuthRetryableFetchError' || !error.status) return "Impossible de joindre Flowzvi. Vérifie ta connexion et réessaie.";
+  if (error.name === 'AuthRetryableFetchError' || !error.status) return "Impossible de joindre Folva. Vérifie ta connexion et réessaie.";
   return "Ça n'a pas marché. Réessaie dans un instant.";
 }
 function countdown() {

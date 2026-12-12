@@ -122,7 +122,7 @@
       const rem = remaining(), sec = Math.ceil(rem / 1000), text = label(sec);
       time.textContent = text;
       fill.style.transform = `scaleX(${1 - rem / (dur * 1000)})`;
-      if (state === 'run') document.title = `${text} — Flowzvi`;
+      if (state === 'run') document.title = `${text} — Folva`;
       const locked = state !== 'idle';
       body.toggleAttribute('data-timer-active', locked);
       if (locked && body.hasAttribute('data-timer-settings')) {
@@ -156,7 +156,7 @@
     function finish() {
       if (state !== 'run') return; // compté une seule fois
       endSession(dur);
-      document.title = 'Session terminée — Flowzvi';
+      document.title = 'Session terminée — Folva';
     }
     function endSession(seconds) {
       stop();

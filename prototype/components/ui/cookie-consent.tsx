@@ -105,7 +105,7 @@ export function CookieConsent({
             e.currentTarget.querySelector<HTMLButtonElement>('[data-slot="cookie-consent-manage"]')?.focus();
           }}
           className={cn(position === "fixed" ? "fixed" : "absolute",
-            "bottom-4 start-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground shadow-lg", className)}
+            "bottom-3 start-3 z-50 flex w-[calc(100%-1.5rem)] max-w-[560px] flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] border border-border bg-card px-3 py-2.5 text-card-foreground shadow-lg data-expanded:max-w-[320px] data-expanded:flex-col data-expanded:items-stretch", className)}
           {...props}>{children}</div>
       </div>
     </CookieConsentContext.Provider>
@@ -113,12 +113,12 @@ export function CookieConsent({
 }
 
 export function CookieConsentTitle({ children, className, ...props }: React.ComponentProps<"h2">) {
-  return <h2 data-slot="cookie-consent-title" className={cn("flex items-center gap-2 text-base font-semibold", className)} {...props}>
-    <Cookie aria-hidden className="size-5 shrink-0 text-muted-foreground" />{children}</h2>;
+  return <h2 data-slot="cookie-consent-title" className={cn("flex items-center gap-2 text-sm font-semibold", className)} {...props}>
+    <Cookie aria-hidden className="size-4 shrink-0 text-muted-foreground" />{children}</h2>;
 }
 
 export function CookieConsentDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return <p data-slot="cookie-consent-description" className={cn("text-sm leading-relaxed text-muted-foreground", className)} {...props} />;
+  return <p data-slot="cookie-consent-description" className={cn("text-[13px] leading-snug text-muted-foreground", className)} {...props} />;
 }
 
 export function CookieConsentCategories({ className, ...props }: React.ComponentProps<"div">) {
@@ -157,13 +157,13 @@ type ButtonProps = React.ComponentProps<typeof Button>;
 export function CookieConsentManage({ children, ...props }: ButtonProps) {
   const { expanded, setExpanded } = useCookieConsent();
   return <Button type="button" variant="ghost" size="sm" data-slot="cookie-consent-manage" aria-expanded={expanded}
-    onClick={() => setExpanded(!expanded)} {...props}>{children ?? (expanded ? "Réduire" : "Gérer les cookies")}</Button>;
+    onClick={() => setExpanded(!expanded)} {...props}>{children ?? (expanded ? "Réduire" : "Gérer")}</Button>;
 }
-export function CookieConsentAcceptAll({ children = "Tout accepter", ...props }: ButtonProps) {
+export function CookieConsentAcceptAll({ children = "Accepter", ...props }: ButtonProps) {
   const { acceptAll } = useCookieConsent();
   return <Button type="button" size="sm" data-slot="cookie-consent-accept-all" onClick={acceptAll} {...props}>{children}</Button>;
 }
-export function CookieConsentRejectAll({ children = "Tout refuser", ...props }: ButtonProps) {
+export function CookieConsentRejectAll({ children = "Refuser", ...props }: ButtonProps) {
   const { rejectAll } = useCookieConsent();
   return <Button type="button" variant="outline" size="sm" data-slot="cookie-consent-reject-all" onClick={rejectAll} {...props}>{children}</Button>;
 }
@@ -177,18 +177,15 @@ export function CookieConsentLink({ className, ...props }: React.ComponentProps<
 
 export default function CookieConsentBlock(props: CookieConsentProps) {
   return <CookieConsent storageKey="flowzvi:cookies" {...props}>
-    <div className="flex flex-col gap-2">
-      <CookieConsentTitle>Cookies et confidentialité</CookieConsentTitle>
-      <CookieConsentDescription>Flowzvi garde ta session sur cet appareil. Tu peux aussi autoriser l’affichage des pochettes Spotify et YouTube.{" "}
-        <CookieConsentLink href="/legal.html#navigateur">Confidentialité</CookieConsentLink>
-      </CookieConsentDescription>
-    </div>
+    <CookieConsentDescription className="min-w-48 flex-1 text-xs">Cookies : ta session, et les pochettes Spotify et YouTube si tu acceptes.{" "}
+      <CookieConsentLink href="/legal.html#navigateur">En savoir plus</CookieConsentLink>
+    </CookieConsentDescription>
     <CookieConsentCategories>
       <CookieConsentCategory id="necessary" name="Essentiels" description="Connexion et mémorisation de tes choix." required />
       <CookieConsentCategory id="playlistCovers" name="Pochettes de playlists" description="Afficher les images de Spotify et YouTube leur transmet ton adresse IP." />
     </CookieConsentCategories>
     <CookieConsentActions>
-      <CookieConsentAcceptAll /><CookieConsentRejectAll /><CookieConsentSave /><CookieConsentManage />
+      <CookieConsentManage /><CookieConsentRejectAll /><CookieConsentAcceptAll /><CookieConsentSave />
     </CookieConsentActions>
   </CookieConsent>;
 }

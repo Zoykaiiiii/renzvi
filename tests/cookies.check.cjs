@@ -20,7 +20,7 @@ test('Choix de cookies, pochettes et retrait dans un autre onglet', async t => {
   const box = await banner.boundingBox();
   assert.ok(box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844);
   if (process.env.SHOTS) await banner.screenshot({ path: process.env.SHOTS + '/cookies-mobile.png' });
-  await banner.getByRole('button', { name: 'Tout refuser' }).click();
+  await banner.getByRole('button', { name: 'Refuser' }).click();
   assert.deepEqual(await stored(), { necessary: true, playlistCovers: false });
   await page.reload();
   assert.equal(await banner.count(), 0);
@@ -44,7 +44,7 @@ test('Choix de cookies, pochettes et retrait dans un autre onglet', async t => {
   await page.goto(server.url + '/legal.html#navigateur');
   const settings = page.getByRole('button', { name: 'Modifier mes choix de cookies' });
   await settings.click();
-  await banner.getByRole('button', { name: 'Tout accepter' }).click();
+  await banner.getByRole('button', { name: 'Accepter' }).click();
   assert.deepEqual(await stored(), { necessary: true, playlistCovers: true });
   await playlist.locator('img').waitFor();
   await playlist.scrollIntoViewIfNeeded();
@@ -52,7 +52,7 @@ test('Choix de cookies, pochettes et retrait dans un autre onglet', async t => {
   assert.equal(requests, 1);
   assert.equal(await playlist.locator('iframe').count(), 0);
   await settings.click();
-  const manage = banner.getByRole('button', { name: 'Gérer les cookies' });
+  const manage = banner.getByRole('button', { name: 'Gérer' });
   await manage.click();
   const required = banner.getByRole('switch', { name: /Essentiels/ });
   assert.ok(await required.isDisabled() && await required.isChecked());
@@ -80,9 +80,9 @@ test('Le bandeau se ferme même si le navigateur refuse le stockage', async t =>
   });
   await page.goto(server.url + '/legal.html');
   const dialog = page.getByRole('dialog', { name: 'Préférences de cookies' });
-  await dialog.getByRole('button', { name: 'Tout accepter' }).click();
+  await dialog.getByRole('button', { name: 'Accepter' }).click();
   await dialog.waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Modifier mes choix de cookies' }).click();
-  await dialog.getByRole('button', { name: 'Gérer les cookies' }).click();
+  await dialog.getByRole('button', { name: 'Gérer' }).click();
   assert.ok(await dialog.getByRole('switch', { name: 'Pochettes de playlists' }).isChecked());
 });

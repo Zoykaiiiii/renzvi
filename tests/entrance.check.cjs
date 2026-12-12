@@ -32,21 +32,21 @@ const { start } = require('./demo.cjs');
         };
       }, selector);
       await page.goto(url(width === 1440 ? 'simple' : 'plein'), { waitUntil: 'commit' });
-      await page.waitForFunction(() => window.entranceAnimations?.length === 6);
+      await page.waitForFunction(() => window.entranceAnimations?.length === 3);
       const seek = ms => page.evaluate(([s, t]) => {
         const layer = document.querySelector(s);
         for (const animation of window.entranceAnimations) {
           animation.pause();
           animation.currentTime = t;
         }
-        const [first, ...still] = layer.querySelectorAll('use');
+        const mark = layer.querySelector('svg');
         const lockup = layer.firstElementChild.getBoundingClientRect();
         const style = node => getComputedStyle(node);
         return {
           white: style(layer).backgroundColor, edge: parseFloat(style(layer).maskPosition),
           word: +style(layer.querySelector('span')).opacity,
-          first: +style(first).opacity, still: still.map(square => +style(square).opacity),
-          moving: first.getBoundingClientRect().toJSON(),
+          first: +style(mark).opacity,
+          moving: mark.getBoundingClientRect().toJSON(),
           width: lockup.width, center: (lockup.left + lockup.right) / 2,
         };
       }, [selector, ms]);
@@ -55,11 +55,9 @@ const { start } = require('./demo.cjs');
       assert.equal(start.edge, 100);
       assert.equal(start.word, 0);
       assert.equal(start.first, 0);
-      assert.deepEqual(start.still, [0, 0, 0]);
       const vacant = await seek(495);
       assert.equal(vacant.word, 1);
       assert.equal(vacant.first, 0);
-      assert.deepEqual(vacant.still, [.22, .22, .22]);
       const arrival = await seek(545);
       assert.ok(arrival.moving.left >= 0 && arrival.first === 1, JSON.stringify(arrival));
       const apex = await seek(955);
@@ -70,8 +68,8 @@ const { start } = require('./demo.cjs');
       const logo = await seek(1950);
       assert.deepEqual(landed.moving, logo.moving);
       assert.ok(Math.abs(logo.center - width / 2) < .05);
-      assert.ok(mobile ? logo.width >= 190 && logo.width <= 245 : logo.width >= 260 && logo.width <= 320, JSON.stringify(logo));
-      if (artifacts) await page.screenshot({ path: `${artifacts}/renzvi-logo-${width}.png` });
+      assert.ok(mobile ? logo.width >= 170 && logo.width <= 245 : logo.width >= 260 && logo.width <= 320, JSON.stringify(logo));
+      if (artifacts) await page.screenshot({ path: `${artifacts}/folva-logo-${width}.png` });
       assert.equal(logo.edge, 100);
       const early = await seek(2550);
       const middle = await seek(2700);

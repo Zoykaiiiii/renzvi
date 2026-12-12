@@ -6,7 +6,7 @@
 //   - l'équivalent mensuel : une estimation pour comparer (un annuel / 12 n'est pas douze paiements).
 // Une échéance arrivée n'est jamais marquée payée toute seule : la personne confirme (une dépense liée, une seule, même avec
 // plusieurs clics ou un nouvel essai, grâce à l'index unique de la table) ou la passe. Le lien de gestion ouvre seulement
-// le site du service : Flowzvi ne résilie rien.
+// le site du service : Folva ne résilie rien.
 // Gratuit : saisir, modifier, prochaines échéances, équivalent mensuel. Pro : prévision sur une période, filtres et regroupements.
 
 const ABOS_MAX = 60;
@@ -234,7 +234,7 @@ function abosWidget({ body, meta, data, save, sb, peer, apercu }) {
       items = items.filter(x => x.id !== a.id); persist(); dessiner(); d.close();
     }));
     actions.append(button('ghost', 'Annuler', () => d.close()), Object.assign(el('button', 'primary', a ? 'Enregistrer' : 'Ajouter'), { type: 'submit' }));
-    f.append(qChamp('Service', nom), r1, r2, act, qChamp('Lien pour le gérer', lien, 'Ouvre le site du service. Flowzvi ne résilie rien à ta place.'), qChamp('Notes', notes));
+    f.append(qChamp('Service', nom), r1, r2, act, qChamp('Lien pour le gérer', lien, 'Ouvre le site du service. Folva ne résilie rien à ta place.'), qChamp('Notes', notes));
     if (a?.lien) {
       const go = Object.assign(el('a', 'q-link', `Ouvrir le site de ${a.nom} ↗`), { href: a.lien, target: '_blank', rel: 'noopener noreferrer' });
       f.append(go);

@@ -53,7 +53,7 @@ const Q = (() => {
 
   // ---------- Argent ----------
   const DEVISES = { EUR: 'Euro', USD: 'Dollar américain', GBP: 'Livre sterling', CHF: 'Franc suisse', CAD: 'Dollar canadien' };
-  const DEVISE = 'EUR'; // la devise du compte : Flowzvi vend en euros, en France
+  const DEVISE = 'EUR'; // la devise du compte : Folva vend en euros, en France
   const MAX_CENTIMES = 100000000; // 1 000 000,00
   // « 12,5 », « 12.50 », « 1 234,56 », « 12 € » → 1250, 1250, 123456, 1200. Tout le reste → null. Aucun calcul flottant.
   function centimes(texte) {

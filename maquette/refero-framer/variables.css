@@ -1,0 +1,95 @@
+/* Valeurs mesurées sur framer.com par Refero (fiche 242db326, extraction du 3 juin 2026).
+   Référence brute : ne pas importer telle quelle dans la landing. Voir DESIGN.md pour l'adaptation Flowzvi. */
+:root {
+  /* Couleurs */
+  --color-void: #000000;
+  --color-carbon: #080808;
+  --color-obsidian: #111111;
+  --color-graphite: #171717;
+  --color-slate: #242424;
+  --color-fog: #333333;
+  --color-ash: #666666;
+  --color-smoke: #8c8c8c;
+  --color-silver: #999999;
+  --color-bone: #cccccc;
+  --color-paper: #ffffff;
+  --color-deep-harbor: #021f33;
+  --color-electric-cyan: #0099ff;
+
+  /* Surfaces (du fond vers le haut) */
+  --surface-void: #000000;
+  --surface-carbon: #080808;
+  --surface-obsidian: #111111;
+  --surface-graphite: #171717;
+  --surface-slate: #242424;
+
+  /* Polices (GT Walsheim est payante : Mona Sans la remplace chez nous) */
+  --font-gt-walsheim: 'GT Walsheim', ui-sans-serif, system-ui, sans-serif;
+  --font-inter-variable: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-inter: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mona-sans: 'Mona Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-open-runde: 'Open Runde', ui-sans-serif, system-ui, sans-serif;
+
+  /* Échelle typographique */
+  --text-body: 14px;         --leading-body: 1.3;         --tracking-body: -0.14px;
+  --text-subheading: 18px;   --leading-subheading: 1.4;   --tracking-subheading: -0.18px;
+  --text-heading-sm: 24px;   --leading-heading-sm: 1.2;   --tracking-heading-sm: -0.48px;
+  --text-heading: 32px;      --leading-heading: 1;        --tracking-heading: -1.6px;
+  --text-heading-lg: 62px;   --leading-heading-lg: 0.95;  --tracking-heading-lg: -3.1px;
+  --text-display: 85px;      --leading-display: 0.95;     --tracking-display: -4.25px;
+  --text-display-xl: 110px;  --leading-display-xl: 0.85;  --tracking-display-xl: -5.5px;
+
+  /* Graisses */
+  --font-weight-thin: 100;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Espacements */
+  --spacing-4: 4px;   --spacing-5: 5px;   --spacing-6: 6px;   --spacing-7: 7px;
+  --spacing-8: 8px;   --spacing-10: 10px; --spacing-12: 12px; --spacing-14: 14px;
+  --spacing-15: 15px; --spacing-20: 20px; --spacing-30: 30px; --spacing-40: 40px;
+  --spacing-47: 47px; --spacing-60: 60px; --spacing-80: 80px; --spacing-160: 160px;
+
+  /* Mise en page (Refero donne des fourchettes : section 60 à 80px, carte 20 à 24px) */
+  --page-max-width: 1200px;
+  --section-gap: 80px;
+  --card-padding: 24px;
+  --element-gap: 10px;
+
+  /* Rayons */
+  --radius-sm: 1px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-xl-2: 15px;
+  --radius-2xl: 20px;
+  --radius-3xl: 30px;
+  --radius-3xl-2: 40px;
+  --radius-full: 50px;
+  --radius-full-2: 100px;
+  --radius-full-3: 200px;
+  --radius-tags: 100px;
+  --radius-buttons: 100px;
+  --radius-cards: 15px;
+  --radius-icons: 8px;
+  --radius-inputs: 8px;
+  --radius-images: 12px;       /* fourchette Refero : 8 à 12px */
+  --radius-large-panels: 30px; /* fourchette Refero : 20 à 30px */
+
+  /* Ombres */
+  --shadow-subtle: rgba(0, 0, 0, 0.25) 0px 1px 2px 0px;
+  --shadow-subtle-2: rgb(9, 9, 9) 0px 0px 0px 2px;
+  --shadow-subtle-3: rgba(255, 255, 255, 0.1) 0px 0.5px 0px 0.5px, rgba(0, 0, 0, 0.25) 0px 10px 30px 0px;
+  --shadow-subtle-4: rgba(255, 255, 255, 0.1) 0px 0px 0px 1px;
+  --shadow-md: rgba(0, 0, 0, 0.3) 0px 10px 10px 0px;
+  --shadow-md-2: rgba(0, 0, 0, 0.25) 0px 5px 10px 0px;
+  --shadow-lg: rgba(0, 0, 0, 0.2) 0px 10px 20px 0px, rgba(0, 0, 0, 0.25) 0px 2px 4px 0px;
+  --shadow-lg-2: rgba(0, 0, 0, 0.6) -10px 10px 20px 10px;
+  --shadow-xl: rgba(0, 0, 0, 0.65) 0px 20px 30px 0px;
+
+  /* Élévations nommées */
+  --elevation-card: var(--shadow-subtle);
+  --elevation-panel: var(--shadow-subtle-3);
+  --elevation-modal: var(--shadow-lg-2);
+}

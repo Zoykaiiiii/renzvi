@@ -64,7 +64,7 @@
     veil.hidden = true;
     const card = node('div', 'lock-card');
     const mark = node('div', 'lock-mark');
-    mark.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3" fill="currentColor"/><rect x="13" y="2" width="9" height="9" rx="3" fill="currentColor" opacity=".3"/><rect x="2" y="13" width="9" height="9" rx="3" fill="currentColor" opacity=".3"/><rect x="13" y="13" width="9" height="9" rx="3" fill="currentColor" opacity=".3"/></svg>';
+    mark.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg>';
     const h = node('h1', 'lock-title', 'Écran verrouillé');
     h.id = 'lock-title';
     const sub = node('p', 'lock-sub', 'Entre ton code à 6 chiffres.');
@@ -295,7 +295,7 @@
       // L'essentiel en une phrase ; les limites et le code oublié restent à un clic.
       const help = node('p', 'desc lock-help', 'Le même code verrouille l’écran sur tous les appareils connectés à ton compte.');
       const more = node('details', 'lock-more');
-      more.append(node('summary', '', 'Limites et code oublié'), node('p', 'desc', 'Ce verrou masque l’écran. La connexion Flowzvi protège ton compte. Pour réinitialiser un code oublié, reconnecte-toi dans les 15 minutes suivant la demande.'));
+      more.append(node('summary', '', 'Limites et code oublié'), node('p', 'desc', 'Ce verrou masque l’écran. La connexion Folva protège ton compte. Pour réinitialiser un code oublié, reconnecte-toi dans les 15 minutes suivant la demande.'));
       function draw() {
         const on = !!rec;
         state.textContent = on ? 'Activé sur ton compte.' : 'Désactivé.';

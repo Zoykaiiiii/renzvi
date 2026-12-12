@@ -1,4 +1,4 @@
-# Idées Flowzvi
+# Idées Folva
 
 Notées le 3 nov. 2026. Rien ici n'est décidé tant qu'il n'est pas dans CLAUDE.md.
 
@@ -24,8 +24,8 @@ Notées le 3 nov. 2026. Rien ici n'est décidé tant qu'il n'est pas dans CLAUDE
 - **Zvi proactif — à explorer.** Une bulle discrète propose le résumé du matin ou signale une échéance réelle. Son bouton ouvre le bon élément. Prévoir le report et des réglages pour les alertes.
 - **Google Drive — à explorer.** Sélectionner un PDF depuis le Cahier avec Google Picker. Étendre ensuite la sélection aux documents associés aux tâches si l’usage le justifie.
 - **Gmail — à explorer.** Ajouter « Courrier » dans la barre latérale. Lire un mail et en faire une tâche qui conserve un lien vers le message. Envisager ensuite un aperçu en widget.
-- **Agenda — à explorer.** Garder un seul Agenda Flowzvi et reprendre la piste Google Agenda comme connexion facultative pour afficher les rendez-vous externes dans cet Agenda. [Agenda de Quotidien](#quotidien--outils-de-tous-les-jours-16-novembre-2026)
-- **Boîte à idées et Marketplace — à explorer.** Reprendre les entrées [Communauté](#communauté). Commencer par les propositions, les votes et les statuts. Créditer l’auteur d’une idée livrée avec son accord et explorer le titre « Contributeur Flowzvi » et une carte partageable. Pour la Marketplace, commencer par le partage de configurations et de compositions de widgets. La création de widgets par les utilisateurs reste à cadrer.
+- **Agenda — à explorer.** Garder un seul Agenda Folva et reprendre la piste Google Agenda comme connexion facultative pour afficher les rendez-vous externes dans cet Agenda. [Agenda de Quotidien](#quotidien--outils-de-tous-les-jours-16-novembre-2026)
+- **Boîte à idées et Marketplace — à explorer.** Reprendre les entrées [Communauté](#communauté). Commencer par les propositions, les votes et les statuts. Créditer l’auteur d’une idée livrée avec son accord et explorer le titre « Contributeur Folva » et une carte partageable. Pour la Marketplace, commencer par le partage de configurations et de compositions de widgets. La création de widgets par les utilisateurs reste à cadrer.
 
 ### Backlog à conserver
 
@@ -107,7 +107,7 @@ Source principale : catalogue `WIDGETS`, `MODES`, configuration `screen` et fonc
 Restent notamment absents : cahier de cours, flashcards, quiz, répétition espacée, génération IA, portefeuille de crédits IA et paiement. Les suites `tests/login.check.cjs`, `tests/personnalisation.check.cjs`, `tests/install.check.cjs` et `tests/landing.check.cjs` existent ; elles n'ont pas été relancées pour cette mise à jour documentaire.
 
 ## Le concept (précisé par Damien le 3 nov. 2026)
-- **Flowzvi = une seule app qui réunit tous les widgets** : study, sport, chill, ambiance, etc.
+- **Folva = une seule app qui réunit tous les widgets** : study, sport, chill, ambiance, etc.
 - On compose son dashboard avec les widgets qu'on veut, **comme un moodboard**.
 - C'est ça qu'on vend. Aucune feature n'est la star : le ticket ci-dessous est un widget parmi d'autres.
 
@@ -630,7 +630,7 @@ Pas de commit ni de push sans un nouveau « commit push » de Damien.
 
 </details>
 
-Recommandation Codex : garder un espace simple pour travailler puis décompresser, sans multiplier les gadgets ni transformer immédiatement Flowzvi en application de santé.
+Recommandation Codex : garder un espace simple pour travailler puis décompresser, sans multiplier les gadgets ni transformer immédiatement Folva en application de santé.
 
 ## Study — idées et prompts de réalisation (7 novembre 2026)
 
@@ -1059,7 +1059,7 @@ Pas de commit ni de push sans un nouveau « commit push ».
 
 - Damien envisage tous les widgets accessibles dans tous les plans, avec des limites de consommation IA ; la répartition exacte reste à trancher.
 - Repères discutés : gratuit, 7,90 € et 15,90 € TTC/mois, éventuellement un palier au-dessus de 30 €. Aucun prix n'est testé ou branché à un paiement.
-- Gratuit permanent avec crédits de découverte ou essai de courte durée : décision non prise. Sept ou quatorze jours ne sont pas des durées scientifiquement validées pour Flowzvi.
+- Gratuit permanent avec crédits de découverte ou essai de courte durée : décision non prise. Sept ou quatorze jours ne sont pas des durées scientifiquement validées pour Folva.
 - Recommandation Codex : ne fixer quotas, recharges et remise annuelle qu'après mesures des coûts et des usages. Une remise de 50 % a été envisagée par Damien, pas validée économiquement.
 - Objectif de marge à définir précisément : revenu hors TVA moins coûts directs n'est pas le bénéfice net. Ne pas promettre 90 % sans calcul intégrant fournisseur, paiement et infrastructure.
 
@@ -1080,7 +1080,7 @@ Les mêmes widgets et données, disposés autrement, choisis page par page. Dét
 
 - Vision de Damien : un large choix, à terme **plus de 10 000 recettes**, avec spécialités culinaires et tirage animé. Ce volume est un objectif, pas un catalogue acquis ou licencié.
 - Recommandation Codex : démarrer avec quelques centaines de recettes fiables, puis élargir ; ne pas fabriquer 10 000 entrées pour afficher un chiffre.
-- Catalogue hébergé par Flowzvi : recherche et sélection sans IA, sans clé d'API tierce ni appel payant par tirage. Stockage, maintenance et éventuelles licences ont néanmoins un coût.
+- Catalogue hébergé par Folva : recherche et sélection sans IA, sans clé d'API tierce ni appel payant par tirage. Stockage, maintenance et éventuelles licences ont néanmoins un coût.
 - Filtres : cuisine/spécialité, durée, portions, budget indicatif, préférences et exclusions alimentaires. Ne jamais garantir un budget précis sans prix et date de référence.
 - Recettes structurées : ingrédients normalisés, quantités/unités, portions, étapes, durée, catégories, informations sur les allergènes et provenance.
 - Vérifier les droits de chaque source : textes, photos et données ; conserver source, licence, attribution et version. Une page accessible publiquement n'autorise pas sa copie. Aucune source de 10 000 recettes réutilisables n'a encore été trouvée ou vérifiée.
@@ -1215,5 +1215,5 @@ La comparaison couvre 28 familles. La priorité dépend du problème résolu et 
 
 - **Boîte à idées.** Commencer par un espace où les utilisateurs proposent un widget ou une amélioration et votent pour les propositions existantes.
 - **Suivi des propositions.** Afficher « Proposée », « Prévue », « En cours » ou « Disponible » sur chaque idée. Utiliser les votes pour décider des priorités.
-- **Reconnaissance des contributions.** Associer chaque idée livrée au widget correspondant et créditer son auteur avec son accord. Explorer un titre « Contributeur Flowzvi » et une carte partageable sur les réseaux pour les personnes dont plusieurs idées ont été livrées.
+- **Reconnaissance des contributions.** Associer chaque idée livrée au widget correspondant et créditer son auteur avec son accord. Explorer un titre « Contributeur Folva » et une carte partageable sur les réseaux pour les personnes dont plusieurs idées ont été livrées.
 - **Marketplace.** Envisager ensuite des configurations, modèles et compositions de widgets que la communauté peut partager et installer. Cadrer la création de nouveaux widgets par les utilisateurs après les premiers retours.

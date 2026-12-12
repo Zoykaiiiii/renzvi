@@ -37,7 +37,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Google Drive dans le Cahier
 
-Activer Google Picker API et Google Drive API dans le même projet Google Cloud. Ajouter les origines JavaScript de Flowzvi à un client OAuth de type **Application Web**. Restreindre la clé publique aux deux API, aux sites Flowzvi et à `https://docs.google.com/*` pour Picker.
+Activer Google Picker API et Google Drive API dans le même projet Google Cloud. Ajouter les origines JavaScript de Folva à un client OAuth de type **Application Web**. Restreindre la clé publique aux deux API, aux sites Folva et à `https://docs.google.com/*` pour Picker.
 
 - `FLOWZVI_DRIVE_CLIENT_ID` contient l’identifiant OAuth public.
 - `FLOWZVI_DRIVE_API_KEY` contient la clé publique de Google Picker.

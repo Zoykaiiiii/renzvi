@@ -1,7 +1,7 @@
 // Chill C5 : Mes ambiances enregistrées et arrêt audio progressif.
 // Une ambiance = un fond d'écran (même système que le sélecteur de fond), un mélange du moteur sonore, une scène de la
 // fenêtre d'ambiance. L'appliquer ne touche jamais aux widgets ni à leur ordre. Rien ne s'applique sans un clic.
-// L'arrêt progressif ne concerne que les sons de Flowzvi : Spotify et YouTube ne sont pas pilotables d'ici.
+// L'arrêt progressif ne concerne que les sons de Folva : Spotify et YouTube ne sont pas pilotables d'ici.
 // Utilise el, button, clockLabel, SOUNDS (dashboard.html) et ChillSon (chill.js).
 
 const AMBIANCES = { MAX: 10, NAME: 40, SLEEP: [5, 15, 30, 60] };
@@ -37,7 +37,7 @@ function ambiancesSommeil() {
   const minutes = [...AMBIANCES.SLEEP, ...(typeof CHILL_LABO !== 'undefined' && CHILL_LABO ? [1 / 3] : [])];
   for (const m of minutes) choices.append(button('', m < 1 ? '20 s (labo)' : `${m} min`, () => ChillSon.sleepStart(m * 60000, m < 1 ? 10000 : Math.min(60000, m * 60000 / 2))));
   box.append(el('p', 'book-title', 'Arrêt progressif'), choices, left, cancel,
-    el('p', 'zone small', "Le son de Flowzvi baisse doucement pendant la dernière minute, puis s'arrête. Spotify et YouTube ne sont pas concernés. Si l'appareil met la page en veille, l'arrêt se fait au réveil."));
+    el('p', 'zone small', "Le son de Folva baisse doucement pendant la dernière minute, puis s'arrête. Spotify et YouTube ne sont pas concernés. Si l'appareil met la page en veille, l'arrêt se fait au réveil."));
   let ticker = null;
   function draw() {
     const end = ChillSon.sleepEnd();

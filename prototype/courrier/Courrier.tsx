@@ -7,6 +7,7 @@ import EmailApplication01, { MAIL_FOLDERS, type Email } from '@/components/ui/sh
 import { PermissionChoices, saveChoices, savedChoices, type Choice, type Choices } from './permissions'
 import { prepareMessage, type PendingDraft } from './send'
 import { useGmailSession, type GmailReturn, type GmailSessionRequest } from './session'
+import { Logo } from '../components/Bits'
 function messageDate(raw?: string) {
   const date = new Date(Number(raw))
   return Number(raw) > 0 && Number.isFinite(date.getTime()) ? date : undefined
@@ -14,12 +15,7 @@ function messageDate(raw?: string) {
 const addressFromHeader = (value: string) => value.trim().replace(/^(?:"[^"\r\n]*"|[^,<>\r\n]*)\s*<([^<>]+)>\s*$/, '$1')
 const sender = (from: string) => from.replace(/<[^<>]+>\s*$/, '').trim().replace(/^"|"$/g, '') || from || 'Expéditeur inconnu'
 const subject = (thread: Thread) => header(thread.messages?.[0], 'subject') || '(Sans objet)'
-const flowzviMark = (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <use href="#renzvi-square" x="2" y="2" /><use href="#renzvi-square" x="13" y="2" />
-    <use href="#renzvi-square" x="2" y="13" /><use href="#renzvi-square" x="13" y="13" />
-  </svg>
-)
+const flowzviMark = <Logo />
 
 function mailSummary(thread: Thread): Email {
   const messages = thread.messages ?? []
@@ -408,7 +404,7 @@ export default function Courrier({ userId, configured, requestSession, returned,
         <p role="status" className="courrier-send-consent">Brouillon retrouvé. L’envoi reste à autoriser.</p>
       )}
       {confirmSend && <div className="courrier-send-consent" role="group" aria-label="Autorisation d’envoi">
-        <p>Google doit autoriser Flowzvi à envoyer des mails depuis ce compte. Ton brouillon sera conservé pendant la connexion.</p>
+        <p>Google doit autoriser Folva à envoyer des mails depuis ce compte. Ton brouillon sera conservé pendant la connexion.</p>
         <div>
           <button type="button" className="courrier-control" disabled={gmail.busy} onClick={() => void authorizeSend()}>Autoriser l’envoi avec Google</button>
           <button type="button" className="courrier-control" disabled={gmail.busy} onClick={closeSendConsent}>Plus tard</button>

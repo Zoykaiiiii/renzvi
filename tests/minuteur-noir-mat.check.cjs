@@ -15,7 +15,7 @@ test('Minuteur Noir mat en Pages, du réglage au compte à rebours', async t => 
     db.rows.minuteur = { dur: 54 * 60 };
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     await page.goto(server.url + '/dashboard.html?profil=simple&pages=1&cookies=1&bac=' + width);
-    await page.getByRole('button', { name: 'Tout refuser' }).click();
+    await page.getByRole('button', { name: 'Refuser' }).click();
     const widget = page.locator('#board [data-widget=minuteur]');
     const time = widget.getByRole('timer');
     await time.waitFor();

@@ -22,7 +22,7 @@ export default function CookieConsentDemo() {
       <div className="flex flex-col gap-2">
         <CookieConsentTitle>Préférences de cookies</CookieConsentTitle>
         <CookieConsentDescription>Essaie les catégories de cet exemple.{" "}
-          <CookieConsentLink href="/legal.html#navigateur">Confidentialité de Flowzvi</CookieConsentLink>
+          <CookieConsentLink href="/legal.html#navigateur">Confidentialité de Folva</CookieConsentLink>
         </CookieConsentDescription>
       </div>
       <CookieConsentCategories>

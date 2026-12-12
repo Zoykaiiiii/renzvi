@@ -8,7 +8,7 @@
 <meta name="flowzvi-drive-api-key" content="">
 <meta name="flowzvi-drive-project-number" content="">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mon écran — Flowzvi</title>
+<title>Mon écran — Folva</title>
 <style>
 #dashboard-entrance{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;background:#fff;color:var(--brand-ink);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #dashboard-entrance{
@@ -29,7 +29,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Flowzvi">
+<meta name="apple-mobile-web-app-title" content="Folva">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="stylesheet" href="install.css">
@@ -104,7 +104,7 @@ try { const l = JSON.parse(localStorage.getItem('renzvi:look') || '{}'); for (co
   --glass-shine:inset 0 1px 0 rgba(255,255,255,.7),0 2px 8px rgba(23,25,28,.06);
   --sans:-apple-system,BlinkMacSystemFont,"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
   --display:var(--sans); --display-weight:600;
-  /* Police de l'interface fixe : le nom « Flowzvi » et le panneau Personnaliser la gardent, quelle que soit la police choisie.
+  /* Police de l'interface fixe : le nom « Folva » et le panneau Personnaliser la gardent, quelle que soit la police choisie.
      Une police importée illisible ne peut donc jamais cacher « Annuler » ni « Police par défaut ». */
   --marque:-apple-system,BlinkMacSystemFont,"Hanken Grotesk",ui-sans-serif,system-ui,sans-serif;
   /* Surfaces pleines (champs, pastille du mode) et fonds des contrôles : le mode sombre les remplace. */
@@ -188,7 +188,7 @@ body.has-wall .bar-mode{color:#fff;text-shadow:0 1px 2px #000,0 0 6px #0009}
 /* Icône d'un favori : celle du widget, en masque. */
 .fav-ic{flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 .drawer-open .bar-mode{display:none}
-/* Menu fermé, sur toutes les tailles : seulement le logo, puis le mode (« Flowzvi » revient quand le menu s'ouvre). */
+/* Menu fermé, sur toutes les tailles : seulement le logo, puis le mode (« Folva » revient quand le menu s'ouvre). */
 body:not(.drawer-open) .mark{flex:none;justify-content:center;width:44px;padding:0}
 body:not(.drawer-open) .mark span{display:none}
 .bar-toggle{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px;background:none;color:var(--ink);transition:background-color .15s}
@@ -1080,7 +1080,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <body class="renzvi-dashboard">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><rect id="renzvi-square" width="9" height="9" rx="3" fill="currentColor"/></defs></svg>
 <div id="dashboard-entrance" aria-hidden="true">
-  <div class="brand-lockup"><svg viewBox="0 0 24 24"><use href="#renzvi-square" x="2" y="2"/><use href="#renzvi-square" x="13" y="2"/><use href="#renzvi-square" x="2" y="13"/><use href="#renzvi-square" x="13" y="13"/></svg><span>Flowzvi</span></div>
+  <div class="brand-lockup"><svg viewBox="0 0 100 100"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg><span>Folva</span></div>
 </div>
 <script>
 (() => {
@@ -1106,20 +1106,14 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
     return animation;
   }
   play(layer.querySelector('span'), [{ opacity: 0 }, { opacity: 1 }], 390, 55, 'ease-out');
-  const [missing, ...stationary] = layer.querySelectorAll('use');
-  stationary.forEach((square, i) => play(square, [
-    { opacity: 0, transform: 'scale(.92)' },
-    { opacity: .22, transform: 'scale(1.035)', offset: .65 },
-    { opacity: .22, transform: 'none' },
-  ], 245, 65 + i * 50, 'ease-out'));
-
+  // Logo Folva (une seule pièce) : il monte en tournant légèrement, se pose, rebondit puis s'immobilise.
   const jump = (at, transform, easing, opacity = 1) => ({ offset: (at - time.arrive) / (time.settle - time.arrive), transform, easing, opacity });
-  play(missing, [
-    jump(time.arrive, 'translate(-178%, 24%) rotate(-5deg)', 'linear', 0),
-    jump(time.arrive + 45, 'translate(-173%, 14%) rotate(-5deg)', 'cubic-bezier(.33,.58,.6,1)'),
-    jump(time.apex, 'translate(-78%, -55%) rotate(-3deg)', 'cubic-bezier(.42,0,.72,.52)'),
+  play(layer.querySelector('svg'), [
+    jump(time.arrive, 'translateY(28%) scale(.86) rotate(-6deg)', 'linear', 0),
+    jump(time.arrive + 45, 'translateY(22%) scale(.88) rotate(-6deg)', 'cubic-bezier(.33,.58,.6,1)'),
+    jump(time.apex, 'translateY(-12%) scale(1.04) rotate(2deg)', 'cubic-bezier(.42,0,.72,.52)'),
     jump(time.land, 'none', 'ease-out'),
-    jump(time.bounce, 'translateY(-9%)', 'ease-in'),
+    jump(time.bounce, 'translateY(-6%)', 'ease-in'),
     jump(time.settle, 'none', 'linear'),
   ], time.settle - time.arrive, time.arrive);
 
@@ -1136,7 +1130,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
 <div id="wall" aria-hidden="true"></div>
 <header class="topbar" id="bar">
   <div class="bar-top">
-    <a class="mark brand-lockup" href="./" aria-label="Flowzvi, accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#renzvi-square" x="2" y="2"/><use href="#renzvi-square" x="13" y="2"/><use href="#renzvi-square" x="2" y="13"/><use href="#renzvi-square" x="13" y="13"/></svg><span>Flowzvi</span></a>
+    <a class="mark brand-lockup" href="./" aria-label="Folva, accueil"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg><span>Folva</span></a>
     <button class="bar-toggle" id="bar-toggle" type="button" aria-controls="bar-nav" aria-expanded="false" aria-label="Afficher le menu"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.500" width="12" height="11" rx="2.500"/><path d="M6 2.500v11"/><path class="chev" d="M10.500 6.200 8.700 8l1.800 1.800"/></svg></button>
   </div>
   <nav class="bar-nav" id="bar-nav" aria-label="Menu de ton écran">
@@ -1355,7 +1349,7 @@ dialog.settings,dialog.settings :is(h2,h3,h4){font-family:var(--marque)}
   <div class="scene" id="flight-scene" aria-hidden="true"></div>
   <div class="seats" id="flight-seats" hidden></div>
   <div class="cockpit" id="flight-run" hidden>
-    <div class="flight-brand brand-lockup"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#renzvi-square" x="2" y="2"/><use href="#renzvi-square" x="13" y="2"/><use href="#renzvi-square" x="2" y="13"/><use href="#renzvi-square" x="13" y="13"/></svg><span id="flight-name">Vol de focus</span></div>
+    <div class="flight-brand brand-lockup"><svg aria-hidden="true" viewBox="0 0 100 100"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg><span id="flight-name">Vol de focus</span></div>
     <div class="flight-readout">
       <div class="flight-clock" id="flight-clock" role="timer" translate="no"></div>
       <p class="flight-phase" id="flight-phase" role="status"></p>
@@ -2954,7 +2948,7 @@ const WIDGETS = [
           save(current);
           draw();
         };
-        const info = el('p', 'pl-info small', 'Dans Spotify ou YouTube, choisis « Partager » puis « Copier le lien », et colle-le ici. En ajoutant le lien, Flowzvi demande son titre et sa pochette à Spotify ou YouTube, qui reçoivent ton adresse IP.');
+        const info = el('p', 'pl-info small', 'Dans Spotify ou YouTube, choisis « Partager » puis « Copier le lien », et colle-le ici. En ajoutant le lien, Folva demande son titre et sa pochette à Spotify ou YouTube, qui reçoivent ton adresse IP.');
         const parts = [form, info];
         if (current) parts.push(button('link', 'Annuler', () => { editing = false; note.hidden = true; draw(); }));
         slot.replaceChildren(...parts);
@@ -4990,7 +4984,7 @@ if (!sb) {
   });
   async function sessionCourrier(body, generation, mailUserId, signal) {
     const { data } = await sb.auth.getSession();
-    if (generation !== courrierGeneration || !data.session || data.session.user.id !== mailUserId) throw new Error('Session Flowzvi indisponible');
+    if (generation !== courrierGeneration || !data.session || data.session.user.id !== mailUserId) throw new Error('Session Folva indisponible');
     const response = await fetch(`${SUPABASE_URL}/functions/v1/gmail`, {
       method: 'POST',
       headers: {
@@ -5977,7 +5971,7 @@ if (!sb) {
     const view = $('cat-view');
     if (!w) {
       const hello = el('div', 'cat-hello');
-      hello.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3" fill="currentColor"/><rect x="13" y="2" width="9" height="9" rx="3" fill="currentColor" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="currentColor" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="currentColor" opacity=".22"/></svg>';
+      hello.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg>';
       hello.append(el('p', '', 'Choisis un widget dans la liste pour voir son aperçu.'));
       view.replaceChildren(hello);
       return;

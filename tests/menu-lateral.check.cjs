@@ -49,7 +49,7 @@ const { custom, closeCustom, dispose, openMe, acctSection, goMode, modeNow, show
     const before = await boxes();
     await shot(page, 'menu-rail');
     assert.equal(await page.locator('body [title], svg title, [role=tooltip]').count(), 0);
-    const logo = page.getByRole('link', { name: 'Flowzvi, accueil' });
+    const logo = page.getByRole('link', { name: 'Folva, accueil' });
     await logo.focus();
     assert.equal(await logo.evaluate(el => el === document.activeElement), true);
     await logo.blur();

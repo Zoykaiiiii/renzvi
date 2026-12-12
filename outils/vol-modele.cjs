@@ -7,7 +7,7 @@ const width = 900,
   height = 506.25,
   focal = 780;
 const doc = {
-  asset: { version: '2.0', generator: 'Flowzvi' },
+  asset: { version: '2.0', generator: 'Folva' },
   scene: 0,
   scenes: [{ nodes: [] }],
   nodes: [],

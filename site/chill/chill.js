@@ -1,5 +1,5 @@
 // Chill : services partagés par les widgets de détente.
-// - ChillSon : le seul moteur audio de Flowzvi (sons synthétisés), avec l'arrêt progressif.
+// - ChillSon : le seul moteur audio de Folva (sons synthétisés), avec l'arrêt progressif.
 // - chillRespiration / chillPause : les séances guidées, réutilisées par « J'ai cinq minutes ».
 // - chillLazy : charge un module Chill seulement quand son widget s'affiche (état chargement / erreur).
 // - chillAgrandir : vue agrandie dans une fenêtre, chillVersInspiration : envoie une création au tableau.
@@ -152,7 +152,7 @@ const ChillSon = (() => {
       emit('mix');
       return missing;
     },
-    // Toujours après un geste de l'utilisateur : le navigateur refuse le son sinon, et Flowzvi ne lance jamais rien seul.
+    // Toujours après un geste de l'utilisateur : le navigateur refuse le son sinon, et Folva ne lance jamais rien seul.
     async play() {
       if (level === 0) return 'master';
       if (!SOUNDS.some(s => volumes[s.id] > 0)) return 'silence';

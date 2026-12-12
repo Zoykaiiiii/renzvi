@@ -1,4 +1,4 @@
-// Guide pour installer Flowzvi sur l'écran d'accueil. Les dessins sont des démonstrations : ils ne lisent rien de ton appareil.
+// Guide pour installer Folva sur l'écran d'accueil. Les dessins sont des démonstrations : ils ne lisent rien de ton appareil.
 // Aucune mise en cache, aucun mode hors connexion (voir sw.js).
 (() => {
   'use strict';
@@ -54,12 +54,12 @@
   const iosChrome = on => status + `<div class="s-top">${url}${ic('share', on)}</div>` + page;
   const topBar = on => status + `<div class="s-top">${url}${ic('vdots', on)}</div>` + page;
   const samsung = on => status + page + `<div class="s-tools">${ic('back')}${ic('fwd')}${ic('home')}${ic('book')}${ic('tabs')}${ic('menu', on)}</div>`;
-  const inApp = on => status + `<div class="s-top"><span class="s-ic">${I.x}</span><b>Flowzvi</b><span class="s-sp"></span>${ic('hdots', on)}</div>` + page;
+  const inApp = on => status + `<div class="s-top"><span class="s-ic">${I.x}</span><b>Folva</b><span class="s-sp"></span>${ic('hdots', on)}</div>` + page;
 
   // Feuilles et menus
   const row = (label, on, extra = '') => `<div class="s-row"${T(on)}><span>${label}</span>${extra}</div>`;
-  const sheet = (on, slide) => `<div class="s-sheet${slide ? ' slide' : ''}"><div class="s-shead">${appIcon('s-appicon')}<div><b>Flowzvi</b><small>Options</small></div><span class="s-ic sm">${I.x}</span></div><div class="s-list">${row('Copier')}${row('Ajouter aux favoris')}${row('Sur l\'écran d\'accueil', on, '<i></i>')}${row('Rechercher dans la page')}</div></div>`;
-  const addSheet = (on, slide) => `<div class="s-add${slide ? ' slide' : ''}"><div class="s-addbar"><span>Annuler</span><b>Sur l'écran d'accueil</b><span${T(on)}>Ajouter</span></div><div class="s-group"><div class="s-name">${appIcon('s-appicon')}<b>Flowzvi</b></div><div class="s-switch"><span>Ouvrir comme app web</span><i></i></div></div></div>`;
+  const sheet = (on, slide) => `<div class="s-sheet${slide ? ' slide' : ''}"><div class="s-shead">${appIcon('s-appicon')}<div><b>Folva</b><small>Options</small></div><span class="s-ic sm">${I.x}</span></div><div class="s-list">${row('Copier')}${row('Ajouter aux favoris')}${row('Sur l\'écran d\'accueil', on, '<i></i>')}${row('Rechercher dans la page')}</div></div>`;
+  const addSheet = (on, slide) => `<div class="s-add${slide ? ' slide' : ''}"><div class="s-addbar"><span>Annuler</span><b>Sur l'écran d'accueil</b><span${T(on)}>Ajouter</span></div><div class="s-group"><div class="s-name">${appIcon('s-appicon')}<b>Folva</b></div><div class="s-switch"><span>Ouvrir comme app web</span><i></i></div></div></div>`;
   const menu = (items, on, { up = false, from = 'scale(.85)' } = {}) => `<div class="s-menu slide${up ? ' up' : ''}" style="--from:${from};transform-origin:${up ? 'bottom' : 'top'} right">${items.map((t, i) => `<div class="s-mi"${T(i === on)}>${t}</div>`).join('')}</div>`;
   const menuStatic = (items, on, opts = {}) => menu(items, on, opts).replace(' slide', '');
   const dialog = (title, text, ok, on) => `<div class="s-center"><div class="s-dlg">${appIcon('s-appicon')}<b>${title}</b><p>${text}</p><div class="s-btns"><span class="s-btn">Annuler</span><span class="s-btn fill"${T(on)}>${ok}</span></div></div></div>`;
@@ -68,15 +68,15 @@
   // Fenêtre d'ordinateur
   const winBar = on => `<div class="w-bar"><span class="w-dots"><b></b><b></b><b></b></span><div class="w-url">${I.lock}<span>renzvi</span><span class="w-ins"${T(on)}>${I.inst}</span></div></div>`;
   const winPage = `<div class="w-page"><div class="s-logo">${logo('#17191c')}</div><i class="sk a"></i><i class="sk b"></i><i class="sk c"></i></div>`;
-  const winPop = on => `<div class="w-pop slide" style="--from:translateY(-.8em)">${appIcon('s-appicon')}<b>Installer Flowzvi ?</b><p>L'app s'ouvrira dans sa propre fenêtre.</p><div class="s-btns"><span class="s-btn">Annuler</span><span class="s-btn fill"${T(on)}>Installer</span></div></div>`;
-  const appWin = `<div class="w-appwin slide" style="--from:scale(.94)"><div class="w-bar">${appIcon('s-appicon')}<span>Flowzvi</span></div><div class="w-page">${`<div class="s-logo">${logo('#17191c')}</div>`}<i class="sk a"></i><i class="sk b"></i></div></div>`;
+  const winPop = on => `<div class="w-pop slide" style="--from:translateY(-.8em)">${appIcon('s-appicon')}<b>Installer Folva ?</b><p>L'app s'ouvrira dans sa propre fenêtre.</p><div class="s-btns"><span class="s-btn">Annuler</span><span class="s-btn fill"${T(on)}>Installer</span></div></div>`;
+  const appWin = `<div class="w-appwin slide" style="--from:scale(.94)"><div class="w-bar">${appIcon('s-appicon')}<span>Folva</span></div><div class="w-page">${`<div class="s-logo">${logo('#17191c')}</div>`}<i class="sk a"></i><i class="sk b"></i></div></div>`;
   const macBar = on => `<div class="w-menubar"><b>Safari</b><span${T(on)}>Fichier</span><span>Édition</span><span>Présentation</span></div>`;
 
   const step = (text, note, alt, base, aft, opts = {}) => ({ text, note, alt: `Démonstration : ${alt}`, base, after: aft, dev: 'phone', ...opts });
   const win = (text, note, alt, base, aft) => step(text, note, alt, base, aft, { dev: 'win' });
 
-  const iosEnd = on => step('Touche « Ajouter » : l\'icône Flowzvi apparaît sur ton écran d\'accueil.', 'Si tu vois « Ouvrir comme app web », laisse-le activé.', 'un doigt touche Ajouter, puis l\'icône Flowzvi apparaît sur l\'écran d\'accueil.', iosSafari(false) + dim + addSheet(true), after(home()), { final: true });
-  const androidEnd = (title, text, ok, note, base = topBar(false)) => step(`Confirme avec « ${ok} » : l'icône Flowzvi apparaît sur ton écran d'accueil.`, note, 'un doigt touche le bouton de confirmation, puis l\'icône Flowzvi apparaît sur l\'écran d\'accueil.', base + dim + dialog(title, text, ok, true), after(home()), { final: true });
+  const iosEnd = on => step('Touche « Ajouter » : l\'icône Folva apparaît sur ton écran d\'accueil.', 'Si tu vois « Ouvrir comme app web », laisse-le activé.', 'un doigt touche Ajouter, puis l\'icône Folva apparaît sur l\'écran d\'accueil.', iosSafari(false) + dim + addSheet(true), after(home()), { final: true });
+  const androidEnd = (title, text, ok, note, base = topBar(false)) => step(`Confirme avec « ${ok} » : l'icône Folva apparaît sur ton écran d'accueil.`, note, 'un doigt touche le bouton de confirmation, puis l\'icône Folva apparaît sur l\'écran d\'accueil.', base + dim + dialog(title, text, ok, true), after(home()), { final: true });
 
   const FLOWS = {
     'ios-safari': () => [
@@ -90,52 +90,52 @@
       { ...iosEnd(), base: iosChrome(false) + dim + addSheet(true) },
     ],
     'ios-other': () => [
-      step('Flowzvi s\'installe depuis Safari. Ouvre l\'app Safari sur ton iPhone.', 'Copie d\'abord le lien avec le bouton ci-dessous.', 'un doigt touche l\'icône Safari sur l\'écran d\'accueil, et Safari s\'ouvre.', home().replace('class="s-app me"', 'class="s-app me" style="visibility:hidden"').replace('<i class="s-app" style="--c:#b8cfd9"></i>', `<i class="s-app" style="--c:#b8cfd9"${T(true)}></i>`), afterPage(iosSafari(false))),
-      step('Colle l\'adresse de Flowzvi dans la barre de Safari, puis rouvre ce guide.', 'Le guide te montrera alors les gestes pour Safari.', 'un doigt touche la barre d\'adresse de Safari pour y coller le lien.', status + page + `<div class="s-url"${T(true)}>${I.lock}<span>renzvi</span></div>` + `<div class="s-tools">${ic('back')}${ic('fwd')}${ic('share')}${ic('book')}${ic('tabs')}</div>`, ''),
+      step('Folva s\'installe depuis Safari. Ouvre l\'app Safari sur ton iPhone.', 'Copie d\'abord le lien avec le bouton ci-dessous.', 'un doigt touche l\'icône Safari sur l\'écran d\'accueil, et Safari s\'ouvre.', home().replace('class="s-app me"', 'class="s-app me" style="visibility:hidden"').replace('<i class="s-app" style="--c:#b8cfd9"></i>', `<i class="s-app" style="--c:#b8cfd9"${T(true)}></i>`), afterPage(iosSafari(false))),
+      step('Colle l\'adresse de Folva dans la barre de Safari, puis rouvre ce guide.', 'Le guide te montrera alors les gestes pour Safari.', 'un doigt touche la barre d\'adresse de Safari pour y coller le lien.', status + page + `<div class="s-url"${T(true)}>${I.lock}<span>renzvi</span></div>` + `<div class="s-tools">${ic('back')}${ic('fwd')}${ic('share')}${ic('book')}${ic('tabs')}</div>`, ''),
     ],
     'inapp-ios': () => inAppSteps(),
     'inapp-android': () => inAppSteps(),
     'android-chrome': () => [
       step('Touche les trois points « ⋮ », en haut à droite de ton navigateur.', '', 'un doigt touche le bouton des trois points en haut à droite.', topBar(true), after(menu(['Nouvel onglet', 'Historique', 'Téléchargements', 'Installer l\'application', 'Paramètres'], -1))),
-      step('Touche « Installer l\'application » (ou « Ajouter à l\'écran d\'accueil »).', 'Le libellé change selon la version de ton navigateur.', 'un doigt touche l\'option Installer l\'application dans le menu.', topBar(false) + menuStatic(['Nouvel onglet', 'Historique', 'Téléchargements', 'Installer l\'application', 'Paramètres'], 3), afterPage(topBar(false) + dim + dialog('Installer l\'application ?', 'Flowzvi', 'Installer', false))),
-      androidEnd('Installer l\'application ?', 'Flowzvi', 'Installer', 'Un autre bouton « Ajouter » peut apparaître : touche-le aussi.'),
+      step('Touche « Installer l\'application » (ou « Ajouter à l\'écran d\'accueil »).', 'Le libellé change selon la version de ton navigateur.', 'un doigt touche l\'option Installer l\'application dans le menu.', topBar(false) + menuStatic(['Nouvel onglet', 'Historique', 'Téléchargements', 'Installer l\'application', 'Paramètres'], 3), afterPage(topBar(false) + dim + dialog('Installer l\'application ?', 'Folva', 'Installer', false))),
+      androidEnd('Installer l\'application ?', 'Folva', 'Installer', 'Un autre bouton « Ajouter » peut apparaître : touche-le aussi.'),
     ],
     'android-firefox': () => [
       step('Touche les trois points « ⋮ » de Firefox.', '', 'un doigt touche le bouton des trois points de Firefox.', topBar(true), after(menu(['Nouvel onglet', 'Favoris', 'Installer', 'Paramètres'], -1))),
-      step('Touche « Installer ».', '', 'un doigt touche l\'option Installer dans le menu de Firefox.', topBar(false) + menuStatic(['Nouvel onglet', 'Favoris', 'Installer', 'Paramètres'], 2), afterPage(topBar(false) + dim + dialog('Ajouter à l\'écran d\'accueil ?', 'Flowzvi', 'Ajouter', false))),
-      androidEnd('Ajouter à l\'écran d\'accueil ?', 'Flowzvi', 'Ajouter', ''),
+      step('Touche « Installer ».', '', 'un doigt touche l\'option Installer dans le menu de Firefox.', topBar(false) + menuStatic(['Nouvel onglet', 'Favoris', 'Installer', 'Paramètres'], 2), afterPage(topBar(false) + dim + dialog('Ajouter à l\'écran d\'accueil ?', 'Folva', 'Ajouter', false))),
+      androidEnd('Ajouter à l\'écran d\'accueil ?', 'Folva', 'Ajouter', ''),
     ],
     'android-samsung': () => {
       const main = ['Téléchargements', 'Historique', 'Ajouter la page à', 'Paramètres'], sub = ['Favoris', 'Écran d\'accueil', 'Pages enregistrées'];
       return [
         step('Touche le bouton menu « ≡ », en bas à droite de Samsung Internet.', '', 'un doigt touche le bouton menu en bas à droite.', samsung(true), after(menu(main, -1, { up: true }))),
         step('Touche « Ajouter la page à ».', '', 'un doigt touche Ajouter la page à dans le menu.', samsung(false) + menuStatic(main, 2, { up: true }), afterPage(samsung(false) + menu(sub, -1, { up: true }))),
-        step('Touche « Écran d\'accueil » : l\'icône Flowzvi apparaît sur ton écran d\'accueil.', 'Selon ton téléphone, une confirmation peut apparaître : touche « Ajouter ».', 'un doigt touche Écran d\'accueil, puis l\'icône Flowzvi apparaît.', samsung(false) + menuStatic(sub, 1, { up: true }), after(home()), { final: true }),
+        step('Touche « Écran d\'accueil » : l\'icône Folva apparaît sur ton écran d\'accueil.', 'Selon ton téléphone, une confirmation peut apparaître : touche « Ajouter ».', 'un doigt touche Écran d\'accueil, puis l\'icône Folva apparaît.', samsung(false) + menuStatic(sub, 1, { up: true }), after(home()), { final: true }),
       ];
     },
     'native-android': () => [
-      step('Touche « Installer Flowzvi », juste en dessous.', 'Ton navigateur te demandera de confirmer.', 'un doigt touche un bouton Installer, et le navigateur ouvre une fenêtre de confirmation.', status + pageCta(true), after(dim + dialog('Installer l\'application ?', 'Flowzvi', 'Installer', false))),
-      androidEnd('Installer l\'application ?', 'Flowzvi', 'Installer', 'L\'icône Flowzvi ouvre l\'app dans sa propre fenêtre.', status + pageCta(false)),
+      step('Touche « Installer Folva », juste en dessous.', 'Ton navigateur te demandera de confirmer.', 'un doigt touche un bouton Installer, et le navigateur ouvre une fenêtre de confirmation.', status + pageCta(true), after(dim + dialog('Installer l\'application ?', 'Folva', 'Installer', false))),
+      androidEnd('Installer l\'application ?', 'Folva', 'Installer', 'L\'icône Folva ouvre l\'app dans sa propre fenêtre.', status + pageCta(false)),
     ],
     'native-desktop': () => [
-      win('Clique sur « Installer Flowzvi », juste en dessous.', 'Ton navigateur te demandera de confirmer.', 'un pointeur clique sur l\'icône d\'installation de la barre d\'adresse, et une fenêtre de confirmation s\'ouvre.', winBar(true) + winPage, after(winPop(false))),
-      win('Confirme avec « Installer » : Flowzvi s\'ouvre dans sa propre fenêtre, avec son icône.', '', 'un pointeur clique sur Installer, puis Flowzvi s\'ouvre dans sa propre fenêtre.', winBar(false) + winPage + winPop(true).replace(' slide', ''), '<div class="after" style="background:#dfe3ea">' + appWin + '</div>'),
+      win('Clique sur « Installer Folva », juste en dessous.', 'Ton navigateur te demandera de confirmer.', 'un pointeur clique sur l\'icône d\'installation de la barre d\'adresse, et une fenêtre de confirmation s\'ouvre.', winBar(true) + winPage, after(winPop(false))),
+      win('Confirme avec « Installer » : Folva s\'ouvre dans sa propre fenêtre, avec son icône.', '', 'un pointeur clique sur Installer, puis Folva s\'ouvre dans sa propre fenêtre.', winBar(false) + winPage + winPop(true).replace(' slide', ''), '<div class="after" style="background:#dfe3ea">' + appWin + '</div>'),
     ],
     'desktop-chromium': () => [
-      win('Cherche l\'icône d\'installation à droite de la barre d\'adresse, et clique dessus.', 'Elle n\'apparaît que quand ton navigateur juge l\'installation possible. Sinon, installe Flowzvi depuis ton téléphone.', 'l\'icône d\'installation, à droite de la barre d\'adresse du navigateur.', winBar(true) + winPage, ''),
+      win('Cherche l\'icône d\'installation à droite de la barre d\'adresse, et clique dessus.', 'Elle n\'apparaît que quand ton navigateur juge l\'installation possible. Sinon, installe Folva depuis ton téléphone.', 'l\'icône d\'installation, à droite de la barre d\'adresse du navigateur.', winBar(true) + winPage, ''),
     ],
     'desktop-safari': () => [
       win('Dans la barre de menus, ouvre « Fichier ».', 'Il faut Safari 17 ou plus récent.', 'un pointeur clique sur le menu Fichier de Safari.', macBar(true) + winBar(false) + winPage, after(`<div class="w-drop slide" style="--from:translateY(-.6em)">${['Nouvelle fenêtre', 'Nouvel onglet', 'Ajouter au Dock…', 'Fermer'].map(t => `<div class="s-mi">${t}</div>`).join('')}</div>`)),
-      win('Choisis « Ajouter au Dock… », puis confirme avec « Ajouter ».', '', 'un pointeur clique sur Ajouter au Dock, puis l\'icône Flowzvi apparaît dans le Dock.', macBar(false) + winBar(false) + winPage + `<div class="w-drop">${['Nouvelle fenêtre', 'Nouvel onglet', 'Ajouter au Dock…', 'Fermer'].map((t, i) => `<div class="s-mi"${T(i === 2)}>${t}</div>`).join('')}</div>`, afterPage(macBar(false) + winBar(false) + winPage + `<div class="w-dock"><i></i><i></i><span class="s-app me">${appIcon('')}</span></div>`), { final: true }),
+      win('Choisis « Ajouter au Dock… », puis confirme avec « Ajouter ».', '', 'un pointeur clique sur Ajouter au Dock, puis l\'icône Folva apparaît dans le Dock.', macBar(false) + winBar(false) + winPage + `<div class="w-drop">${['Nouvelle fenêtre', 'Nouvel onglet', 'Ajouter au Dock…', 'Fermer'].map((t, i) => `<div class="s-mi"${T(i === 2)}>${t}</div>`).join('')}</div>`, afterPage(macBar(false) + winBar(false) + winPage + `<div class="w-dock"><i></i><i></i><span class="s-app me">${appIcon('')}</span></div>`), { final: true }),
     ],
     'desktop-other': () => [
-      win('Ton navigateur ne permet pas d\'installer Flowzvi sur l\'ordinateur.', 'Ouvre cette page dans Chrome, Edge ou Safari, ou ajoute Flowzvi depuis ton téléphone.', 'une fenêtre de navigateur, sans option d\'installation.', winBar(false) + winPage, ''),
+      win('Ton navigateur ne permet pas d\'installer Folva sur l\'ordinateur.', 'Ouvre cette page dans Chrome, Edge ou Safari, ou ajoute Folva depuis ton téléphone.', 'une fenêtre de navigateur, sans option d\'installation.', winBar(false) + winPage, ''),
     ],
   };
   function inAppSteps() {
     const items = ['Copier le lien', 'Ouvrir dans le navigateur', 'Partager'];
     return [
-      step('Touche les trois points « ⋯ » de la fenêtre (en haut ou en bas à droite, selon l\'app).', 'Flowzvi ne s\'installe pas depuis TikTok ou Instagram.', 'un doigt touche le bouton des trois points dans le navigateur intégré d\'une app.', inApp(true), after(menu(items, -1))),
+      step('Touche les trois points « ⋯ » de la fenêtre (en haut ou en bas à droite, selon l\'app).', 'Folva ne s\'installe pas depuis TikTok ou Instagram.', 'un doigt touche le bouton des trois points dans le navigateur intégré d\'une app.', inApp(true), after(menu(items, -1))),
       step('Choisis « Ouvrir dans le navigateur » (ou « Ouvrir dans Safari » / « Ouvrir dans Chrome »).', 'Une fois dans le navigateur, rouvre ce guide pour finir l\'installation.', 'un doigt touche Ouvrir dans le navigateur dans le menu.', inApp(false) + menuStatic(items, 1), ''),
     ];
   }
@@ -149,12 +149,12 @@
     dlg.className = 'ins';
     dlg.setAttribute('aria-labelledby', 'ins-title');
     dlg.innerHTML = `
-      <div class="ins-head"><h2 id="ins-title">Flowzvi sur ton écran d'accueil</h2><button class="ins-x" type="button" data-close aria-label="Fermer le guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="ins-head"><h2 id="ins-title">Folva sur ton écran d'accueil</h2><button class="ins-x" type="button" data-close aria-label="Fermer le guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
       <div class="ins-body">
         <div class="ins-stage"><span class="ins-demo">Démonstration</span><div id="ins-dev"></div><button class="ins-t" id="ins-replay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500"/></svg>Revoir l'animation</button></div>
         <div class="ins-copy"><p class="ins-text" id="ins-text" aria-live="polite"></p><p class="ins-note" id="ins-note"></p><p class="ins-status" id="ins-status" role="status"></p></div>
         <div class="ins-actions">
-          <button class="ins-b fill" id="ins-native" type="button" hidden>Installer Flowzvi</button>
+          <button class="ins-b fill" id="ins-native" type="button" hidden>Installer Folva</button>
           <button class="ins-b" id="ins-copy" type="button" hidden>Copier le lien</button>
         </div>
       </div>
@@ -247,7 +247,7 @@
     steps = FLOWS[key]();
     at = 0;
     render();
-    $('#ins-status').textContent = 'Pas de souci. Tu pourras installer Flowzvi quand tu veux : voici le parcours à la main.';
+    $('#ins-status').textContent = 'Pas de souci. Tu pourras installer Folva quand tu veux : voici le parcours à la main.';
   }
 
   function hideButtons() {
@@ -263,7 +263,7 @@
   addEventListener('appinstalled', () => {
     deferred = null;
     hideButtons();
-    if (dlg?.open) { $('#ins-native').hidden = true; $('#ins-status').textContent = 'Flowzvi est installée. Cherche son icône sur ton écran d\'accueil.'; }
+    if (dlg?.open) { $('#ins-native').hidden = true; $('#ins-status').textContent = 'Folva est installée. Cherche son icône sur ton écran d\'accueil.'; }
   });
 
   document.addEventListener('click', e => {

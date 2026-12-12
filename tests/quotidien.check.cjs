@@ -375,7 +375,7 @@ function seed(b, date = day) {
     // Le lien de gestion ouvre le service, sans rien promettre.
     await W(page, 'abos').getByRole('button', { name: /^Stockage, prochain renouvellement/ }).first().click();
     await fiche(page).getByLabel('Lien pour le gérer').fill('https://exemple.fr/compte');
-    assert.match(await fiche(page).innerText(), /Flowzvi ne résilie rien/);
+    assert.match(await fiche(page).innerText(), /Folva ne résilie rien/);
     await fiche(page).getByRole('button', { name: 'Enregistrer' }).click();
     await saved(page);
     assert.equal(b.rows.abos.items.find(a => a.id === ABO_A).lien, 'https://exemple.fr/compte');

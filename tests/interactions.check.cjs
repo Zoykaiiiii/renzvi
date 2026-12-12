@@ -111,7 +111,7 @@ const { custom, dispose, openMe, acctSection, goMode, modeNow, options, showMenu
     assert.match(await t.locator('.focus-time').textContent(), /^00:5\d$/);
     assert.equal(await t.getByRole('button', { name: 'Pause' }).count(), 1);
     await page.clock.runFor(60000);
-    assert.equal(await page.title(), 'Session terminée — Flowzvi');
+    assert.equal(await page.title(), 'Session terminée — Folva');
     await page.clock.runFor(3000);
     await saved(page);
     assert.equal(db.rows.minuteur.minutes, before + 2, 'arrondi à la minute, compté une fois');

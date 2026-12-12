@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Flowzvi — tes outils, au même endroit</title>
+<title>Folva — tes outils, au même endroit</title>
 <meta name="description" content="Réunis tâches, notes, minuteur et musique dans un espace que tu composes pour travailler, réviser et décompresser.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f6f5f4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Flowzvi">
+<meta name="apple-mobile-web-app-title" content="Folva">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -36,8 +36,8 @@
 
 <header class="nav" id="nav">
   <div class="wrap nav-in">
-    <a class="mark" href="#top" aria-label="Flowzvi, haut de page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3" fill="#17191c"/><rect x="13" y="2" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/></svg>Flowzvi</a>
+    <a class="mark" href="#top" aria-label="Folva, haut de page">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg>Folva</a>
     <nav class="nav-links" aria-label="Sections de la page">
       <a href="#composer">Composer</a><a href="#modes">Study et Chill</a><a href="#vol">Vol de focus</a><a href="#widgets">Widgets</a><a href="#offres">Offres</a><a href="#questions">Questions</a>
     </nav>
@@ -74,12 +74,12 @@
       </div>
 
       <figure class="enter enter-4" style="margin:0">
-        <div class="stage" id="heroStage" data-ui role="img" aria-label="Aperçu du dashboard Flowzvi : une voiture rouge peinte devant Santorin en fond et des widgets posés dessus (Vol de focus, Tâches, Minuteur focus, Heure, Notes, Habitudes). Un widget Ambiance sonore vient s'ajouter et les autres lui font de la place, puis le fond passe à un ciel de nuages.">
+        <div class="stage" id="heroStage" data-ui role="img" aria-label="Aperçu du dashboard Folva : une voiture rouge peinte devant Santorin en fond et des widgets posés dessus (Vol de focus, Tâches, Minuteur focus, Heure, Notes, Habitudes). Un widget Ambiance sonore vient s'ajouter et les autres lui font de la place, puis le fond passe à un ciel de nuages.">
           <div class="app" aria-hidden="true">
             <div class="wall" data-w="santorin" style="background-image:url(landing/santorin.webp)"></div>
             <div class="wall" data-w="nuages" style="opacity:0"></div>
             <div class="app-bar">
-              <span class="app-pill"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="9" height="9" rx="3" fill="#17191c"/><rect x="13" y="2" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/></svg>Flowzvi</span>
+              <span class="app-pill"><svg viewBox="0 0 100 100"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg>Folva</span>
               <span class="app-avatar">L</span>
             </div>
             <div class="app-head">
@@ -91,7 +91,7 @@
             <span class="pointer" id="heroPointer"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.6L10 19z" fill="#17191c" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
           </div>
         </div>
-        <figcaption class="stage-cap"><span>Le dashboard de Flowzvi, avec des données d'exemple.</span><button type="button" id="heroReplay" hidden>Rejouer l'animation</button></figcaption>
+        <figcaption class="stage-cap"><span>Le dashboard de Folva, avec des données d'exemple.</span><button type="button" id="heroReplay" hidden>Rejouer l'animation</button></figcaption>
       </figure>
     </div>
   </section>
@@ -102,7 +102,7 @@
       <div class="modes-head">
         <div class="sec-head">
           <h2 class="h2 reveal" id="t-reunir">Quatre fenêtres, un seul écran</h2>
-          <p class="intro reveal">Ta liste dans une fenêtre, tes notes dans une autre, le minuteur à retrouver, la musique ailleurs. Flowzvi les pose côte à côte. Tes autres applis restent là quand tu en as besoin.</p>
+          <p class="intro reveal">Ta liste dans une fenêtre, tes notes dans une autre, le minuteur à retrouver, la musique ailleurs. Folva les pose côte à côte. Tes autres applis restent là quand tu en as besoin.</p>
         </div>
         <div class="seg reveal sc-seg" id="scatterSeg" role="group" aria-label="Voir les outils éparpillés ou réunis">
           <button type="button" data-state="apart" aria-pressed="true">Éparpillés</button>
@@ -352,8 +352,8 @@ Acheter du café.</p></div><div class="w" data-k="playlist"><div class="w-t">Pla
     <div class="wrap faq-in">
       <h2 class="h2 reveal" id="t-faq">Questions fréquentes</h2>
       <div class="faq-list reveal">
-        <details open><summary>C'est quoi, Flowzvi&nbsp;?</summary><p>Un espace personnel qui réunit tes outils du quotidien&nbsp;: tâches, notes, minuteur, musique, ambiance. Tu les ranges comme un moodboard, sur le fond de ton choix, pour travailler, apprendre et décompresser.</p></details>
-        <details><summary>Est-ce que ça remplace mes applis&nbsp;?</summary><p>Non. Flowzvi garde sous tes yeux ce que tu utilises tout le temps. Tes applis plus complètes restent là quand tu en as besoin, et le widget Playlist lit tes liens Spotify ou YouTube.</p></details>
+        <details open><summary>C'est quoi, Folva&nbsp;?</summary><p>Un espace personnel qui réunit tes outils du quotidien&nbsp;: tâches, notes, minuteur, musique, ambiance. Tu les ranges comme un moodboard, sur le fond de ton choix, pour travailler, apprendre et décompresser.</p></details>
+        <details><summary>Est-ce que ça remplace mes applis&nbsp;?</summary><p>Non. Folva garde sous tes yeux ce que tu utilises tout le temps. Tes applis plus complètes restent là quand tu en as besoin, et le widget Playlist lit tes liens Spotify ou YouTube.</p></details>
         <details><summary>Qu'est-ce qui marche déjà&nbsp;?</summary><p>Le dashboard&nbsp;: les quatorze widgets présentés plus haut, les fonds d'écran, ta propre photo, le déplacement et la taille des widgets, plusieurs pages, et la sauvegarde dans ton compte. Les modes Study et Chill enregistrés, le cahier de cours, les flashcards et l'IA illustrent l'expérience prévue&nbsp;: ils ne sont pas encore développés.</p></details>
         <details><summary>Sur quels appareils&nbsp;?</summary><p>Dans ton navigateur, sur ordinateur, tablette et téléphone. Tu peux aussi l'installer sur ton écran d'accueil avec le bouton «&nbsp;Installer l'app&nbsp;». Depuis TikTok ou Instagram, ouvre d'abord le lien dans Safari ou Chrome.</p></details>
         <details><summary>Comment je me connecte&nbsp;?</summary><p>Avec ton compte Google, ou avec un code à usage unique envoyé par email. Pas de mot de passe à retenir.</p></details>
@@ -376,7 +376,7 @@ Acheter du café.</p></div><div class="w" data-k="playlist"><div class="w-t">Pla
           <a class="btn btn-soft btn-lg" href="#top" data-replay>Revoir la démo</a>
         </div>
       </div>
-      <svg class="close-art reveal" viewBox="0 0 24 24" role="img" aria-label="Logo Flowzvi"><rect x="2" y="2" width="9" height="9" rx="3" fill="#fff"/><rect x="13" y="2" width="9" height="9" rx="3" fill="#fff" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="#fff" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="#fff" opacity=".22"/></svg>
+      <svg class="close-art reveal" viewBox="0 0 100 100" role="img" aria-label="Logo Folva"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg>
     </div>
   </section>
 </main>
@@ -386,7 +386,7 @@ Acheter du café.</p></div><div class="w" data-k="playlist"><div class="w-t">Pla
   <div class="wrap">
     <div class="foot">
       <div>
-        <a class="mark" href="#top" aria-label="Flowzvi, haut de page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="9" height="9" rx="3" fill="#17191c"/><rect x="13" y="2" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="2" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/><rect x="13" y="13" width="9" height="9" rx="3" fill="#17191c" opacity=".22"/></svg>Flowzvi</a>
+        <a class="mark" href="#top" aria-label="Folva, haut de page"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor"><rect x="6" y="12" width="88" height="19" rx="9.5"/><rect x="6" y="40.5" width="60.5" height="19" rx="9.5"/><rect x="6" y="69" width="33" height="19" rx="9.5"/></g></svg>Folva</a>
         <p class="editorial" style="margin-top:16px;max-width:30ch">Un espace à toi, pour bosser, apprendre et souffler.</p>
       </div>
       <div class="foot-links">
@@ -397,7 +397,7 @@ Acheter du café.</p></div><div class="w" data-k="playlist"><div class="w-t">Pla
       </div>
     </div>
     <p class="credits proto-foot">Prototype de présentation&nbsp;: certaines fonctions illustrent l'expérience prévue et ne sont pas encore utilisables.</p>
-    <p class="credits">Fonds d'écran des démonstrations&nbsp;: images fournies pour le prototype, sources et licences à confirmer avant toute mise en ligne. Pochette d'exemple&nbsp;: «&nbsp;La Nuit étoilée&nbsp;», Vincent van Gogh (1889), domaine public. Polices Inter et Source Serif 4, licence SIL OFL. Contenus des widgets&nbsp;: exemples. © 2026 Flowzvi.</p>
+    <p class="credits">Fonds d'écran des démonstrations&nbsp;: images fournies pour le prototype, sources et licences à confirmer avant toute mise en ligne. Pochette d'exemple&nbsp;: «&nbsp;La Nuit étoilée&nbsp;», Vincent van Gogh (1889), domaine public. Polices Inter et Source Serif 4, licence SIL OFL. Contenus des widgets&nbsp;: exemples. © 2026 Folva.</p>
   </div>
 </footer>
 </body>

@@ -15,7 +15,7 @@ const f6 = Syne({ subsets: ["latin"], variable: "--font-c6" });
 const gelasio = Gelasio({ subsets: ["latin"], weight: "400", variable: "--font-gelasio" });
 
 export const metadata: Metadata = {
-  title: "Flowzvi — tes outils, au même endroit",
+  title: "Folva — tes outils, au même endroit",
   description: "Réunis tâches, notes, minuteur et musique sur un dashboard que tu composes comme un moodboard.",
   robots: { index: false }, // à retirer au lancement
   manifest: "/manifest.webmanifest",

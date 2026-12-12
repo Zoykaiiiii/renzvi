@@ -1,4 +1,4 @@
-# CLAUDE.md — Flowzvi
+# CLAUDE.md — Folva (ex-Flowzvi, ex-Renzvi)
 
 **Prochain Claude : lis `memoire.md` en entier avant de commencer.** Il contient l'état du projet, les décisions, les prochaines étapes et les plugins à installer.
 
@@ -15,7 +15,8 @@
 - **Pas de PR ni de fusion à faire pour Damien** : quand il dit « commit push », pousser directement sur `main` avec exactement `git push origin main`. Tester avant, ne jamais pousser sans sa demande. À revoir dès qu'il y a des clients payants.
 
 ## 2. Le produit
-**Flowzvi : chaque utilisateur a son dashboard personnel composé de widgets.** (À préciser : quels widgets, pour qui, ce qui est payant.)
+- **Nom : Folva** (11 déc. 2026). Les identifiants techniques `flowzvi:…` (stockage, balises meta, classes CSS) et les variables `FLOWZVI_*` restent volontairement inchangés : les renommer effacerait les données des comptes existants et casserait la config Vercel.
+**Folva : chaque utilisateur a son dashboard personnel composé de widgets.** (À préciser : quels widgets, pour qui, ce qui est payant.)
 
 - Stack prévue : Next.js + Supabase (compte Pro existant). Paiement : Whop.
 
